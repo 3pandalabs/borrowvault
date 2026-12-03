@@ -8,7 +8,7 @@ import { Button, Card, Chip, ErrorText, FREE_GREEN, FreeBadge, H1, H2, KV, Loadi
 import { useAction, useLoader, useNow } from "../../src/hooks/useAsync";
 import { useAuth } from "../../src/hooks/useAuth";
 import { bookingRequestError, chatError, createBooking, createConversation, getAvailability, getListing } from "../../src/lib/api";
-import { formatDateTime, formatPaise, fromIst, istParts } from "../../src/lib/format";
+import { formatDateTime, formatMoney, fromIst, istParts } from "../../src/lib/format";
 import { categoryLabel, feeLabel, PRICING_LABEL, priceLine } from "../../src/lib/labels";
 import { colors } from "../../src/lib/theme";
 import type { BusyRange, Listing, PricingUnit } from "../../src/lib/types";
@@ -172,8 +172,8 @@ export default function ListingDetail() {
       </Card>
       {l.description ? <P>{l.description}</P> : null}
       <Card>
-        {l.depositPaise > 0 ? <KV k={l.isFree ? "Refundable deposit" : "Deposit"} v={formatPaise(l.depositPaise)} /> : null}
-        {l.replacementValuePaise ? <KV k="Replacement value" v={formatPaise(l.replacementValuePaise)} /> : null}
+        {l.depositPaise > 0 ? <KV k={l.isFree ? "Refundable deposit" : "Deposit"} v={formatMoney(l.depositPaise, l.country)} /> : null}
+        {l.replacementValuePaise ? <KV k="Replacement value" v={formatMoney(l.replacementValuePaise, l.country)} /> : null}
         <KV k="Category" v={categoryLabel(l.category)} />
       </Card>
       {l.kind === "item" && (l.requiredPhotoSlots.length || l.checklistTemplate.length) ? (
@@ -192,7 +192,7 @@ export default function ListingDetail() {
           {l.isFree ? null : (
             <View style={{ flexDirection: "row", gap: 8 }}>
               {units.map((u) => (
-                <Chip key={u} label={`${PRICING_LABEL[u]} · ${formatPaise(l[`${u}Paise` as const])}`} selected={unit === u} onPress={() => setUnit(u)} />
+                <Chip key={u} label={`${PRICING_LABEL[u]} · ${formatMoney(l[`${u}Paise` as const], l.country)}`} selected={unit === u} onPress={() => setUnit(u)} />
               ))}
             </View>
           )}
@@ -220,8 +220,8 @@ export default function ListingDetail() {
           {clash ? <ErrorText>Those times overlap an existing booking.</ErrorText> : null}
           {end <= start ? <ErrorText>End must be after start.</ErrorText> : null}
           {tooLong ? <ErrorText>{tooLong}</ErrorText> : null}
-          {fee !== null ? <KV k={l.isFree ? "Fee" : "Estimated fee"} v={feeLabel(fee)} /> : null}
-          {l.depositPaise > 0 ? <KV k={l.isFree ? "Refundable deposit" : "Deposit"} v={formatPaise(l.depositPaise)} /> : null}
+          {fee !== null ? <KV k={l.isFree ? "Fee" : "Estimated fee"} v={feeLabel(fee, l.country)} /> : null}
+          {l.depositPaise > 0 ? <KV k={l.isFree ? "Refundable deposit" : "Deposit"} v={formatMoney(l.depositPaise, l.country)} /> : null}
           <P muted>
             {l.isFree
               ? l.depositPaise > 0

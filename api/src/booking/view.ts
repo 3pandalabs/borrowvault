@@ -13,6 +13,7 @@ import {
   users,
 } from "../db/schema.js";
 import { unitLabels } from "../lib/authz.js";
+import { type Country, regionFor } from "../lib/region.js";
 import { presignDownload } from "../plugins/r2.js";
 import { awardIntent, depositProvider, refundIntent } from "../payments/provider.js";
 import { computeNextAction, type Role } from "./nextAction.js";
@@ -66,6 +67,12 @@ async function loadContext(rows: Booking[], callerId: string) {
     labels.set(societyId, await unitLabels(societyId, sUsers));
   }
 
+  const societyIds = [...new Set(rows.map((b) => b.societyId))];
+  const ss = societyIds.length
+    ? await db.select({ id: societies.id, country: societies.country }).from(societies).where(inArray(societies.id, societyIds))
+    : [];
+  const countries = new Map<string, Country>(ss.map((s) => [s.id, regionFor(s.country).country]));
+
   return {
     listing: new Map(ls.map((l) => [l.id, l])),
     user: new Map(us.map((u) => [u.id, u])),
@@ -74,6 +81,7 @@ async function loadContext(rows: Booking[], callerId: string) {
     dispute: new Map(ds.map((d) => [d.bookingId, d])),
     rated: new Set(rs.map((r) => r.bookingId)),
     labels,
+    countries,
   };
 }
 
@@ -136,6 +144,7 @@ function summarize(b: Booking, ctx: Ctx, callerId: string) {
   return {
     id: b.id,
     state: b.state,
+    country: ctx.countries.get(b.societyId) ?? "IN",
     listing: l ? { id: l.id, title: l.title, kind: l.kind, category: l.category } : { id: b.listingId, title: "", kind: "item", category: "" },
     lender: party(ctx, b.societyId, b.lenderId),
     borrower: party(ctx, b.societyId, b.borrowerId),
@@ -240,7 +249,7 @@ export async function bookingDetail(b: Booking, callerId: string) {
       .where(eq(bookingEvents.bookingId, b.id))
       .orderBy(asc(bookingEvents.id)),
     db
-      .select({ id: societies.id, name: societies.name, centerLat: societies.centerLat, centerLng: societies.centerLng, radiusM: societies.radiusM })
+      .select({ id: societies.id, name: societies.name, country: societies.country, centerLat: societies.centerLat, centerLng: societies.centerLng, radiusM: societies.radiusM })
       .from(societies)
       .where(eq(societies.id, b.societyId)),
     // Chat for this (listing, borrower) pair, if one exists yet (api/ROUTES.md "Chat").

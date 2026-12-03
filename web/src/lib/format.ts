@@ -1,19 +1,26 @@
-// Money is integer paise in the API; shown as ₹ with Indian digit grouping.
-// Times are UTC ISO strings in the API; shown in Asia/Kolkata, because every
-// party to a booking is in the same society and should read one clock.
+// Money is integer minor units in the API (paise for INR, cents for USD — both
+// 1/100); shown in the society's currency. Times are UTC ISO strings in the API;
+// shown in Asia/Kolkata, because every party to a booking is in the same society
+// and should read one clock.
+
+import type { Country } from "./types";
 
 export const TZ = "Asia/Kolkata";
 
-const inr = new Intl.NumberFormat("en-IN", {
-  style: "currency",
-  currency: "INR",
-  maximumFractionDigits: 2,
-  minimumFractionDigits: 0,
-});
+const MONEY: Record<Country, Intl.NumberFormat> = {
+  IN: new Intl.NumberFormat("en-IN", { style: "currency", currency: "INR", maximumFractionDigits: 2, minimumFractionDigits: 0 }),
+  US: new Intl.NumberFormat("en-US", { style: "currency", currency: "USD", maximumFractionDigits: 2, minimumFractionDigits: 0 }),
+};
 
+/** Format integer minor units in the society's currency (IN → ₹ en-IN, US → $ en-US). */
+export function formatMoney(minor: number | null | undefined, country: Country = "IN"): string {
+  if (minor == null) return "—";
+  return (MONEY[country] ?? MONEY.IN).format(minor / 100);
+}
+
+/** @deprecated use formatMoney(minor, country). Kept for sites with no society in scope. */
 export function formatINR(paise: number | null | undefined): string {
-  if (paise == null) return "—";
-  return inr.format(paise / 100);
+  return formatMoney(paise, "IN");
 }
 
 /** "350" or "350.50" → 35000 / 35050. Returns null for blank/invalid input. */

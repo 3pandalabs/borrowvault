@@ -6,12 +6,13 @@ import { requireAuth } from "../auth/plugin.js";
 import { OCCUPYING_STATES } from "../booking/states.js";
 import { trustOf } from "../booking/view.js";
 import { db } from "../db/index.js";
-import { bookings, LISTING_REPORT_REASONS, listings, users, type ChecklistItem } from "../db/schema.js";
+import { bookings, LISTING_REPORT_REASONS, listings, societies, users, type ChecklistItem } from "../db/schema.js";
 import { approvedMembership, approvedSocietyIds, requireApprovedMember, requireSocietyAdmin, unitLabels } from "../lib/authz.js";
 import { notBlockedWith } from "../lib/blocks.js";
 import { CATEGORIES, CATEGORY_BY_KEY } from "../lib/categories.js";
 import { DomainError, forbidden, invalid, notFound } from "../lib/errors.js";
 import { ownerStillMember, visibleListing, type ListingRow } from "../lib/listingAccess.js";
+import { type Country, regionFor } from "../lib/region.js";
 import * as moderation from "../lib/moderation.js";
 import { notifySocietyAdmins, notifyUsers } from "../lib/notify.js";
 import { clientKey, registerRateLimit } from "../plugins/rateLimit.js";
@@ -106,10 +107,19 @@ async function owners(rows: ListingRow[]) {
   };
 }
 
-async function summary(r: ListingRow, owner: ReturnType<Awaited<ReturnType<typeof owners>>>) {
+/** Society → country lookup for a batch of listings (one query), so prices format in the right currency. */
+async function countries(rows: ListingRow[]): Promise<(r: ListingRow) => Country> {
+  const ids = [...new Set(rows.map((r) => r.societyId))];
+  const ss = ids.length ? await db.select({ id: societies.id, country: societies.country }).from(societies).where(inArray(societies.id, ids)) : [];
+  const byId = new Map(ss.map((s) => [s.id, regionFor(s.country).country]));
+  return (r: ListingRow) => byId.get(r.societyId) ?? "IN";
+}
+
+async function summary(r: ListingRow, owner: ReturnType<Awaited<ReturnType<typeof owners>>>, country: Country) {
   return {
     id: r.id,
     societyId: r.societyId,
+    country,
     kind: r.kind,
     category: r.category,
     title: r.title,
@@ -125,8 +135,8 @@ async function summary(r: ListingRow, owner: ReturnType<Awaited<ReturnType<typeo
 }
 
 async function full(r: ListingRow) {
-  const ownerOf = await owners([r]);
-  const s = await summary(r, ownerOf(r));
+  const [ownerOf, countryOf] = await Promise.all([owners([r]), countries([r])]);
+  const s = await summary(r, ownerOf(r), countryOf(r));
   return {
     ...s,
     description: r.description,
@@ -258,8 +268,8 @@ export async function listingRoutes(fastify: FastifyInstance) {
         )
         .orderBy(desc(listings.createdAt))
         .limit(200);
-      const ownerOf = await owners(rows);
-      return Promise.all(rows.map((r) => summary(r, ownerOf(r))));
+      const [ownerOf, countryOf] = await Promise.all([owners(rows), countries(rows)]);
+      return Promise.all(rows.map((r) => summary(r, ownerOf(r), countryOf(r))));
     },
   );
 

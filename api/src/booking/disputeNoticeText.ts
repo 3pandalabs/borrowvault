@@ -4,17 +4,19 @@
 // sending lives in disputeNotice.ts.
 
 import type { Mail } from "../lib/mailer.js";
+import { type Country, formatMinor } from "../lib/region.js";
 
 export type Notice = {
   push: { title: string; body: string };
   mail: Omit<Mail, "to">;
 };
 
-/** ₹ with Indian digit grouping; paise only when there are any (₹1,500 / ₹1,500.50). */
-export function rupees(paise: number): string {
-  const r = paise / 100;
-  const whole = Number.isInteger(r);
-  return `₹${r.toLocaleString("en-IN", { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: whole ? 0 : 2 })}`;
+/**
+ * Money in the society's currency: ₹ (en-IN) for IN, $ (en-US) for US. Minor units
+ * only when there are any (₹1,500 / ₹1,500.50). Delegates to the shared formatMinor.
+ */
+export function rupees(minor: number, country: Country = "IN"): string {
+  return formatMinor(minor, country);
 }
 
 /** e.g. "14 Nov, 3:30 pm IST". */
@@ -73,6 +75,8 @@ export type ResponseNoticeInput = {
   claimedPaise: number;
   offerPaise: number | null;
   responseText: string;
+  /** The booking's society country; drives the currency in the copy. */
+  country: Country;
   /** Pilot society: the BorrowVault team rules, not a society admin. */
   pilot: boolean;
   /** When the dispute escalates to the BorrowVault team; null once it already has. */
@@ -95,14 +99,14 @@ export function responseNotice(i: ResponseNoticeInput): Notice {
   const who = name(i.responderName);
   const item = i.itemTitle || "your booking";
   if (i.offerPaise != null) {
-    const offer = rupees(i.offerPaise);
+    const offer = rupees(i.offerPaise, i.country);
     return {
       push: { title: `${who} offered ${offer} to settle the dispute on ${item}`, body: "Tap to review and accept the offer." },
       mail: render(
         `${who} offered ${offer} to settle your dispute`,
         [
           { kind: "p", text: `${who} responded to your dispute about ${item} and offered ${offer} to settle it.` },
-          { kind: "rows", rows: [["Item", item], ["You claimed", rupees(i.claimedPaise)], ["They offer", offer]] },
+          { kind: "rows", rows: [["Item", item], ["You claimed", rupees(i.claimedPaise, i.country)], ["They offer", offer]] },
           { kind: "quote", label: `${who}'s note`, text: i.responseText },
           {
             kind: "p",
@@ -119,7 +123,7 @@ export function responseNotice(i: ResponseNoticeInput): Notice {
     mail: render(
       `${who} responded to your dispute`,
       [
-        { kind: "p", text: `${who} responded to your dispute about ${item} (you claimed ${rupees(i.claimedPaise)}). They didn't offer a settlement.` },
+        { kind: "p", text: `${who} responded to your dispute about ${item} (you claimed ${rupees(i.claimedPaise, i.country)}). They didn't offer a settlement.` },
         { kind: "quote", label: `${who}'s note`, text: i.responseText },
         { kind: "p", text: `What happens next: ${whoRules(i).replace(/^./, (c) => c.toLowerCase())}` },
       ],
@@ -130,9 +134,9 @@ export function responseNotice(i: ResponseNoticeInput): Notice {
 }
 
 /** To the responder, after the raiser accepts their offer. */
-export function offerAcceptedNotice(i: { raiserName: string; itemTitle: string; offerPaise: number; url: string }): Notice {
+export function offerAcceptedNotice(i: { raiserName: string; itemTitle: string; offerPaise: number; country: Country; url: string }): Notice {
   const who = name(i.raiserName);
-  const offer = rupees(i.offerPaise);
+  const offer = rupees(i.offerPaise, i.country);
   const item = i.itemTitle || "your booking";
   return {
     push: { title: `${who} accepted your ${offer} offer; dispute settled`, body: `${item}: tap to see what's left to settle.` },

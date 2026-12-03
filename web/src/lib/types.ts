@@ -245,6 +245,8 @@ export type ListingPatch = Partial<Omit<ListingInput, "societyId">> & { status?:
 export type ListingSummary = {
   id: string;
   societyId: string;
+  /** Country of the listing's society; drives the currency its prices render in. */
+  country: Country;
   kind: ListingKind;
   category: string;
   title: string;
@@ -317,6 +319,8 @@ export type NextAction =
 export type Booking = {
   id: string;
   state: BookingState;
+  /** Country of the booking's society; drives the currency all amounts render in. */
+  country: Country;
   listing: { id: string; title: string; kind: ListingKind; category: string };
   lender: PartyInfo;
   borrower: PartyInfo;
@@ -417,7 +421,7 @@ export type AdminDispute = Dispute & { booking: Booking };
 export type BookingEvent = { fromState: BookingState | null; toState: BookingState; reason: string | null; at: string };
 
 export type BookingDetail = Booking & {
-  society: { id: string; name: string; centerLat: number; centerLng: number; radiusM: number };
+  society: { id: string; name: string; country: Country; centerLat: number; centerLng: number; radiusM: number };
   checklistSnapshot: ChecklistItem[];
   photoSlotsSnapshot: string[];
   payment: Payment | null;

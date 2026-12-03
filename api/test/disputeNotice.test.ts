@@ -9,6 +9,7 @@ const base = {
   responseText: "The bit was already <chipped> & worn.",
   pilot: false,
   escalatesAt: new Date("2026-11-16T10:00:00Z"),
+  country: "IN" as const,
   url,
 };
 
@@ -17,6 +18,19 @@ describe("dispute notice copy", () => {
     expect(rupees(150_000)).toBe("₹1,500");
     expect(rupees(15_000_050)).toBe("₹1,50,000.50");
     expect(istTime(new Date("2026-11-16T10:00:00Z"))).toMatch(/16 Nov.*3:30.*pm IST/i);
+  });
+
+  it("formats US amounts with $ and Western grouping", () => {
+    expect(rupees(150_000, "US")).toBe("$1,500");
+    expect(rupees(15_000_050, "US")).toBe("$150,000.50");
+  });
+
+  it("US society: the offer copy uses $", () => {
+    const n = responseNotice({ ...base, country: "US", offerPaise: 100_000 });
+    expect(n.push.title).toBe("Priya offered $1,000 to settle the dispute on Bosch drill");
+    expect(n.mail.subject).toBe("Priya offered $1,000 to settle your dispute");
+    expect(n.mail.text).toContain("$2,500");
+    expect(n.mail.text).not.toContain("₹");
   });
 
   it("offer: push + email name the offer, show claim vs offer, the note, what to do, and link in both parts", () => {
@@ -51,7 +65,7 @@ describe("dispute notice copy", () => {
   });
 
   it("accepted: to the responder", () => {
-    const n = offerAcceptedNotice({ raiserName: "Rahul", itemTitle: "Bosch drill", offerPaise: 100_000, url });
+    const n = offerAcceptedNotice({ raiserName: "Rahul", itemTitle: "Bosch drill", offerPaise: 100_000, country: "IN", url });
     expect(n.push.title).toBe("Rahul accepted your ₹1,000 offer; dispute settled");
     expect(n.mail.subject).toBe("Rahul accepted your ₹1,000 offer; dispute settled");
     expect(n.mail.html).toContain(`href="${url}"`);

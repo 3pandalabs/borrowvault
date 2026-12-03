@@ -7,7 +7,7 @@ import { Button, Card, Chip, Countdown, ErrorText, Field, H2, KV, Label, Loading
 import { useAction, useLoader } from "../../../src/hooks/useAsync";
 import { useAuth } from "../../../src/hooks/useAuth";
 import { acceptDisputeOffer, getBooking, raiseDispute, respondDispute } from "../../../src/lib/api";
-import { formatDateTime, formatPaise, rupeesToPaise } from "../../../src/lib/format";
+import { formatDateTime, formatMoney, rupeesToPaise } from "../../../src/lib/format";
 import { DISPUTE_CATEGORIES, disputeCategoryLabel } from "../../../src/lib/labels";
 import { refreshOffers } from "../../../src/lib/offers";
 import { clearItems } from "../../../src/lib/uploadQueue";
@@ -41,6 +41,7 @@ export default function DisputeScreen() {
 
 function RaiseForm({ b }: { b: BookingDetail }) {
   const router = useRouter();
+  const money = (v: number | null | undefined) => formatMoney(v, b.country);
   const ev = useEvidence(b.id, "dispute");
   const [category, setCategory] = useState<DisputeCategory>(b.myRole === "lender" ? "damage" : "not_as_described");
   const [claim, setClaim] = useState("");
@@ -53,7 +54,7 @@ function RaiseForm({ b }: { b: BookingDetail }) {
   const itemCap = Math.max(b.depositPaise, b.replacementValuePaise ?? 0);
   const max = b.myRole === "borrower" ? Math.max(itemCap, b.feePaise + b.depositPaise) : itemCap;
   const claimError =
-    claimPaise === null ? "Enter rupees, e.g. 250" : claimPaise > max ? `Claim can't be more than ${formatPaise(max)}` : null;
+    claimPaise === null ? "Enter rupees, e.g. 250" : claimPaise > max ? `Claim can't be more than ${money(max)}` : null;
   const uploading = slots.some((s) => ev.slots[s] && ev.slots[s].status !== "verified" && ev.slots[s].status !== "rejected");
   const valid = !claimError && description.trim().length >= DESC_MIN && description.trim().length <= DESC_MAX && !uploading;
 
@@ -77,7 +78,7 @@ function RaiseForm({ b }: { b: BookingDetail }) {
           ))}
         </View>
         <Field
-          label={`Claim (₹, max ${formatPaise(max)})`}
+          label={`Claim (₹, max ${money(max)})`}
           value={claim}
           onChangeText={setClaim}
           keyboardType="decimal-pad"
@@ -104,6 +105,7 @@ function RaiseForm({ b }: { b: BookingDetail }) {
 
 function DisputeView({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: BookingDetail) => void }) {
   const { user } = useAuth();
+  const money = (v: number | null | undefined) => formatMoney(v, b.country);
   const d = b.dispute!;
   const [response, setResponse] = useState("");
   const [offer, setOffer] = useState("");
@@ -127,7 +129,7 @@ function DisputeView({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: BookingD
         </H2>
         <P>{d.description}</P>
         <KV k="Raised by" v={d.raisedBy === "system" ? "BorrowVault (automatic)" : raisedByMe ? "You" : b.myRole === "lender" ? b.borrower.displayName : b.lender.displayName} />
-        <KV k="Claimed" v={formatPaise(d.claimedPaise)} />
+        <KV k="Claimed" v={money(d.claimedPaise)} />
         {d.escalatedAt ? <Chip label="Escalated to BorrowVault" tone="warn" /> : null}
         {d.media?.length ? <MediaGrid media={d.media} /> : null}
         <KV k="Status" v={d.status.replace(/_/g, " ")} />
@@ -137,7 +139,7 @@ function DisputeView({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: BookingD
         <Card>
           <H2>Response</H2>
           {d.responseText ? <P>“{d.responseText}”</P> : null}
-          {d.offerPaise !== null ? <KV k="Offer" v={formatPaise(d.offerPaise)} /> : null}
+          {d.offerPaise !== null ? <KV k="Offer" v={money(d.offerPaise)} /> : null}
         </Card>
       ) : null}
 
@@ -151,10 +153,10 @@ function DisputeView({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: BookingD
             onChangeText={setOffer}
             keyboardType="decimal-pad"
             error={offerError}
-            hint={`They claimed ${formatPaise(d.claimedPaise)}. If they accept your offer, it settles straight away.`}
+            hint={`They claimed ${money(d.claimedPaise)}. If they accept your offer, it settles straight away.`}
           />
           <View style={{ flexDirection: "row", gap: 8 }}>
-            <Button title={`Accept ${formatPaise(d.claimedPaise)}`} variant="secondary" style={{ flex: 1 }} onPress={() => { setOffer(String(d.claimedPaise / 100)); if (!response) setResponse("I accept the claim."); }} />
+            <Button title={`Accept ${money(d.claimedPaise)}`} variant="secondary" style={{ flex: 1 }} onPress={() => { setOffer(String(d.claimedPaise / 100)); if (!response) setResponse("I accept the claim."); }} />
           </View>
           <ErrorText>{action.error}</ErrorText>
           <Button
@@ -168,9 +170,9 @@ function DisputeView({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: BookingD
 
       {!resolved && raisedByMe && d.offerPaise !== null ? (
         <Card>
-          <P>They offered {formatPaise(d.offerPaise)} to settle.</P>
+          <P>They offered {money(d.offerPaise)} to settle.</P>
           <ErrorText>{action.error}</ErrorText>
-          <Button title={`Accept ${formatPaise(d.offerPaise)}`} busy={action.busy} onPress={() => void run(() => acceptDisputeOffer(b.id).finally(() => void refreshOffers()))} />
+          <Button title={`Accept ${money(d.offerPaise)}`} busy={action.busy} onPress={() => void run(() => acceptDisputeOffer(b.id).finally(() => void refreshOffers()))} />
           <P muted>Or wait for the society admin&apos;s ruling.</P>
         </Card>
       ) : null}
@@ -178,11 +180,11 @@ function DisputeView({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: BookingD
       {resolved ? (
         <Card style={{ backgroundColor: colors.accentSoft }}>
           <H2>Resolved</H2>
-          <KV k="Award" v={formatPaise(d.awardPaise ?? 0)} />
+          <KV k="Award" v={money(d.awardPaise ?? 0)} />
           {d.rulingNote ? <P>“{d.rulingNote}”</P> : null}
           {d.resolvedAt ? <P muted>{formatDateTime(d.resolvedAt)}</P> : null}
           {b.payment && (b.payment.awardFromDepositPaise ?? 0) > 0 ? (
-            <KV k="Kept from deposit" v={formatPaise(b.payment.awardFromDepositPaise)} />
+            <KV k="Kept from deposit" v={money(b.payment.awardFromDepositPaise)} />
           ) : null}
           {b.payment?.awardStatus === "debt_recorded" || b.payment?.awardStatus === "paid_claimed" ? (
             <P muted>The rest is recorded as a debt, paid by UPI from the booking screen.</P>

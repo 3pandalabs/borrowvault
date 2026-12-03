@@ -12,6 +12,7 @@ import { listings, users } from "../db/schema.js";
 import { env } from "../env.js";
 import { sendMail } from "../lib/mailer.js";
 import { sendPush } from "../lib/push.js";
+import type { Country } from "../lib/region.js";
 import { bookingPushTargets } from "../lib/pushTokens.js";
 import { offerAcceptedNotice, responseNotice, type Notice } from "./disputeNoticeText.js";
 
@@ -70,6 +71,7 @@ export function noticeDisputeResponse(i: {
   responseText: string;
   pilot: boolean;
   escalatesAt: Date | null;
+  country: Country;
 }): void {
   void (async () => {
     try {
@@ -82,6 +84,7 @@ export function noticeDisputeResponse(i: {
         responseText: i.responseText,
         pilot: i.pilot,
         escalatesAt: i.escalatesAt,
+        country: i.country,
         url: bookingUrl(i.booking.id),
       });
       await deliver(i.raiserId, i.booking.id, n);
@@ -92,7 +95,7 @@ export function noticeDisputeResponse(i: {
 }
 
 /** To the responder: the raiser accepted their offer. */
-export function noticeOfferAccepted(i: { booking: BookingRef; raiserId: string; responderId: string; offerPaise: number }): void {
+export function noticeOfferAccepted(i: { booking: BookingRef; raiserId: string; responderId: string; offerPaise: number; country: Country }): void {
   void (async () => {
     try {
       const [who, item] = await Promise.all([displayName(i.raiserId), itemTitle(i.booking.listingId)]);
@@ -100,6 +103,7 @@ export function noticeOfferAccepted(i: { booking: BookingRef; raiserId: string; 
         raiserName: who,
         itemTitle: item,
         offerPaise: i.offerPaise,
+        country: i.country,
         url: bookingUrl(i.booking.id),
       });
       await deliver(i.responderId, i.booking.id, n);

@@ -20,6 +20,7 @@ import { alreadySubmitted, conflict, DomainError, forbidden, invalid, notFound }
 import { withinGeofence } from "../lib/geo.js";
 import { notifyUsers, notifyPlatformAdmins, notifySocietyAdmins } from "../lib/notify.js";
 import { isPilot } from "../lib/pilot.js";
+import { type Country, formatMinor, regionFor } from "../lib/region.js";
 import { societyTierOf } from "../lib/societyTier.js";
 import { depositProvider, netRefundDue, refundDueOnCancel, type DepositMode, type ResolutionOutcome } from "../payments/provider.js";
 import { paymentDue, priceFor, type Pricing } from "./pricing.js";
@@ -75,6 +76,12 @@ const isExclusionViolation = (err: unknown) => isPgCode(err, "23P01");
 async function societyDepositMode(societyId: string, q: Pick<Tx, "select"> = db): Promise<DepositMode> {
   const [s] = await q.select({ settings: societies.settings }).from(societies).where(eq(societies.id, societyId));
   return s?.settings?.depositMode === "p2p" ? "p2p" : "declared";
+}
+
+/** The society's country (IN | US), defaulting to IN for legacy/unknown rows. Drives money copy. */
+async function societyCountry(societyId: string, q: Pick<Tx, "select"> = db): Promise<Country> {
+  const [s] = await q.select({ country: societies.country }).from(societies).where(eq(societies.id, societyId));
+  return regionFor(s?.country).country;
 }
 
 async function loadPayment(bookingId: string, q: Pick<Tx, "select"> = db) {
@@ -297,11 +304,12 @@ export async function cancel(i: { bookingId: string; actorId: string }): Promise
   const role = partyOf(b, i.actorId);
   if (!CANCELLABLE_STATES.includes(b.state)) throw conflict(`cannot cancel a booking that is ${b.state}`);
   const { state: s, refundDuePaise } = await cancelWithRefund(b, CANCELLABLE_STATES, i.actorId, `${role}_cancelled`);
+  const country = await societyCountry(b.societyId);
   await notifyUsers(
     [otherParty(b, role)],
     "A BorrowVault booking was cancelled",
     refundDuePaise > 0
-      ? `The ${role} cancelled the booking. The lender must refund Rs ${(refundDuePaise / 100).toFixed(2)} via UPI within 24 hours.`
+      ? `The ${role} cancelled the booking. The lender must refund ${formatMinor(refundDuePaise, country)} via UPI within 24 hours.`
       : `The ${role} cancelled the booking.`,
     link(b.id),
   );
@@ -451,11 +459,12 @@ export async function handoverTimeout(i: { bookingId: string }): Promise<Booking
     throw err;
   }
   await recomputeTrust(b.lenderId); // records the no-show strike
+  const country = await societyCountry(b.societyId);
   await notifyUsers(
     [b.lenderId, b.borrowerId],
     "A BorrowVault booking was cancelled",
     r.refundDuePaise > 0
-      ? `The handover wasn't completed within 24 hours of the start time. The lender must refund Rs ${(r.refundDuePaise / 100).toFixed(2)} via UPI within 24 hours.`
+      ? `The handover wasn't completed within 24 hours of the start time. The lender must refund ${formatMinor(r.refundDuePaise, country)} via UPI within 24 hours.`
       : "The handover wasn't completed within 24 hours of the start time.",
     link(b.id),
   );
@@ -874,6 +883,7 @@ export async function respondDispute(i: { bookingId: string; actorId: string; re
     responseText: i.responseText,
     pilot,
     escalatesAt: d.escalatedAt ? null : new Date(d.createdAt.getTime() + TIMERS.disputeEscalateMs),
+    country: await societyCountry(b.societyId),
   });
 }
 
@@ -949,7 +959,8 @@ async function resolve(
     }
     return s;
   });
-  await notifyUsers([b.lenderId, b.borrowerId].filter((id) => !skipNotify.includes(id)), "Dispute resolved", `The dispute was resolved with an award of Rs ${(awardPaise / 100).toFixed(2)}.`, link(b.id));
+  const country = await societyCountry(b.societyId);
+  await notifyUsers([b.lenderId, b.borrowerId].filter((id) => !skipNotify.includes(id)), "Dispute resolved", `The dispute was resolved with an award of ${formatMinor(awardPaise, country)}.`, link(b.id));
   return s;
 }
 
@@ -965,7 +976,7 @@ export async function acceptOffer(i: { bookingId: string; actorId: string }): Pr
   const s = await resolve(b, d, d.responseOfferPaise, null, i.actorId, "settled_offer_accepted", null, [responderId]);
   // Push + email to the responder (ROUTES.md "Dispute notices"). Fire-and-forget: an
   // activity retry can't repeat it, since a second resolve() fails the transition first.
-  noticeOfferAccepted({ booking: b, raiserId: i.actorId, responderId, offerPaise: d.responseOfferPaise });
+  noticeOfferAccepted({ booking: b, raiserId: i.actorId, responderId, offerPaise: d.responseOfferPaise, country: await societyCountry(b.societyId) });
   return s;
 }
 

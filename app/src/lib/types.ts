@@ -180,6 +180,8 @@ export type PartyInfo = {
 export type ListingSummary = {
   id: string;
   societyId: string;
+  /** Country of the listing's society; drives the currency its prices render in. */
+  country: Country;
   kind: ListingKind;
   category: string;
   title: string;
@@ -252,6 +254,8 @@ export type NextAction =
 export type Booking = {
   id: string;
   state: BookingState;
+  /** Country of the booking's society; drives the currency all amounts render in. */
+  country: Country;
   listing: { id: string; title: string; kind: ListingKind; category: string };
   lender: PartyInfo;
   borrower: PartyInfo;
@@ -351,7 +355,7 @@ export type Dispute = {
 
 export type BookingEvent = { fromState: BookingState | null; toState: BookingState; reason: string | null; at: string };
 
-export type BookingSociety = { id: string; name: string; centerLat: number; centerLng: number; radiusM: number };
+export type BookingSociety = { id: string; name: string; country: Country; centerLat: number; centerLng: number; radiusM: number };
 
 export type BookingDetail = Booking & {
   society: BookingSociety;

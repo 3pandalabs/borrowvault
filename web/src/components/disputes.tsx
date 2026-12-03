@@ -3,8 +3,8 @@
 import { ImagePlus, Loader2, Star, X } from "lucide-react";
 import { useState } from "react";
 import { errorMessage, raiseDispute, rateBooking, respondDispute, tryGeo, uploadBookingMedia } from "@/lib/api";
-import { formatCountdown, formatINR, formatIST, rupeesToPaise } from "@/lib/format";
-import type { BookingDetail, Dispute, DisputeCategory, DisputeStatus, MediaPhase } from "@/lib/types";
+import { formatCountdown, formatMoney, formatIST, rupeesToPaise } from "@/lib/format";
+import type { BookingDetail, Country, Dispute, DisputeCategory, DisputeStatus, MediaPhase } from "@/lib/types";
 import { ErrorText, Field, selectClass } from "./common";
 import { MediaGrid } from "./inspections";
 import { Badge } from "./ui/badge";
@@ -31,7 +31,8 @@ const STATUS_LABEL: Record<DisputeStatus, string> = {
 export const EVIDENCE_TYPES = ["image/jpeg", "image/png"];
 const EVIDENCE_MAX = 15 * 1024 * 1024;
 
-export function DisputeSummary({ d, partyName }: { d: Dispute; partyName?: (userId: string) => string }) {
+export function DisputeSummary({ d, country, partyName }: { d: Dispute; country: Country; partyName?: (userId: string) => string }) {
+  const money = (v: number | null | undefined) => formatMoney(v, country);
   return (
     <div className="space-y-2 text-sm">
       <div className="flex flex-wrap items-center gap-2">
@@ -47,11 +48,11 @@ export function DisputeSummary({ d, partyName }: { d: Dispute; partyName?: (user
           ? "BorrowVault, automatically, for the borrower"
           : (partyName?.(d.raisedBy) ?? "a party")}
         <span className="text-fg-muted"> · claim </span>
-        <span className="font-medium">{formatINR(d.claimedPaise)}</span>
+        <span className="font-medium">{money(d.claimedPaise)}</span>
         {d.offerPaise != null ? (
           <>
             <span className="text-fg-muted"> · offer </span>
-            <span className="font-medium">{formatINR(d.offerPaise)}</span>
+            <span className="font-medium">{money(d.offerPaise)}</span>
           </>
         ) : null}
       </p>
@@ -65,7 +66,7 @@ export function DisputeSummary({ d, partyName }: { d: Dispute; partyName?: (user
       ) : null}
       {d.resolvedAt ? (
         <p className="rounded-lg bg-emerald-50 p-3 text-emerald-900">
-          Resolved {formatIST(d.resolvedAt)} · award {formatINR(d.awardPaise ?? 0)}
+          Resolved {formatIST(d.resolvedAt)} · award {money(d.awardPaise ?? 0)}
           {d.rulingNote ? ` · "${d.rulingNote}"` : ""}
         </p>
       ) : null}
@@ -198,10 +199,12 @@ export function RaiseDisputeForm({
 export function RespondDisputeForm({
   bookingId,
   claimedPaise,
+  country,
   onDone,
 }: {
   bookingId: string;
   claimedPaise: number;
+  country: Country;
   onDone: (b: BookingDetail) => void;
 }) {
   const [text, setText] = useState("");
@@ -213,7 +216,7 @@ export function RespondDisputeForm({
     e.preventDefault();
     const offerPaise = offer.trim() ? rupeesToPaise(offer) : undefined;
     if (offerPaise === null) return setError("Enter the offer in rupees.");
-    if (offerPaise !== undefined && offerPaise > claimedPaise) return setError(`An offer can't exceed the claim (${formatINR(claimedPaise)}).`);
+    if (offerPaise !== undefined && offerPaise > claimedPaise) return setError(`An offer can't exceed the claim (${formatMoney(claimedPaise, country)}).`);
     setBusy(true);
     setError(null);
     try {
@@ -233,7 +236,7 @@ export function RespondDisputeForm({
       <Field
         label="Offer to settle (₹, optional)"
         htmlFor="offer"
-        hint={`The claim is ${formatINR(claimedPaise)}. You can respond once. If they accept your offer, it's settled without a ruling.`}
+        hint={`The claim is ${formatMoney(claimedPaise, country)}. You can respond once. If they accept your offer, it's settled without a ruling.`}
       >
         <Input id="offer" inputMode="decimal" value={offer} onChange={(e) => setOffer(e.target.value)} />
       </Field>

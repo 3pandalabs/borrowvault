@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError, createBooking, errorMessage, getAvailability, getListing, openListingConversation } from "@/lib/api";
-import { formatINR, formatRange, istLocalToIso } from "@/lib/format";
+import { formatMoney, formatRange, istLocalToIso } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
 import { categoryLabel, priceLine } from "@/lib/listing";
 import { useSession } from "@/lib/session";
@@ -70,8 +70,8 @@ export default function ListingDetailPage() {
           )}
           {l.kind === "item" && (!l.isFree || l.depositPaise > 0 || l.replacementValuePaise) ? (
             <p className="text-sm text-fg-muted">
-              {l.isFree ? "Refundable deposit" : "Deposit"} {formatINR(l.depositPaise)}
-              {l.replacementValuePaise ? ` · Replacement value ${formatINR(l.replacementValuePaise)}` : ""}
+              {l.isFree ? "Refundable deposit" : "Deposit"} {formatMoney(l.depositPaise, l.country)}
+              {l.replacementValuePaise ? ` · Replacement value ${formatMoney(l.replacementValuePaise, l.country)}` : ""}
             </p>
           ) : null}
           {l.description ? <p className="mt-4 whitespace-pre-line text-sm text-fg">{l.description}</p> : null}
@@ -284,7 +284,7 @@ function RequestForm({ listing: l }: { listing: Listing }) {
             <select id="pricing" className={selectClass} value={pricing} onChange={(e) => setPricing(e.target.value as PricingUnit)}>
               {units.map(([u, p, label]) => (
                 <option key={u} value={u}>
-                  {label}: {formatINR(p)}
+                  {label}: {formatMoney(p, l.country)}
                 </option>
               ))}
             </select>
@@ -300,12 +300,12 @@ function RequestForm({ listing: l }: { listing: Listing }) {
           <div className="rounded-xl bg-zinc-50 p-3 text-sm">
             <div className="flex justify-between">
               <span className="text-fg-muted">{l.isFree ? "Fee" : "Estimated fee"}</span>
-              {l.isFree ? <FreeBadge /> : <span className="font-medium">{formatINR(estimate)}</span>}
+              {l.isFree ? <FreeBadge /> : <span className="font-medium">{formatMoney(estimate, l.country)}</span>}
             </div>
             {l.depositPaise ? (
               <div className="flex justify-between">
                 <span className="text-fg-muted">Deposit</span>
-                <span>{formatINR(l.depositPaise)}</span>
+                <span>{formatMoney(l.depositPaise, l.country)}</span>
               </div>
             ) : null}
             <p className="mt-1 text-xs text-fg-muted">

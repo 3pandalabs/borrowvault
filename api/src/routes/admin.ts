@@ -12,6 +12,7 @@ import { conflict, DomainError, forbidden, invalid, notFound } from "../lib/erro
 import { societyAdminMayReview } from "../lib/adminRequests.js";
 import { notifySocietyAdmins, notifyUsers } from "../lib/notify.js";
 import { assertRoomForMember, isPilot } from "../lib/pilot.js";
+import { COUNTRIES, societyTimezone } from "../lib/region.js";
 import { approvedMemberCount, lockSocietyTier, memberCountSql } from "../lib/societyTier.js";
 import { membershipBase, membershipById, toMembershipView } from "../lib/users.js";
 
@@ -48,6 +49,8 @@ function societyView(s: SocietyRow) {
     centerLng: s.centerLng,
     radiusM: s.radiusM,
     status: s.status,
+    country: s.country,
+    timezone: societyTimezone(s),
     settings: { depositMode: s.settings?.depositMode ?? "declared" },
     tier: s.tier,
     verifiedAt: s.verifiedAt ? s.verifiedAt.toISOString() : null,
@@ -306,6 +309,8 @@ export async function adminRoutes(fastify: FastifyInstance) {
           centerLng: z.number().min(-180).max(180),
           radiusM: z.number().int().min(50).max(5000),
           adminUserEmail: z.string().email(),
+          country: z.enum(COUNTRIES).default("IN"),
+          timezone: z.string().trim().min(1).max(64).optional(),
         }),
       },
     },
@@ -324,6 +329,8 @@ export async function adminRoutes(fastify: FastifyInstance) {
             centerLat: b.centerLat,
             centerLng: b.centerLng,
             radiusM: b.radiusM,
+            country: b.country,
+            timezone: b.timezone ?? null,
             status: "live",
             tier: "verified",
             verifiedAt: new Date(),

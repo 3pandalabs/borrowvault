@@ -111,7 +111,7 @@ Every successful `POST /societies/:id/join` (a new request, or a re-application 
 
 Society admins can't make anyone an admin directly (only an approved admin request or co-admin nomination does, see "Admin requests"), and can't remove one: `POST /admin/memberships/:id/reject` and `/revoke` answer 403 `{error: "admin_membership_platform_only", code: "FORBIDDEN"}` when the target membership has role `society_admin`, unless the caller is a platform admin. A society admin also still can't review their own membership.
 
-`Society = {id, name, city, centerLat, centerLng, radiusM, settings: {depositMode: "declared"|"p2p"}, status, tier: "pilot"|"verified", verifiedAt: string|null, memberCount: number, createdAt}`. `memberCount` = approved memberships, admins included.
+`Society = {id, name, city, centerLat, centerLng, radiusM, country: "IN"|"US", timezone: string, settings: {depositMode: "declared"|"p2p"}, status, tier: "pilot"|"verified", verifiedAt: string|null, memberCount: number, createdAt}`. `memberCount` = approved memberships, admins included. `country` (default `IN` for pre-dual-country rows) drives currency, payment rail, phone dial code and user-facing terminology; `timezone` is the society's IANA zone, already resolved to the country default (`Asia/Kolkata` / `America/New_York`) when unset on the row. See `infra/regional-support.md`.
 
 ### Pilot societies
 
@@ -131,7 +131,7 @@ Every `/platform/*` route answers 403 `{error: "platform_admin_required", code: 
 
 | Method | Path | Notes |
 |---|---|---|
-| POST | `/platform/societies` | `{name, city, centerLat, centerLng, radiusM, adminUserEmail}` → `Society` (status `live`, tier `verified`: staff did the checks themselves); makes that (already signed-up) user an approved `society_admin` (no unit). 400 if no such user. Direct creation for platform staff only; **the normal path is a self-serve `new_society` admin request** (below). |
+| POST | `/platform/societies` | `{name, city, centerLat, centerLng, radiusM, adminUserEmail, country?: "IN"\|"US" (default "IN"), timezone?}` → `Society` (status `live`, tier `verified`: staff did the checks themselves); makes that (already signed-up) user an approved `society_admin` (no unit). 400 if no such user. Direct creation for platform staff only; **the normal path is a self-serve `new_society` admin request** (below). |
 | GET | `/platform/societies` | → `Society[]` (all statuses), newest first. `createdAt` (age) and `memberCount` help decide when to verify a pilot. |
 | POST | `/platform/societies/:id/verify` | no body → `Society` (tier `verified`, `verifiedAt` set). Lifts the pilot limits. 404 unknown society; 409 `{error: "already_verified", code: "CONFLICT"}`. The society's admins are emailed (best effort). |
 | GET | `/platform/admin-requests?status=pending\|approved\|rejected\|withdrawn\|nominated\|declined\|cancelled` | default `pending` → `PlatformAdminRequest[]`. `pending` is oldest first (a review queue; it includes nominations the nominee has accepted); other statuses newest first. Max 200. Runs the nomination auto-approve check first. |

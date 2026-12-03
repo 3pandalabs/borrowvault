@@ -78,6 +78,13 @@
       "when": 1794684879060,
       "tag": "0010_email_verification",
       "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1796324266407,
+      "tag": "0011_society_country",
+      "breakpoints": true
     }
   ]
 }

@@ -38,6 +38,9 @@ export type Me = { user: User; memberships: Membership[] };
 
 export type SocietyTier = "pilot" | "verified";
 
+/** Region a society lives in; drives currency, payment rail, phone, copy (see api lib/region.ts). */
+export type Country = "IN" | "US";
+
 /** `full` = a pilot society at its member cap. */
 export type SocietySearchResult = { id: string; name: string; city: string; tier: SocietyTier; full: boolean };
 export type Tower = { id: string; name: string };
@@ -56,6 +59,9 @@ export type Society = {
   centerLat: number;
   centerLng: number;
   radiusM: number;
+  country: Country;
+  /** IANA zone, already resolved to the country default when unset on the row. */
+  timezone: string;
   settings: { depositMode: DepositMode };
   status: string;
   tier: SocietyTier;

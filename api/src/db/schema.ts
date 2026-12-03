@@ -163,6 +163,12 @@ export const societies = pgTable("societies", {
   centerLng: doublePrecision("center_lng").notNull(),
   radiusM: integer("radius_m").notNull().default(300),
   status: text("status").notNull().default("onboarding"), // onboarding | live | suspended
+  // Region the society lives in. Drives currency, payment rail, phone dial code,
+  // and terminology (see infra/regional-support.md + lib/region.ts). Pre-existing
+  // rows backfill to IN. Never reword identifiers off this — only user-visible copy.
+  country: text("country", { enum: ["IN", "US"] }).notNull().default("IN"),
+  // IANA zone for reminders/overdue timers. Null → RegionConfig.defaultTimezone for the country.
+  timezone: text("timezone"),
   // { depositMode?: "declared" | "p2p" }
   settings: jsonb("settings").$type<{ depositMode?: "declared" | "p2p" }>().notNull().default({}),
   // pilot: self-serve society with limits (lib/pilot.ts, ROUTES.md "Pilot societies")
@@ -170,7 +176,10 @@ export const societies = pgTable("societies", {
   tier: text("tier", { enum: ["pilot", "verified"] }).notNull().default("verified"),
   verifiedAt: ts("verified_at"),
   createdAt: ts("created_at").notNull().defaultNow(),
-}, (t) => [check("societies_tier", sql`${t.tier} in ('pilot', 'verified')`)]);
+}, (t) => [
+  check("societies_tier", sql`${t.tier} in ('pilot', 'verified')`),
+  check("societies_country", sql`${t.country} in ('IN', 'US')`),
+]);
 
 export const towers = pgTable(
   "towers",

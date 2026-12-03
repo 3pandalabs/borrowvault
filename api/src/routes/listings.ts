@@ -13,7 +13,7 @@ import { CATEGORIES, CATEGORY_BY_KEY } from "../lib/categories.js";
 import { DomainError, forbidden, invalid, notFound } from "../lib/errors.js";
 import { ownerStillMember, visibleListing, type ListingRow } from "../lib/listingAccess.js";
 import { payoutOf } from "../lib/paymentRail.js";
-import { type Country, regionFor } from "../lib/region.js";
+import { type Country, regionFor, societyTimezone } from "../lib/region.js";
 import * as moderation from "../lib/moderation.js";
 import { notifySocietyAdmins, notifyUsers } from "../lib/notify.js";
 import { clientKey, registerRateLimit } from "../plugins/rateLimit.js";
@@ -108,19 +108,22 @@ async function owners(rows: ListingRow[]) {
   };
 }
 
-/** Society → country lookup for a batch of listings (one query), so prices format in the right currency. */
-async function countries(rows: ListingRow[]): Promise<(r: ListingRow) => Country> {
+/** Society → {country, timezone} lookup for a batch of listings (one query), so prices and booking times render right. */
+async function regionsOf(rows: ListingRow[]): Promise<(r: ListingRow) => { country: Country; timezone: string }> {
   const ids = [...new Set(rows.map((r) => r.societyId))];
-  const ss = ids.length ? await db.select({ id: societies.id, country: societies.country }).from(societies).where(inArray(societies.id, ids)) : [];
-  const byId = new Map(ss.map((s) => [s.id, regionFor(s.country).country]));
-  return (r: ListingRow) => byId.get(r.societyId) ?? "IN";
+  const ss = ids.length
+    ? await db.select({ id: societies.id, country: societies.country, timezone: societies.timezone }).from(societies).where(inArray(societies.id, ids))
+    : [];
+  const byId = new Map(ss.map((s) => [s.id, { country: regionFor(s.country).country, timezone: societyTimezone(s) }]));
+  return (r: ListingRow) => byId.get(r.societyId) ?? { country: "IN", timezone: "Asia/Kolkata" };
 }
 
-async function summary(r: ListingRow, owner: ReturnType<Awaited<ReturnType<typeof owners>>>, country: Country) {
+async function summary(r: ListingRow, owner: ReturnType<Awaited<ReturnType<typeof owners>>>, region: { country: Country; timezone: string }) {
   return {
     id: r.id,
     societyId: r.societyId,
-    country,
+    country: region.country,
+    timezone: region.timezone,
     kind: r.kind,
     category: r.category,
     title: r.title,
@@ -136,8 +139,8 @@ async function summary(r: ListingRow, owner: ReturnType<Awaited<ReturnType<typeo
 }
 
 async function full(r: ListingRow) {
-  const [ownerOf, countryOf] = await Promise.all([owners([r]), countries([r])]);
-  const s = await summary(r, ownerOf(r), countryOf(r));
+  const [ownerOf, regionOf] = await Promise.all([owners([r]), regionsOf([r])]);
+  const s = await summary(r, ownerOf(r), regionOf(r));
   return {
     ...s,
     description: r.description,
@@ -269,8 +272,8 @@ export async function listingRoutes(fastify: FastifyInstance) {
         )
         .orderBy(desc(listings.createdAt))
         .limit(200);
-      const [ownerOf, countryOf] = await Promise.all([owners(rows), countries(rows)]);
-      return Promise.all(rows.map((r) => summary(r, ownerOf(r), countryOf(r))));
+      const [ownerOf, regionOf] = await Promise.all([owners(rows), regionsOf(rows)]);
+      return Promise.all(rows.map((r) => summary(r, ownerOf(r), regionOf(r))));
     },
   );
 

@@ -199,6 +199,8 @@ export type ListingSummary = {
   societyId: string;
   /** Country of the listing's society; drives the currency its prices render in. */
   country: Country;
+  /** Society's IANA timezone (web picks/shows booking times in it; the app still uses IST). */
+  timezone: string;
   kind: ListingKind;
   category: string;
   title: string;
@@ -373,7 +375,7 @@ export type Dispute = {
 
 export type BookingEvent = { fromState: BookingState | null; toState: BookingState; reason: string | null; at: string };
 
-export type BookingSociety = { id: string; name: string; country: Country; centerLat: number; centerLng: number; radiusM: number };
+export type BookingSociety = { id: string; name: string; country: Country; timezone: string; centerLat: number; centerLng: number; radiusM: number };
 
 export type BookingDetail = Booking & {
   society: BookingSociety;

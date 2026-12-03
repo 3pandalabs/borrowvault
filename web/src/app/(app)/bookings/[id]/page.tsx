@@ -13,7 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { UpiPay } from "@/components/UpiPay";
 import * as api from "@/lib/api";
-import { formatCountdown, formatMoney, formatIST, formatRange } from "@/lib/format";
+import { formatCountdown, formatMoney, formatZoned, formatRange } from "@/lib/format";
 import { useAction, useAsync } from "@/lib/hooks";
 import { refreshOffers } from "@/lib/offers";
 import { useSession } from "@/lib/session";
@@ -92,7 +92,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
                 </Link>
               </h1>
               <p className="text-sm text-fg-muted">
-                {formatRange(b.startsAt, b.endsAt)} · {b.pricing}
+                {formatRange(b.startsAt, b.endsAt, b.society.timezone)} · {b.pricing}
               </p>
             </div>
             <StateBadge state={b.state} />
@@ -160,7 +160,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
           <PanelTitle
             aside={
               b.deadlineAt ? (
-                <span className="flex items-center gap-1 text-xs text-fg-muted" title={formatIST(b.deadlineAt)}>
+                <span className="flex items-center gap-1 text-xs text-fg-muted" title={formatZoned(b.deadlineAt, b.society.timezone)}>
                   <Clock className="size-3.5" /> {formatCountdown(b.deadlineAt)}
                 </span>
               ) : null
@@ -187,7 +187,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
               <p>
                 {p.claimedAt ? (
                   <>
-                    {b.borrower.displayName} says they paid on {formatIST(p.claimedAt)}
+                    {b.borrower.displayName} says they paid on {formatZoned(p.claimedAt, b.society.timezone)}
                     {p.utr ? (
                       <>
                         {" "}
@@ -234,7 +234,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
           {next === "handover_ack" ? (
             handoverByOther ? (
               <div className="space-y-3">
-                <InspectionView insp={handoverByOther} checklist={b.checklistSnapshot} />
+                <InspectionView insp={handoverByOther} checklist={b.checklistSnapshot} timezone={b.society.timezone} />
                 <AckForm
                   bookingId={b.id}
                   phase="handover"
@@ -250,7 +250,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
 
           {next === "review_return" ? (
             <div className="space-y-4">
-              <Comparison inspections={b.inspections} checklist={b.checklistSnapshot} slots={b.photoSlotsSnapshot} />
+              <Comparison inspections={b.inspections} checklist={b.checklistSnapshot} slots={b.photoSlotsSnapshot} timezone={b.society.timezone} />
               {objectedReturn ? (
                 <p className="rounded-lg bg-amber-50 p-3 text-sm text-amber-900">
                   You objected to the return. Raise a dispute before the deadline, or the booking completes automatically.
@@ -318,7 +318,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
             <div className="space-y-2 text-sm">
               <p>
                 {b.lender.displayName} says they refunded {money(p?.refundDuePaise)}
-                {p?.refundClaimedAt ? ` on ${formatIST(p.refundClaimedAt)}` : ""}. Check your {b.country === "US" ? "payment app" : "UPI app"}.
+                {p?.refundClaimedAt ? ` on ${formatZoned(p.refundClaimedAt, b.society.timezone)}` : ""}. Check your {b.country === "US" ? "payment app" : "UPI app"}.
               </p>
               <Button disabled={action.busy} onClick={() => act(() => api.refundConfirm(b.id))}>
                 <CheckCircle2 /> Refund received
@@ -430,9 +430,9 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
             <PanelTitle>Payment</PanelTitle>
             <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
               <dt className="text-fg-muted">Borrower marked paid</dt>
-              <dd>{p.claimedAt ? formatIST(p.claimedAt) : "Not yet"}</dd>
+              <dd>{p.claimedAt ? formatZoned(p.claimedAt, b.society.timezone) : "Not yet"}</dd>
               <dt className="text-fg-muted">Lender confirmed</dt>
-              <dd>{p.confirmedAt ? formatIST(p.confirmedAt) : "Not yet"}</dd>
+              <dd>{p.confirmedAt ? formatZoned(p.confirmedAt, b.society.timezone) : "Not yet"}</dd>
               {p.utr ? (
                 <>
                   <dt className="text-fg-muted">UTR</dt>
@@ -463,11 +463,11 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
           <Panel>
             <PanelTitle>Inspections</PanelTitle>
             {hasReturn && !isSkill ? (
-              <Comparison inspections={b.inspections} checklist={b.checklistSnapshot} slots={b.photoSlotsSnapshot} />
+              <Comparison inspections={b.inspections} checklist={b.checklistSnapshot} slots={b.photoSlotsSnapshot} timezone={b.society.timezone} />
             ) : (
               <div className="space-y-3">
                 {b.inspections.map((i) => (
-                  <InspectionView key={i.id} insp={i} checklist={b.checklistSnapshot} />
+                  <InspectionView key={i.id} insp={i} checklist={b.checklistSnapshot} timezone={b.society.timezone} />
                 ))}
               </div>
             )}
@@ -531,7 +531,7 @@ function PayStep({ b, set }: { b: BookingDetail; set: (b: BookingDetail) => void
       ) : null}
       {p.claimedAt ? (
         <p className="rounded-lg bg-emerald-50 p-3 text-sm text-emerald-900">
-          You marked this paid {formatIST(p.claimedAt)}. Waiting for {b.lender.displayName} to confirm.
+          You marked this paid {formatZoned(p.claimedAt, b.society.timezone)}. Waiting for {b.lender.displayName} to confirm.
         </p>
       ) : (
         <form

@@ -253,7 +253,7 @@ The requester can open their own documents with `GET /storage/url?key=` (keys ar
 
 `ChecklistItem = {id, label, type: "bool"|"percent"|"choice"|"count"|"text", options?: string[]}` (`id` matches `^[a-z0-9_]{1,40}$`; `choice` needs ≥2 options)
 
-`ListingSummary = {id, societyId, country: "IN"|"US", kind, category, title, isFree, hourlyPaise, dailyPaise, weekendPaise, depositPaise, status: "active"|"paused"|"archived"|"removed", coverUrl: string|null, owner: PartyInfo}`. `country` is the listing's society country; clients render the `*Paise` amounts in that currency (₹ for IN, $ for US — amounts are integer minor units either way).
+`ListingSummary = {id, societyId, country: "IN"|"US", timezone: string, kind, category, title, isFree, hourlyPaise, dailyPaise, weekendPaise, depositPaise, status: "active"|"paused"|"archived"|"removed", coverUrl: string|null, owner: PartyInfo}`. `timezone` is the society's resolved IANA zone (defaults to the country's — `Asia/Kolkata`/`America/New_York`); the web picks and shows booking times in it. `country` is the listing's society country; clients render the `*Paise` amounts in that currency (₹ for IN, $ for US — amounts are integer minor units either way).
 
 `Listing = ListingSummary & {description, replacementValuePaise, checklistTemplate, requiredPhotoSlots, photoKeys, photoUrls, removal: {note, removedAt} | null, createdAt, updatedAt}`. `removal` is set only when `status` is `removed` (only the owner can see a removed listing). `coverUrl`/`photoUrls` are presigned GETs (10 min), `photoUrls` in the same order as `photoKeys`. Listing photos are shown through these URLs, not through `/storage/url`.
 
@@ -347,7 +347,7 @@ ListingReport = {
 
 `PartyInfo = {id, displayName, towerName, flatNo, trust}`
 
-`BookingDetail = Booking & {society: {id, name, country: "IN"|"US", centerLat, centerLng, radiusM}, checklistSnapshot, photoSlotsSnapshot, payment: Payment|null, inspections: Inspection[], dispute: Dispute|null, events: [{fromState, toState, reason, at}], conversationId: string|null}`. `conversationId` = the chat between this booking's lender and borrower about this listing (see "Chat"), or `null` if neither has opened it yet; a party gets or creates it with `POST /bookings/:id/conversation`.
+`BookingDetail = Booking & {society: {id, name, country: "IN"|"US", timezone: string, centerLat, centerLng, radiusM}, checklistSnapshot, photoSlotsSnapshot, payment: Payment|null, inspections: Inspection[], dispute: Dispute|null, events: [{fromState, toState, reason, at}], conversationId: string|null}`. `conversationId` = the chat between this booking's lender and borrower about this listing (see "Chat"), or `null` if neither has opened it yet; a party gets or creates it with `POST /bookings/:id/conversation`.
 
 `PaymentInstruction = {rail: "upi"|"venmo"|"zelle"|"cashapp"|"paypal", link: string|null, text: string, handle: string, amountMinor: number}`. The borrower follows this to pay a party: `link` opens the payee's app (`upi://…` on IN; Venmo/Cash App/PayPal web links on US) and is **null for Zelle** (no URL scheme — show `text` and let the user copy `handle`). The rail is UPI for an `IN` society and the payee's chosen `payRail` for a `US` one (dual-country, infra/regional-support.md §8).
 

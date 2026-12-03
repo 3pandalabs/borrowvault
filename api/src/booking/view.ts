@@ -13,7 +13,7 @@ import {
   users,
 } from "../db/schema.js";
 import { unitLabels } from "../lib/authz.js";
-import { type Country, regionFor } from "../lib/region.js";
+import { type Country, regionFor, societyTimezone } from "../lib/region.js";
 import { presignDownload } from "../plugins/r2.js";
 import { awardPayment, depositProvider, refundPayment } from "../payments/provider.js";
 import { computeNextAction, type Role } from "./nextAction.js";
@@ -249,7 +249,7 @@ export async function bookingDetail(b: Booking, callerId: string) {
       .where(eq(bookingEvents.bookingId, b.id))
       .orderBy(asc(bookingEvents.id)),
     db
-      .select({ id: societies.id, name: societies.name, country: societies.country, centerLat: societies.centerLat, centerLng: societies.centerLng, radiusM: societies.radiusM })
+      .select({ id: societies.id, name: societies.name, country: societies.country, timezone: societies.timezone, centerLat: societies.centerLat, centerLng: societies.centerLng, radiusM: societies.radiusM })
       .from(societies)
       .where(eq(societies.id, b.societyId)),
     // Chat for this (listing, borrower) pair, if one exists yet (api/ROUTES.md "Chat").
@@ -283,7 +283,7 @@ export async function bookingDetail(b: Booking, callerId: string) {
 
   return {
     ...summary,
-    society: soc ?? null,
+    society: soc ? { ...soc, timezone: societyTimezone(soc) } : null,
     conversationId: conv?.id ?? null,
     checklistSnapshot: b.checklistSnapshot,
     photoSlotsSnapshot: b.photoSlotsSnapshot,

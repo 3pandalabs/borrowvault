@@ -11,7 +11,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError, createBooking, errorMessage, getAvailability, getListing, openListingConversation } from "@/lib/api";
-import { formatMoney, formatRange, istLocalToIso } from "@/lib/format";
+import { formatMoney, formatRange, zonedLocalToIso } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
 import { categoryLabel, priceLine } from "@/lib/listing";
 import { useSession } from "@/lib/session";
@@ -164,7 +164,7 @@ export default function ListingDetailPage() {
             }
           />
         )}
-        <Availability listingId={l.id} />
+        <Availability listingId={l.id} timezone={l.timezone} />
       </div>
     </div>
   );
@@ -237,8 +237,8 @@ function RequestForm({ listing: l }: { listing: Listing }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const startMs = start ? new Date(`${start}:00+05:30`).getTime() : NaN;
-  const endMs = end ? new Date(`${end}:00+05:30`).getTime() : NaN;
+  const startMs = start ? new Date(zonedLocalToIso(start, l.timezone)).getTime() : NaN;
+  const endMs = end ? new Date(zonedLocalToIso(end, l.timezone)).getTime() : NaN;
   const valid = !Number.isNaN(startMs) && !Number.isNaN(endMs) && endMs > startMs;
   const hours = valid ? (endMs - startMs) / 3_600_000 : 0;
   const unitPrice = units.find(([u]) => u === pricing)?.[1] ?? 0;
@@ -262,7 +262,7 @@ function RequestForm({ listing: l }: { listing: Listing }) {
     setBusy(true);
     setError(null);
     try {
-      const b = await createBooking({ listingId: l.id, startsAt: istLocalToIso(start), endsAt: istLocalToIso(end), ...(l.isFree ? {} : { pricing }) });
+      const b = await createBooking({ listingId: l.id, startsAt: zonedLocalToIso(start, l.timezone), endsAt: zonedLocalToIso(end, l.timezone), ...(l.isFree ? {} : { pricing }) });
       router.push(`/bookings/${b.id}`);
     } catch (err) {
       setError(
@@ -326,7 +326,7 @@ function RequestForm({ listing: l }: { listing: Listing }) {
   );
 }
 
-function Availability({ listingId }: { listingId: string }) {
+function Availability({ listingId, timezone }: { listingId: string; timezone: string }) {
   const busy = useAsync(() => {
     // Default window is now → +90 days.
     return getAvailability(listingId);
@@ -349,7 +349,7 @@ function Availability({ listingId }: { listingId: string }) {
         <ul className="space-y-1 text-sm">
           {busy.data.map((r, i) => (
             <li key={i} className="rounded-lg bg-zinc-50 px-3 py-1.5">
-              {formatRange(r.startsAt, r.endsAt)}
+              {formatRange(r.startsAt, r.endsAt, timezone)}
             </li>
           ))}
         </ul>

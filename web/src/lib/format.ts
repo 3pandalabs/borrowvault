@@ -41,18 +41,50 @@ export function paiseToRupeesInput(paise: number | null | undefined): string {
   return paise % 100 === 0 ? String(paise / 100) : (paise / 100).toFixed(2);
 }
 
-export function formatIST(iso: string | null | undefined, opts: { date?: boolean; time?: boolean } = {}): string {
+/**
+ * Zone offset in ms (wall-clock − UTC) for an IANA zone at a given instant.
+ * DST-aware (uses the browser's Intl tz data), so it's correct for America/New_York
+ * in both summer and winter, not just fixed-offset zones like Asia/Kolkata.
+ */
+export function zoneOffsetMs(tz: string, date: Date): number {
+  const p = new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(date);
+  const m: Record<string, string> = {};
+  for (const part of p) if (part.type !== "literal") m[part.type] = part.value;
+  const asUTC = Date.UTC(+m.year, +m.month - 1, +m.day, +m.hour, +m.minute, +m.second);
+  return asUTC - Math.floor(date.getTime() / 1000) * 1000;
+}
+
+/** Format a UTC ISO string in the society's timezone (defaults to IST). */
+export function formatZoned(
+  iso: string | null | undefined,
+  tz: string = TZ,
+  opts: { date?: boolean; time?: boolean } = {},
+): string {
   if (!iso) return "—";
   const { date = true, time = true } = opts;
-  return new Intl.DateTimeFormat("en-IN", {
-    timeZone: TZ,
+  return new Intl.DateTimeFormat(tz === TZ ? "en-IN" : "en-US", {
+    timeZone: tz,
     ...(date ? { weekday: "short", day: "numeric", month: "short" } : {}),
     ...(time ? { hour: "numeric", minute: "2-digit", hour12: true } : {}),
   }).format(new Date(iso));
 }
 
-export function formatRange(startIso: string, endIso: string): string {
-  return `${formatIST(startIso)} → ${formatIST(endIso)}`;
+/** @deprecated use formatZoned(iso, society.timezone, opts). IST wrapper for IN-only sites. */
+export function formatIST(iso: string | null | undefined, opts: { date?: boolean; time?: boolean } = {}): string {
+  return formatZoned(iso, TZ, opts);
+}
+
+export function formatRange(startIso: string, endIso: string, tz: string = TZ): string {
+  return `${formatZoned(startIso, tz)} → ${formatZoned(endIso, tz)}`;
 }
 
 /** "in 23h 12m" / "4h ago". */
@@ -68,18 +100,31 @@ export function formatCountdown(iso: string | null | undefined, now = Date.now()
 }
 
 /**
- * <input type="datetime-local"> value interpreted as Asia/Kolkata wall time
- * (UTC+5:30, no DST), converted to a UTC ISO string. Interpreting it in the
- * browser's own zone would book the wrong hour for anyone travelling.
+ * <input type="datetime-local"> value ("YYYY-MM-DDTHH:mm") read as wall time in
+ * the society's timezone, converted to a UTC ISO string. DST-aware: interpreting
+ * it in the browser's own zone would book the wrong hour for anyone travelling,
+ * and a fixed offset would be wrong for a US society on daylight time.
  */
-export function istLocalToIso(local: string): string {
-  // local = "YYYY-MM-DDTHH:mm"
-  return new Date(`${local}:00+05:30`).toISOString();
+export function zonedLocalToIso(local: string, tz: string = TZ): string {
+  const asUTC = new Date(`${local}:00Z`).getTime();
+  const off = zoneOffsetMs(tz, new Date(asUTC));
+  return new Date(asUTC - off).toISOString();
 }
 
+/** UTC ISO → "YYYY-MM-DDTHH:mm" wall time in the society's timezone (for the input value). */
+export function isoToZonedLocal(iso: string, tz: string = TZ): string {
+  const d = new Date(iso);
+  return new Date(d.getTime() + zoneOffsetMs(tz, d)).toISOString().slice(0, 16);
+}
+
+/** @deprecated use zonedLocalToIso(local, society.timezone). IST wrapper for IN-only sites. */
+export function istLocalToIso(local: string): string {
+  return zonedLocalToIso(local, TZ);
+}
+
+/** @deprecated use isoToZonedLocal(iso, society.timezone). IST wrapper for IN-only sites. */
 export function isoToIstLocal(iso: string): string {
-  const d = new Date(new Date(iso).getTime() + 330 * 60_000);
-  return d.toISOString().slice(0, 16);
+  return isoToZonedLocal(iso, TZ);
 }
 
 // Same pattern as the API's PATCH /me validation (ROUTES.md).

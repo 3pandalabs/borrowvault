@@ -265,6 +265,8 @@ export type ListingSummary = {
   societyId: string;
   /** Country of the listing's society; drives the currency its prices render in. */
   country: Country;
+  /** Society's IANA timezone; booking start/end are picked and shown in it. */
+  timezone: string;
   kind: ListingKind;
   category: string;
   title: string;
@@ -440,7 +442,7 @@ export type AdminDispute = Dispute & { booking: Booking };
 export type BookingEvent = { fromState: BookingState | null; toState: BookingState; reason: string | null; at: string };
 
 export type BookingDetail = Booking & {
-  society: { id: string; name: string; country: Country; centerLat: number; centerLng: number; radiusM: number };
+  society: { id: string; name: string; country: Country; timezone: string; centerLat: number; centerLng: number; radiusM: number };
   checklistSnapshot: ChecklistItem[];
   photoSlotsSnapshot: string[];
   payment: Payment | null;

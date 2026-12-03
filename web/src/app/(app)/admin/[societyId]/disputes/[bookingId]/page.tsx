@@ -57,7 +57,7 @@ function Arbitration({ b, set }: { b: BookingDetail; set: (b: BookingDetail) => 
             <h1 className="text-xl font-semibold tracking-tight">
               {b.listing.title} · {b.lender.towerName}-{b.lender.flatNo} vs {b.borrower.towerName}-{b.borrower.flatNo}
             </h1>
-            <p className="text-sm text-fg-muted">{formatRange(b.startsAt, b.endsAt)}</p>
+            <p className="text-sm text-fg-muted">{formatRange(b.startsAt, b.endsAt, b.society.timezone)}</p>
           </div>
           <StateBadge state={b.state} />
         </div>
@@ -88,14 +88,14 @@ function Arbitration({ b, set }: { b: BookingDetail; set: (b: BookingDetail) => 
         <div className="min-w-0 space-y-4">
           <Panel>
             <PanelTitle>Handover vs return evidence</PanelTitle>
-            <Comparison inspections={b.inspections} checklist={b.checklistSnapshot} slots={b.photoSlotsSnapshot} />
+            <Comparison inspections={b.inspections} checklist={b.checklistSnapshot} slots={b.photoSlotsSnapshot} timezone={b.society.timezone} />
           </Panel>
           {b.inspections.length > 2 ? (
             <Panel>
               <PanelTitle>Every inspection</PanelTitle>
               <div className="space-y-3">
                 {b.inspections.map((i) => (
-                  <InspectionView key={i.id} insp={i} checklist={b.checklistSnapshot} />
+                  <InspectionView key={i.id} insp={i} checklist={b.checklistSnapshot} timezone={b.society.timezone} />
                 ))}
               </div>
             </Panel>

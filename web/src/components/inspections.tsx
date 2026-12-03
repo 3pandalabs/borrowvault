@@ -2,7 +2,7 @@
 
 import { AlertTriangle, MapPin, MapPinOff, Smartphone } from "lucide-react";
 import { useState } from "react";
-import { formatIST } from "@/lib/format";
+import { formatZoned, TZ } from "@/lib/format";
 import type { ChecklistAnswer, ChecklistItem, Inspection, Media as MediaT, InspectionPhase } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Badge } from "./ui/badge";
@@ -51,7 +51,7 @@ function Media({ m, className }: { m: MediaT | undefined; className?: string }) 
 }
 
 /** Evidence photos (dispute media, ack objection photos) as a small grid. */
-export function MediaGrid({ media }: { media: MediaT[] }) {
+export function MediaGrid({ media, timezone = TZ }: { media: MediaT[]; timezone?: string }) {
   if (!media.length) return null;
   return (
     <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -59,7 +59,7 @@ export function MediaGrid({ media }: { media: MediaT[] }) {
         <figure key={m.id}>
           <Media m={m} />
           <figcaption className="mt-1 text-xs text-fg-muted">
-            {m.slot} · {formatIST(m.receivedAt)}
+            {m.slot} · {formatZoned(m.receivedAt, timezone)}
           </figcaption>
         </figure>
       ))}
@@ -67,7 +67,7 @@ export function MediaGrid({ media }: { media: MediaT[] }) {
   );
 }
 
-export function GeoStamp({ insp }: { insp: Inspection }) {
+export function GeoStamp({ insp, timezone = TZ }: { insp: Inspection; timezone?: string }) {
   return (
     <span className="inline-flex flex-wrap items-center gap-1 text-xs text-fg-muted">
       {insp.noLocation ? (
@@ -83,7 +83,7 @@ export function GeoStamp({ insp }: { insp: Inspection }) {
           <MapPinOff className="size-3" /> Outside geofence
         </Badge>
       )}
-      {formatIST(insp.submittedAt)}
+      {formatZoned(insp.submittedAt, timezone)}
     </span>
   );
 }
@@ -103,30 +103,30 @@ export function CaptureInApp({ phase }: { phase: InspectionPhase }) {
   );
 }
 
-function AckLine({ ack }: { ack: NonNullable<Inspection["ack"]> }) {
+function AckLine({ ack, timezone = TZ }: { ack: NonNullable<Inspection["ack"]>; timezone?: string }) {
   return (
     <div className="space-y-2 text-sm">
       <p>
         <Badge variant={ack.result === "agreed" ? "good" : "bad"}>{ack.result}</Badge>{" "}
         <span className="text-fg-muted">
-          by the other side, {formatIST(ack.at)}
+          by the other side, {formatZoned(ack.at, timezone)}
           {ack.note ? ` · "${ack.note}"` : ""}
         </span>
       </p>
-      <MediaGrid media={ack.media ?? []} />
+      <MediaGrid media={ack.media ?? []} timezone={timezone} />
     </div>
   );
 }
 
 /** One inspection, read-only. */
-export function InspectionView({ insp, checklist }: { insp: Inspection; checklist: ChecklistItem[] }) {
+export function InspectionView({ insp, checklist, timezone = TZ }: { insp: Inspection; checklist: ChecklistItem[]; timezone?: string }) {
   return (
     <div className="space-y-3 rounded-xl border border-line p-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <p className="font-medium capitalize">
           {insp.phase} · by {insp.party}
         </p>
-        <GeoStamp insp={insp} />
+        <GeoStamp insp={insp} timezone={timezone} />
       </div>
       {insp.media.length ? (
         <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
@@ -148,7 +148,7 @@ export function InspectionView({ insp, checklist }: { insp: Inspection; checklis
           ))}
         </dl>
       ) : null}
-      {insp.ack ? <AckLine ack={insp.ack} /> : null}
+      {insp.ack ? <AckLine ack={insp.ack} timezone={timezone} /> : null}
     </div>
   );
 }
@@ -167,10 +167,12 @@ export function Comparison({
   inspections,
   checklist,
   slots,
+  timezone = TZ,
 }: {
   inspections: Inspection[];
   checklist: ChecklistItem[];
   slots: string[];
+  timezone?: string;
 }) {
   const handovers = inspections.filter((i) => i.phase === "handover");
   const returns = inspections.filter((i) => i.phase === "return");
@@ -208,14 +210,14 @@ export function Comparison({
             Handover{h ? ` · by ${h.party}` : ""}
             {chooser(handovers, h, setHId)}
           </p>
-          {h ? <GeoStamp insp={h} /> : <p className="text-xs text-fg-muted">Not submitted</p>}
+          {h ? <GeoStamp insp={h} timezone={timezone} /> : <p className="text-xs text-fg-muted">Not submitted</p>}
         </div>
         <div className="rounded-lg bg-zinc-50 p-2">
           <p className="font-medium">
             Return{r ? ` · by ${r.party}` : ""}
             {chooser(returns, r, setRId)}
           </p>
-          {r ? <GeoStamp insp={r} /> : <p className="text-xs text-fg-muted">Not submitted</p>}
+          {r ? <GeoStamp insp={r} timezone={timezone} /> : <p className="text-xs text-fg-muted">Not submitted</p>}
         </div>
       </div>
 

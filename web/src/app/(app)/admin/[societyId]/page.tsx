@@ -96,7 +96,7 @@ function Admin() {
       />
       {tier === "pilot" ? (
         <div className="mb-5">
-          <PilotLimits />
+          <PilotLimits country={society.data?.country} />
         </div>
       ) : null}
       <div className="mb-5 flex gap-1 overflow-x-auto border-b border-line">

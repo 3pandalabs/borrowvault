@@ -18,6 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { createAdminRequest, errorMessage, myAdminRequests, tryGeo } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
+import { terms } from "@/lib/terms";
 import type { Country, Occupancy } from "@/lib/types";
 
 type Docs = { idProofKey: DocSlot; residenceProofKey: DocSlot };
@@ -40,6 +41,7 @@ export default function RegisterSocietyPage() {
   const mine = useAsync(myAdminRequests, "admin-requests-mine");
   const [form, setForm] = useState(EMPTY);
   const [country, setCountry] = useState<Country>("IN");
+  const t = terms(country);
   const [occupancy, setOccupancy] = useState<Occupancy>("owner");
   const [docs, setDocs] = useState<Docs>({ idProofKey: emptySlot, residenceProofKey: emptySlot });
   const [tried, setTried] = useState(false);
@@ -62,7 +64,7 @@ export default function RegisterSocietyPage() {
   const radiusErr =
     form.radius.trim() && (!Number.isInteger(radius) || radius < 50 || radius > 5000) ? "Whole metres, 50 to 5,000." : null;
   const errs = {
-    societyName: lengthError("Society name", form.societyName, 2, 120),
+    societyName: lengthError(`${t.communityCap} name`, form.societyName, 2, 120),
     city: lengthError("City", form.city, 2, 80),
     address: lengthError("Address", form.address, 5, 500),
     towerName: lengthError("Tower / block", form.towerName, 1, 60),
@@ -151,19 +153,19 @@ export default function RegisterSocietyPage() {
   return (
     <div className="mx-auto max-w-2xl">
       <PageHeader
-        title="Register your society"
-        subtitle="Any resident can start. Upload your ID and a proof that you live there. BorrowVault checks them, then opens your society and makes you its first admin."
+        title={`Register your ${t.community}`}
+        subtitle={`Any resident can start. Upload your ID and a proof that you live there. BorrowVault checks them, then opens your ${t.community} and makes you its first admin.`}
       />
 
       <div className="mb-4">
-        <PilotLimits intro="Your society starts as a pilot. Until the BorrowVault team verifies it:" />
+        <PilotLimits country={country} intro={`Your ${t.community} starts as a pilot. Until the BorrowVault team verifies it:`} />
       </div>
 
       <form onSubmit={submit} className="space-y-4" noValidate>
         <Panel className="space-y-4">
-          <h2 className="font-semibold">Your society</h2>
+          <h2 className="font-semibold">Your {t.community}</h2>
           <div className="grid gap-4 sm:grid-cols-2">
-            <Field label="Society name" htmlFor="sname" error={errs.societyName ?? required(form.societyName)}>
+            <Field label={`${t.communityCap} name`} htmlFor="sname" error={errs.societyName ?? required(form.societyName)}>
               <Input id="sname" maxLength={120} placeholder="e.g. Prestige Lakeside Habitat" value={form.societyName} onChange={set("societyName")} />
             </Field>
             <Field label="Country" htmlFor="country" hint="Sets the currency, payments and dial code for everyone here.">

@@ -291,6 +291,9 @@ export const adminRequests = pgTable(
     societyId: uuid("society_id").references(() => societies.id),
     // Proposed society (new_society only)
     societyName: text("society_name"),
+    // Country the proposed society is in (dual-country, infra/regional-support.md).
+    // new_society only; null (→ IN) on older rows and the other kinds.
+    country: text("country", { enum: ["IN", "US"] }),
     city: text("city"),
     address: text("address"),
     centerLat: doublePrecision("center_lat"),

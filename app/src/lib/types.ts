@@ -114,6 +114,7 @@ export type AdminRequest = {
   /** new_society only, as submitted (approval overrides aren't reflected here). */
   proposedSociety: {
     name: string;
+    country: Country;
     city: string;
     address: string;
     centerLat: number;

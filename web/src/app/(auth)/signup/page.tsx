@@ -9,13 +9,14 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError, errorMessage, setTokens, signup } from "@/lib/api";
 import { suggestEmail } from "@/lib/emailTypo";
-import { PHONE_RE } from "@/lib/format";
+import { DIAL_CODES, type DialCode, isValidNationalPhone, toE164 } from "@/lib/format";
 import { useNextPath } from "@/lib/hooks";
 
 export default function SignupPage() {
   const router = useRouter();
   const next = useNextPath();
   const [form, setForm] = useState({ displayName: "", email: "", phone: "", password: "" });
+  const [dial, setDial] = useState<DialCode>("+91");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   // DPDP-style explicit consent. Client-side only: the signup API is unchanged.
@@ -27,15 +28,15 @@ export default function SignupPage() {
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
-    const phone = form.phone.replace(/[\s-]/g, "");
-    if (!PHONE_RE.test(phone)) {
-      setError("Enter a 10-digit Indian mobile number.");
+    const national = form.phone.replace(/[\s-]/g, "");
+    if (!isValidNationalPhone(dial, national)) {
+      setError("Enter a valid mobile number for the selected country.");
       return;
     }
     setBusy(true);
     setError(null);
     try {
-      const res = await signup({ ...form, phone });
+      const res = await signup({ ...form, phone: toE164(dial, national) });
       setTokens(res.accessToken, res.refreshToken);
       router.push(next ?? "/onboarding");
     } catch (err) {
@@ -73,8 +74,22 @@ export default function SignupPage() {
             </p>
           ) : null}
         </Field>
-        <Field label="Mobile number" htmlFor="phone" hint="10-digit Indian mobile.">
-          <Input id="phone" type="tel" required autoComplete="tel" inputMode="tel" value={form.phone} onChange={set("phone")} />
+        <Field label="Mobile number" htmlFor="phone" hint="We may text you about a booking.">
+          <div className="flex gap-2">
+            <select
+              aria-label="Country dial code"
+              value={dial}
+              onChange={(e) => setDial(e.target.value as DialCode)}
+              className="h-10 shrink-0 rounded-lg border border-line bg-white px-2 text-sm focus:border-accent focus:outline-none"
+            >
+              {DIAL_CODES.map((d) => (
+                <option key={d.code} value={d.code}>
+                  {d.label}
+                </option>
+              ))}
+            </select>
+            <Input id="phone" type="tel" required autoComplete="tel" inputMode="tel" className="flex-1" value={form.phone} onChange={set("phone")} />
+          </div>
         </Field>
         <Field label="Password" htmlFor="password" hint="At least 10 characters.">
           <Input

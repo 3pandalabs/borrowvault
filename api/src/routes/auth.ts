@@ -23,7 +23,12 @@ import { globalLimiter, registerRateLimit } from "../plugins/rateLimit.js";
 
 const email = z.string().email().max(320);
 const password = z.string().min(10).max(200);
-export const phoneSchema = z.string().regex(/^\+?[0-9]{10,15}$/, "phone must be 10-15 digits, optional leading +");
+// E.164 for the two countries we serve (dual-country, infra/regional-support.md):
+// +91 Indian mobile (starts 6-9) or +1 US/Canada number. Clients build this from a
+// dial-code picker + national digits; existing +91 numbers already match.
+export const phoneSchema = z
+  .string()
+  .regex(/^\+(91[6-9]\d{9}|1\d{10})$/, "enter a valid Indian (+91) or US (+1) mobile number");
 
 const RESET_TOKEN_TTL_MS = 30 * 60 * 1000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;

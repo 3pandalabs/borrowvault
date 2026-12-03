@@ -92,7 +92,7 @@ Storage is already currency-neutral (`*_paise` bigint everywhere). The India ass
 | **A — Foundation** ✅ | `country` (+`timezone`) column + migration (backfill `IN`), `RegionConfig` resolver (`api/src/lib/region.ts`), Society type/contract, platform create captures country | Low — no behavior change for existing IN societies | Nothing user-visible; unblocks the rest. **Done 2026-12-03** on `feat/dual-country-foundation` (typecheck + `test/region.test.ts` green) |
 | **B — Money** | Replace the four formatters with `formatMoney(minor, country)`; fix `Rs`/`₹`/`en-IN` sites | Low–med | USD societies show `$` correctly |
 | **C — Payments** | `PaymentRail` abstraction, US P2P deep links, lender `payHandle`/`payRail`, rail-neutral booking view | Med | US lenders/borrowers can transact |
-| **D — Onboarding / phone** | Country picker at society creation, dial-code-aware phone validation + optional picker | Low–med | Clean US signup |
+| **D — Onboarding / phone** 🟡 | Country picker at society creation, dial-code-aware phone validation + picker | Low–med | Clean US signup. **In progress 2026-12-03** (`feat/dual-country-onboarding`) — see §9 |
 | **E — Copy / legal** | Term map for high-visibility copy, per-country Terms/Privacy | Low (mechanical, broad) | Native-sounding US product |
 
 Each phase is its own PR per the repo's git flow (branch → PR → merge as `3pandalabs-admin`).
@@ -172,3 +172,23 @@ Handle validation (leading `@`/`$` stripped): venmo `[A-Za-z0-9_-]{5,30}`; casht
 
 ### 8.4 Out of scope for C
 Gateway/custody (Stripe) stays a non-goal behind the seam. Timezone and copy (Phase D/E) unchanged.
+
+---
+
+## 9. Phase D design — onboarding & phone
+
+**Status: in progress (2026-12-03).** Two parts.
+
+### 9.1 Society country at self-serve creation
+Until now only `POST /platform/societies` (staff API, Phase A) could set a country; the normal self-serve `new_society` admin request always made an IN society. Fix:
+- `admin_requests.country` (`IN`|`US`, null→IN) — migration `0013`. Carried from the request onto `societies.country` in `newSocietyPlan` at approval.
+- `newSocietyRequestBody` validation + `adminRequestInsert` + the `AdminRequest.proposedSociety` view all gain `country` (default `IN`). `ROUTES.md` updated.
+- Forms (web `societies/register`, web `admin-requests/new`, app `admin-requests`) get a country dropdown (India / United States). A platform admin approving the request inherits the chosen country (no override needed).
+
+### 9.2 Phone dial code (+91 / +1)
+Phone is collected at **signup**, before any society, so it can't inherit a society country — the user picks a dial code.
+- API `phoneSchema` now accepts E.164 for both: `+91` Indian mobile (starts 6–9) or `+1` US/Canada. Existing `+91…` numbers already match. Stored as E.164.
+- Signup + profile forms (web + app) get a dial-code picker (🇮🇳 +91 default / 🇺🇸 +1) + national-number input, combined to E.164; client validators (`web PHONE_RE`, app `normalisePhone`) become dial-code-aware.
+
+### 9.3 Out of scope for D
+Terminology ("society"→"community" in the forms' copy) and per-country legal are Phase E. Timezone is its own phase.

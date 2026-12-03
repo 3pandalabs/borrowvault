@@ -7,7 +7,7 @@ import { useAuth } from "../../src/hooks/useAuth";
 import { openWeb } from "../../src/lib/openWeb";
 import { colors } from "../../src/lib/theme";
 import { suggestEmail } from "../../src/lib/emailTypo";
-import { isValidEmail, normalisePhone } from "../../src/lib/validation";
+import { DIAL_CODES, type DialCode, isValidEmail, normalisePhone } from "../../src/lib/validation";
 import { privacyUrl, termsUrl } from "../../src/lib/web";
 
 export default function SignUp() {
@@ -15,16 +15,17 @@ export default function SignUp() {
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
+  const [dial, setDial] = useState<DialCode>("+91");
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [touched, setTouched] = useState(false);
 
-  const phoneN = normalisePhone(phone);
+  const phoneN = normalisePhone(phone, dial);
   const errors = {
     displayName: displayName.trim().length < 2 ? "Enter your name" : null,
     email: !isValidEmail(email) ? "Enter a valid email" : null,
-    phone: !phoneN ? "Enter a 10-digit Indian mobile number" : null,
+    phone: !phoneN ? "Enter a valid mobile number for the selected country" : null,
     password: password.length < 8 ? "At least 8 characters" : null,
   };
   const valid = !Object.values(errors).some(Boolean);
@@ -74,6 +75,26 @@ export default function SignUp() {
           ?
         </Text>
       ) : null}
+      <View style={{ flexDirection: "row", gap: 8, marginBottom: 8 }}>
+        {DIAL_CODES.map((d) => (
+          <Pressable
+            key={d.code}
+            onPress={() => setDial(d.code)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: dial === d.code }}
+            style={{
+              paddingVertical: 8,
+              paddingHorizontal: 14,
+              borderRadius: 999,
+              borderWidth: 1,
+              borderColor: dial === d.code ? colors.accent : colors.border,
+              backgroundColor: dial === d.code ? colors.accentSoft : "transparent",
+            }}
+          >
+            <Text style={{ color: dial === d.code ? colors.accent : colors.fg, fontWeight: "600" }}>{d.label}</Text>
+          </Pressable>
+        ))}
+      </View>
       <Field label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="98765 43210" error={touched ? errors.phone : null} />
       <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry error={touched ? errors.password : null} />
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 12 }}>

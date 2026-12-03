@@ -152,7 +152,10 @@ function RequestCard({
         <P muted>{`You become an admin on ${formatDateTime(r.autoApproveAt)}, unless BorrowVault rejects it first.`}</P>
       ) : null}
       {r.proposedSociety ? (
-        <KV k="Your flat" v={`${r.proposedSociety.towerName}-${r.proposedSociety.flatNo}, ${r.proposedSociety.city}`} />
+        <>
+          <KV k="Your flat" v={`${r.proposedSociety.towerName}-${r.proposedSociety.flatNo}, ${r.proposedSociety.city}`} />
+          <KV k="Country" v={r.proposedSociety.country === "US" ? "United States" : "India"} />
+        </>
       ) : null}
       <KV k="Sent" v={formatDateTime(r.createdAt)} />
       {r.reviewedAt ? <KV k="Reviewed" v={formatDateTime(r.reviewedAt)} /> : null}

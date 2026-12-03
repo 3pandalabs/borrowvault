@@ -17,7 +17,7 @@ import { priceLine } from "../../src/lib/labels";
 import { openWeb } from "../../src/lib/openWeb";
 import { colors } from "../../src/lib/theme";
 import type { AdminRequest, ListingSummary, Membership, User, UsRail } from "../../src/lib/types";
-import { isValidVpa, normalisePhone } from "../../src/lib/validation";
+import { DIAL_CODES, type DialCode, isValidVpa, normalisePhone, splitPhone } from "../../src/lib/validation";
 
 const US_RAIL_NAME: Record<UsRail, string> = { venmo: "Venmo", zelle: "Zelle", cashapp: "Cash App", paypal: "PayPal" };
 import { adminRequestUrl, societyAdminsUrl } from "../../src/lib/web";
@@ -263,7 +263,9 @@ function NotificationsCard({ user }: { user: User }) {
 function DetailsForm({ user }: { user: User }) {
   const { setUser } = useAuth();
   const [displayName, setDisplayName] = useState(user.displayName);
-  const [phone, setPhone] = useState(user.phone);
+  const phoneParts = splitPhone(user.phone);
+  const [dial, setDial] = useState<DialCode>(phoneParts.dial);
+  const [phone, setPhone] = useState(phoneParts.national);
   const [upiVpa, setUpiVpa] = useState(user.upiVpa ?? "");
   const [payRail, setPayRail] = useState<string>(user.payRail ?? "");
   const [payHandle, setPayHandle] = useState(user.payHandle ?? "");
@@ -271,8 +273,8 @@ function DetailsForm({ user }: { user: User }) {
   const save = useAction();
 
   const vpaError = upiVpa.trim() && !isValidVpa(upiVpa) ? "Looks like name@bank, e.g. priya.s@okicici" : null;
-  const phoneN = normalisePhone(phone);
-  const phoneError = phone && !phoneN ? "Enter a 10-digit Indian mobile number" : null;
+  const phoneN = normalisePhone(phone, dial);
+  const phoneError = phone && !phoneN ? "Enter a valid mobile number for the selected country" : null;
   const handle = payHandle.trim();
   const payError = payRail && !handle ? "Enter your handle" : !payRail && handle ? "Pick an app for your handle" : null;
   const dirty =
@@ -301,6 +303,26 @@ function DetailsForm({ user }: { user: User }) {
     <Card>
       <H2>Your details</H2>
       <Field label="Name" value={displayName} onChangeText={setDisplayName} />
+      <View style={{ flexDirection: "row", gap: 8, marginBottom: 8 }}>
+        {DIAL_CODES.map((d) => (
+          <Pressable
+            key={d.code}
+            onPress={() => setDial(d.code)}
+            accessibilityRole="radio"
+            accessibilityState={{ selected: dial === d.code }}
+            style={{
+              paddingVertical: 8,
+              paddingHorizontal: 14,
+              borderRadius: 999,
+              borderWidth: 1,
+              borderColor: dial === d.code ? colors.accent : colors.border,
+              backgroundColor: dial === d.code ? colors.accentSoft : "transparent",
+            }}
+          >
+            <Text style={{ color: dial === d.code ? colors.accent : colors.fg, fontWeight: "600" }}>{d.label}</Text>
+          </Pressable>
+        ))}
+      </View>
       <Field label="Mobile" value={phone} onChangeText={setPhone} keyboardType="phone-pad" error={phoneError} />
       <Field
         label="UPI ID (VPA)"

@@ -18,7 +18,7 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { createAdminRequest, errorMessage, myAdminRequests, tryGeo } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
-import type { Occupancy } from "@/lib/types";
+import type { Country, Occupancy } from "@/lib/types";
 
 type Docs = { idProofKey: DocSlot; residenceProofKey: DocSlot };
 
@@ -39,6 +39,7 @@ export default function RegisterSocietyPage() {
   const router = useRouter();
   const mine = useAsync(myAdminRequests, "admin-requests-mine");
   const [form, setForm] = useState(EMPTY);
+  const [country, setCountry] = useState<Country>("IN");
   const [occupancy, setOccupancy] = useState<Occupancy>("owner");
   const [docs, setDocs] = useState<Docs>({ idProofKey: emptySlot, residenceProofKey: emptySlot });
   const [tried, setTried] = useState(false);
@@ -107,6 +108,7 @@ export default function RegisterSocietyPage() {
       await createAdminRequest({
         kind: "new_society",
         societyName: form.societyName.trim(),
+        country,
         city: form.city.trim(),
         address: form.address.trim(),
         centerLat: lat,
@@ -163,6 +165,17 @@ export default function RegisterSocietyPage() {
           <div className="grid gap-4 sm:grid-cols-2">
             <Field label="Society name" htmlFor="sname" error={errs.societyName ?? required(form.societyName)}>
               <Input id="sname" maxLength={120} placeholder="e.g. Prestige Lakeside Habitat" value={form.societyName} onChange={set("societyName")} />
+            </Field>
+            <Field label="Country" htmlFor="country" hint="Sets the currency, payments and dial code for everyone here.">
+              <select
+                id="country"
+                value={country}
+                onChange={(e) => setCountry(e.target.value as Country)}
+                className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm focus:border-accent focus:outline-none"
+              >
+                <option value="IN">India (₹, UPI)</option>
+                <option value="US">United States ($, Venmo/Zelle/Cash App/PayPal)</option>
+              </select>
             </Field>
             <Field label="City" htmlFor="city" error={errs.city ?? required(form.city)}>
               <Input id="city" maxLength={80} value={form.city} onChange={set("city")} />

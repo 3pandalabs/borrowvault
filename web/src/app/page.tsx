@@ -6,12 +6,12 @@ import {
   Check,
   Hammer,
   HandCoins,
-  IndianRupee,
   MessageCircle,
   ShieldCheck,
   Smartphone,
   Star,
   Users,
+  Wallet,
 } from "lucide-react";
 import Link from "next/link";
 import { Backdrop } from "@/components/Backdrop";
@@ -33,9 +33,9 @@ const FEATURES = [
     body: "Both of you photograph the item at handover and at return, in the app, inside the community. Any disagreement is settled on evidence.",
   },
   {
-    icon: IndianRupee,
-    title: "Pay over UPI, directly",
-    body: "Fees go straight from the borrower's UPI app to the lender's UPI ID. BorrowVault never holds your money.",
+    icon: Wallet,
+    title: "Pay each other directly",
+    body: "Fees go straight from borrower to lender — over UPI in India, or Venmo, Zelle, Cash App and PayPal in the US. BorrowVault never holds your money.",
   },
   {
     icon: ShieldCheck,
@@ -54,7 +54,7 @@ const STEPS = [
 const FLOW = [
   { icon: MessageCircle, title: "Request", body: "Pick dates on a neighbour's listing and send a request." },
   { icon: Check, title: "Accept", body: "The lender accepts. You can chat in the app to fix a handover time." },
-  { icon: IndianRupee, title: "Pay over UPI", body: "Your UPI app opens with the lender's UPI ID filled in. They confirm receipt." },
+  { icon: Wallet, title: "Pay directly", body: "Your payment app opens with the lender filled in — UPI, Venmo, Zelle, Cash App or PayPal. They confirm receipt." },
   { icon: Camera, title: "Handover photos", body: "Both of you photograph the item in the app's camera when it changes hands." },
   { icon: Camera, title: "Return photos", body: "Same again when it comes back, so the two sets can be compared." },
   { icon: Star, title: "Rate", body: "Rate each other. Good borrows build your trust score in the community." },
@@ -134,19 +134,19 @@ function HeroPhone() {
                 </div>
               </div>
 
-              {/* Scene 3: pay over UPI */}
+              {/* Scene 3: pay the lender directly */}
               <div className="bv-scene">
                 <div className="bv-card p-3 text-center">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-fg-muted">Pay the lender</p>
                   <p className="mt-2 text-3xl font-semibold text-fg">₹160</p>
-                  <p className="text-[11px] text-fg-muted">2 days · straight to their UPI ID</p>
+                  <p className="text-[11px] text-fg-muted">2 days · straight to the lender</p>
                   <div className="mx-auto mt-3 grid w-28 grid-cols-6 gap-0.5 rounded-lg bg-white p-2 ring-1 ring-line">
                     {Array.from({ length: 36 }).map((_, i) => (
                       <span key={i} className={(i * 7) % 5 < 2 ? "aspect-square bg-fg" : "aspect-square"} />
                     ))}
                   </div>
                   <div className="bv-btn mt-3">
-                    <IndianRupee className="size-3.5" /> Open UPI app
+                    <Wallet className="size-3.5" /> Open payment app
                   </div>
                   <p className="mt-2 text-[10px] text-fg-muted">BorrowVault never holds the money</p>
                 </div>
@@ -258,7 +258,7 @@ export default function Landing() {
         <section className="mx-auto grid max-w-6xl items-center gap-12 px-4 pt-10 pb-16 sm:pt-16 lg:grid-cols-[1.1fr_1fr] lg:pb-24">
           <div className="text-center lg:text-left">
             <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-line bg-white/70 px-3 py-1 text-xs font-medium text-fg-muted">
-              <span className="bv-pulse" /> For gated societies in India
+              <span className="bv-pulse" /> For gated communities in India &amp; the US
             </p>
             <h1 className="text-4xl font-semibold tracking-tight text-fg sm:text-5xl lg:text-[3.4rem] lg:leading-[1.08]">
               Borrow, lend and share skills with the{" "}
@@ -266,7 +266,7 @@ export default function Landing() {
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-lg text-fg-muted lg:mx-0">
               BorrowVault is a rental and micro-gig marketplace for one community at a time. Verified residents, photo-proof
-              handovers, and payments straight over UPI.
+              handovers, and payments straight between residents.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
               <Link href="/signup">
@@ -288,7 +288,7 @@ export default function Landing() {
                 <Camera className="size-4 text-accent" /> Photo-proof handovers
               </li>
               <li className="flex items-center gap-1.5">
-                <IndianRupee className="size-4 text-accent" /> UPI, direct
+                <Wallet className="size-4 text-accent" /> Direct payments
               </li>
             </ul>
           </div>

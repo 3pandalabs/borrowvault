@@ -7,9 +7,9 @@ import { SITE_URL } from "@/lib/site";
 // Titles and share tags follow 3pandalabs/brand brand.md "Consistency rules":
 // home = "<App> — <line> | by 3PandaLabs", other pages = "<Page> — BorrowVault",
 // og:image = the 1200x630 card generated from brand/og (public/og.png).
-const TITLE = "BorrowVault — Borrow, lend and share inside your society | by 3PandaLabs";
+const TITLE = "BorrowVault — Borrow, lend and share inside your community | by 3PandaLabs";
 const DESCRIPTION =
-  "Borrow a drill, lend a stroller, or offer an hour of tutoring to verified neighbours in your own gated society. Photo-proof handovers and returns, payments straight over UPI.";
+  "Borrow a drill, lend a stroller, or offer an hour of tutoring to verified neighbours in your own gated community. Photo-proof handovers and returns, payments straight between residents.";
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),

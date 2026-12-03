@@ -12,6 +12,7 @@ import { notBlockedWith } from "../lib/blocks.js";
 import { CATEGORIES, CATEGORY_BY_KEY } from "../lib/categories.js";
 import { DomainError, forbidden, invalid, notFound } from "../lib/errors.js";
 import { ownerStillMember, visibleListing, type ListingRow } from "../lib/listingAccess.js";
+import { payoutOf } from "../lib/paymentRail.js";
 import { type Country, regionFor } from "../lib/region.js";
 import * as moderation from "../lib/moderation.js";
 import { notifySocietyAdmins, notifyUsers } from "../lib/notify.js";
@@ -282,10 +283,16 @@ export async function listingRoutes(fastify: FastifyInstance) {
     const { societyId, ...input } = req.body;
     await requireApprovedMember(me, societyId);
     const l = normalise(input, me);
-    // A free listing with no deposit never receives money, so it needs no UPI ID.
+    // A free listing with no deposit never receives money, so it needs no payout handle.
     if (!(l.isFree && l.depositPaise === 0)) {
-      const [u] = await db.select({ upiVpa: users.upiVpa }).from(users).where(eq(users.id, me));
-      if (!u?.upiVpa) throw invalid("add your UPI ID to your profile before lending");
+      const [[u], [soc]] = await Promise.all([
+        db.select({ upiVpa: users.upiVpa, payRail: users.payRail, payHandle: users.payHandle }).from(users).where(eq(users.id, me)),
+        db.select({ country: societies.country }).from(societies).where(eq(societies.id, societyId)),
+      ]);
+      const country = regionFor(soc?.country).country;
+      if (!u || !payoutOf(u, country)) {
+        throw invalid(country === "US" ? "add your payout handle to your profile before lending" : "add your UPI ID to your profile before lending");
+      }
     }
     assertPilotListingValues(await societyTierOf(societyId), l);
     const [row] = await db

@@ -141,3 +141,34 @@ Each phase is its own PR per the repo's git flow (branch → PR → merge as `3p
 | 3 | US timezone | per-society `timezone`, default `America/New_York` | a single fixed zone is acceptable |
 | 4 | Where `country` lives | first-class `societies.country` column (not the `settings` jsonb) | — |
 | 5 | US unit term | "unit" / "apt" at display level; schema columns unchanged | — |
+
+---
+
+## 8. Phase C design — payments (US no-custody rails)
+
+**Status: in progress (2026-12-03).** Keeps the Phase-1 invariant: the platform never holds money; every link/instruction points at the *payee's own* handle. No merchant account, no gateway, $0 cost. Generalizes the UPI rail (`api/src/lib/upi.ts` + the `DepositProvider` seam) without changing the booking state machine.
+
+### 8.1 Payee handle model — one rail-tagged handle per user
+A society is single-country, so a payee needs the handle for that country's rail. Decision: **one payout handle per user** (mirrors today's single `upiVpa`).
+- `users.upiVpa` stays for IN (UPI), unchanged — preserves data + `UPI_VPA_RE`.
+- Add `users.payRail` (`venmo` | `zelle` | `cashapp` | `paypal`, null until set) + `users.payHandle` (text, null). A US payee picks **one** rail from a dropdown of all four. Multi-rail (borrower chooses among several) is a future enhancement, not MVP.
+- Effective payout for a booking: society `IN` → (`upi`, `upiVpa`); `US` → (`payRail`, `payHandle`). A US lender must set payRail+payHandle before lending (same gate as the VPA-before-lend check at accept).
+
+### 8.2 Rails and link formats (`api/src/lib/paymentRail.ts`)
+Amounts are the minor-unit value rendered as a major-unit decimal `"D.DD"` (same integer math as `paiseToRupees`; paise and cents are both 1/100). Reference note = `BV-<first 8 of booking id> <purpose>`.
+
+| Rail | Link | Note carried? |
+|---|---|---|
+| `upi` (IN) | `upi://pay?pa=<vpa>&pn=<name>&am=<D.DD>&cu=INR&tn=<note>` (existing `buildUpiIntent`) | yes (`tn`) |
+| `venmo` | `https://venmo.com/?txn=pay&audience=private&recipients=<handle>&amount=<D.DD>&note=<note>` | yes |
+| `cashapp` | `https://cash.app/$<cashtag>/<D.DD>` | no → put reference in instruction text |
+| `paypal` | `https://paypal.me/<handle>/<D.DD>USD` | no → reference in text |
+| `zelle` | **none** (Zelle has no URL scheme) → `link: null` | n/a → "Send $X via Zelle to `<handle>`, reference BV-xxxx" |
+
+Handle validation (leading `@`/`$` stripped): venmo `[A-Za-z0-9_-]{5,30}`; cashtag `[A-Za-z][A-Za-z0-9_]{0,19}`; paypal `[A-Za-z0-9]{1,20}`; zelle = US phone or email.
+
+### 8.3 Contract change — payment intents become objects
+`PaymentInstruction = { rail, link: string | null, text: string, handle: string, amountMinor: number }`. The booking view's `feeUpiIntent` / `depositUpiIntent` / `refundUpiIntent` / `awardUpiIntent` (currently `string | null`) become `feePayment` / `depositPayment` / `refundPayment` / `awardPayment` (`PaymentInstruction | null`). Clients: render a tap button when `link` is set; always show `text` + a copy-handle control (the only path for Zelle). `ROUTES.md` Booking contract + the "via UPI" labels (`app/src/lib/labels.ts`, web `bookings.tsx`) become rail-aware ("Pay via Venmo" / "Pay via Zelle" / …).
+
+### 8.4 Out of scope for C
+Gateway/custody (Stripe) stays a non-goal behind the seam. Timezone and copy (Phase D/E) unchanged.

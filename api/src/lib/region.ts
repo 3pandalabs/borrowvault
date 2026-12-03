@@ -61,6 +61,11 @@ export function regionFor(country: string | null | undefined): RegionConfig {
   return isCountry(country) ? CONFIGS[country] : CONFIGS.IN;
 }
 
+/** How a user is told to pay/refund in their region: "via UPI" (IN) or "via your payment app" (US). */
+export function payPhrase(country: string | null | undefined): string {
+  return regionFor(country).paymentRail === "upi" ? "via UPI" : "via your payment app";
+}
+
 /** Effective timezone for a society: its explicit `timezone`, else the country default. */
 export function societyTimezone(s: { country?: string | null; timezone?: string | null }): string {
   return s.timezone || regionFor(s.country).defaultTimezone;

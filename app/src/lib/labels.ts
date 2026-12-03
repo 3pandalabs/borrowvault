@@ -25,7 +25,7 @@ export const PRICING_LABEL: Record<PricingUnit, string> = {
 export const NEXT_ACTION_LABEL: Record<NextAction, string> = {
   accept_or_decline: "Accept or decline this request",
   wait_lender: "Waiting for the lender to respond",
-  pay: "Pay the fee via UPI",
+  pay: "Pay the rental fee",
   confirm_payment: "Confirm you received the payment",
   wait_payment: "Waiting for payment",
   handover_inspect: "Take handover photos & checklist",
@@ -37,9 +37,9 @@ export const NEXT_ACTION_LABEL: Record<NextAction, string> = {
   respond_dispute: "Respond to the dispute",
   accept_offer: "Settlement offer waiting",
   wait_ruling: "Waiting for the society admin's ruling",
-  refund_deposit: "Refund the deposit via UPI",
+  refund_deposit: "Refund the deposit",
   confirm_refund: "Confirm you got the deposit back",
-  pay_award: "Pay the dispute award via UPI",
+  pay_award: "Pay the dispute award",
   confirm_award: "Confirm you received the award",
   rate: "Rate this booking",
 };

@@ -124,8 +124,8 @@ export function ListingForm({
     }
     if (!isFree && !hourlyPaise && !dailyPaise && !weekendPaise)
       return setError("Set at least one price: hourly, daily or weekend. Or turn on \"Lend for free\".");
-    if (!user.upiVpa && (!isFree || depositPaise > 0))
-      return setError("Add your UPI ID in your profile first: borrowers pay the fee or deposit straight to it.");
+    if (!user.upiVpa && !(user.payRail && user.payHandle) && (!isFree || depositPaise > 0))
+      return setError("Add your payout details in your profile first: borrowers pay the fee or deposit straight to you.");
     if (!category) return setError("Pick a category.");
     const cleanChecklist =
       kind === "skill"
@@ -169,8 +169,8 @@ export function ListingForm({
     }
   }
 
-  // A UPI ID is needed only when money can reach the lender: a fee, or a deposit.
-  const needsUpi = !user.upiVpa && (!isFree || (kind === "item" && (rupeesToPaise(deposit) ?? 0) > 0));
+  // A payout handle is needed only when money can reach the lender: a fee, or a deposit.
+  const needsUpi = !user.upiVpa && !(user.payRail && user.payHandle) && (!isFree || (kind === "item" && (rupeesToPaise(deposit) ?? 0) > 0));
 
   return (
     <form onSubmit={submit} className="space-y-4">
@@ -245,7 +245,7 @@ export function ListingForm({
         {isFree ? null : (
           <>
             <p className="text-sm text-fg-muted">
-              In rupees. Set at least one.{user.upiVpa ? ` Paid to your UPI ID: ${user.upiVpa}` : ""}
+              Set at least one.{user.upiVpa ? ` Paid to your UPI ID: ${user.upiVpa}` : user.payHandle ? ` Paid to your ${user.payRail}: ${user.payHandle}` : ""}
             </p>
             <div className="grid gap-4 sm:grid-cols-3">
               <Field label="Per hour (₹)" htmlFor="hr">
@@ -263,10 +263,10 @@ export function ListingForm({
         {needsUpi ? (
           <div className="flex flex-wrap items-center gap-3 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
             <Wallet className="size-5 shrink-0" />
-            <span className="flex-1">Borrowers pay fees and deposits straight to your UPI ID, so add one before you list this.</span>
+            <span className="flex-1">Borrowers pay fees and deposits straight to you, so add your payout details before you list this.</span>
             <Link href="/profile">
               <Button type="button" size="sm" variant="outline">
-                Add UPI ID
+                Add payout details
               </Button>
             </Link>
           </div>

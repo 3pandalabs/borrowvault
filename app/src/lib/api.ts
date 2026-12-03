@@ -41,6 +41,7 @@ import type {
   UnreadCounts,
   User,
   UserReportReason,
+  UsRail,
 } from "./types";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
@@ -268,8 +269,14 @@ export const resendVerificationEmail = () => post<void>("/auth/verify-email/rese
 // ---------------- Profile ----------------
 
 export const getMe = () => get<Me>("/me");
-export const updateMe = (body: { displayName?: string; phone?: string; upiVpa?: string; chatPushEnabled?: boolean }) =>
-  patch<{ user: User }>("/me", body);
+export const updateMe = (body: {
+  displayName?: string;
+  phone?: string;
+  upiVpa?: string | null;
+  payRail?: UsRail | null;
+  payHandle?: string | null;
+  chatPushEnabled?: boolean;
+}) => patch<{ user: User }>("/me", body);
 
 // ---------------- Account deletion ----------------
 

@@ -44,6 +44,11 @@ export const users = pgTable(
     displayName: text("display_name").notNull(),
     phone: text("phone").notNull(),
     upiVpa: text("upi_vpa"),
+    // US payout (dual-country, infra/regional-support.md §8): the rail a payee
+    // chose and their handle on it. IN payees use upiVpa (rail is implicitly UPI);
+    // US payees use (payRail, payHandle). Both null until the user sets one.
+    payRail: text("pay_rail", { enum: ["venmo", "zelle", "cashapp", "paypal"] }),
+    payHandle: text("pay_handle"),
     isPlatformAdmin: boolean("is_platform_admin").notNull().default(false),
     // Denormalised trust (blueprint §4 "Trust score"), recomputed after every
     // COMPLETED/RESOLVED booking and every rating. Read by every listing card.

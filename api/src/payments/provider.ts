@@ -1,4 +1,5 @@
-import { buildUpiIntent } from "../lib/upi.js";
+import { buildPayment, type PaymentInstruction, type PayPurpose, payoutOf, type UsRail } from "../lib/paymentRail.js";
+import type { Country } from "../lib/region.js";
 
 // DepositProvider: the seam between the booking flow and however money moves.
 //
@@ -22,7 +23,7 @@ export type DepositStatus =
   | "released";
 export type AwardStatus = "none" | "debt_recorded" | "settled_from_deposit" | "paid_claimed" | "paid";
 
-export type PartyRef = { id: string; displayName: string; upiVpa: string | null };
+export type PartyRef = { id: string; displayName: string; upiVpa: string | null; payRail: UsRail | null; payHandle: string | null };
 
 export type ResolutionOutcome = {
   depositStatus: DepositStatus;
@@ -39,10 +40,10 @@ export interface DepositProvider {
   readonly mode: DepositMode;
   /** Largest claim a party may raise in a dispute. */
   claimCap(i: { raiser: "lender" | "borrower"; feePaise: number; depositPaise: number; replacementValuePaise: number | null }): number;
-  /** UPI links the borrower opens after the lender accepts. */
-  paymentIntents(i: { bookingId: string; lender: PartyRef; feePaise: number; depositPaise: number }): {
-    feeUpiIntent: string | null;
-    depositUpiIntent: string | null;
+  /** Payment instructions the borrower follows after the lender accepts (rail by society country). */
+  paymentIntents(i: { bookingId: string; lender: PartyRef; feePaise: number; depositPaise: number; country: Country }): {
+    feePayment: PaymentInstruction | null;
+    depositPayment: PaymentInstruction | null;
   };
   /** Deposit status once the lender confirms receipt of the fee (+ p2p deposit). */
   onPaymentConfirmed(depositPaise: number): DepositStatus;
@@ -57,9 +58,11 @@ export interface DepositProvider {
   }): ResolutionOutcome;
 }
 
-function intent(vpa: string | null, name: string, amountPaise: number, bookingId: string, purpose: Parameters<typeof buildUpiIntent>[0]["purpose"]) {
-  if (!vpa || amountPaise <= 0) return null;
-  return buildUpiIntent({ vpa, name, amountPaise, bookingId, purpose });
+/** Payment instruction to a party's effective handle for the society's country, or null. */
+function payment(party: PartyRef, country: Country, amountMinor: number, bookingId: string, purpose: PayPurpose): PaymentInstruction | null {
+  const po = payoutOf(party, country);
+  if (!po || amountMinor <= 0) return null;
+  return buildPayment({ rail: po.rail, handle: po.handle, payeeName: party.displayName, amountMinor, bookingId, purpose });
 }
 
 /**
@@ -75,9 +78,9 @@ function claimCap(i: { raiser: "lender" | "borrower"; feePaise: number; depositP
 const declared: DepositProvider = {
   mode: "declared",
   claimCap,
-  paymentIntents: ({ bookingId, lender, feePaise }) => ({
-    feeUpiIntent: intent(lender.upiVpa, lender.displayName, feePaise, bookingId, "rental fee"),
-    depositUpiIntent: null,
+  paymentIntents: ({ bookingId, lender, feePaise, country }) => ({
+    feePayment: payment(lender, country, feePaise, bookingId, "rental fee"),
+    depositPayment: null,
   }),
   onPaymentConfirmed: (d) => (d > 0 ? "declared" : "none"),
   onCompleted: (d) => ({ depositStatus: d > 0 ? "released" : "none", refundDuePaise: 0 }),
@@ -94,9 +97,9 @@ const declared: DepositProvider = {
 const p2p: DepositProvider = {
   mode: "p2p",
   claimCap,
-  paymentIntents: ({ bookingId, lender, feePaise, depositPaise }) => ({
-    feeUpiIntent: intent(lender.upiVpa, lender.displayName, feePaise, bookingId, "rental fee"),
-    depositUpiIntent: intent(lender.upiVpa, lender.displayName, depositPaise, bookingId, "deposit"),
+  paymentIntents: ({ bookingId, lender, feePaise, depositPaise, country }) => ({
+    feePayment: payment(lender, country, feePaise, bookingId, "rental fee"),
+    depositPayment: payment(lender, country, depositPaise, bookingId, "deposit"),
   }),
   onPaymentConfirmed: (d) => (d > 0 ? "held_by_lender" : "none"),
   onCompleted: (d) => ({ depositStatus: d > 0 ? "held_by_lender" : "none", refundDuePaise: d }),
@@ -139,18 +142,19 @@ export function depositProvider(mode: DepositMode): DepositProvider {
   return mode === "p2p" ? p2p : declared;
 }
 
-/** UPI link for whoever has to pay a refund/award, to the receiver's VPA. */
-export function refundIntent(
+/** Payment instruction for whoever has to pay a refund/award, to the receiver's handle. */
+export function refundPayment(
   bookingId: string,
   borrower: PartyRef,
-  amountPaise: number,
+  amountMinor: number,
+  country: Country,
   purpose: "deposit refund" | "refund" = "deposit refund",
-): string | null {
-  return intent(borrower.upiVpa, borrower.displayName, amountPaise, bookingId, purpose);
+): PaymentInstruction | null {
+  return payment(borrower, country, amountMinor, bookingId, purpose);
 }
 
-export function awardIntent(bookingId: string, payee: PartyRef, amountPaise: number): string | null {
-  return intent(payee.upiVpa, payee.displayName, amountPaise, bookingId, "dispute award");
+export function awardPayment(bookingId: string, payee: PartyRef, amountMinor: number, country: Country): PaymentInstruction | null {
+  return payment(payee, country, amountMinor, bookingId, "dispute award");
 }
 
 /**

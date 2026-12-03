@@ -41,14 +41,14 @@ export default function HomePage() {
         }
       />
 
-      {!user.upiVpa && approved.length ? (
+      {!user.upiVpa && !(user.payRail && user.payHandle) && approved.length ? (
         <div className="mb-6 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
           <span className="flex items-center gap-2">
-            <Wallet className="size-4" /> Add your UPI ID before you lend. Borrowers pay you straight to it.
+            <Wallet className="size-4" /> Add your payout details before you lend. Borrowers pay you straight to it.
           </span>
           <Link href="/profile">
             <Button size="sm" variant="outline">
-              Add UPI ID
+              Add payout details
             </Button>
           </Link>
         </div>

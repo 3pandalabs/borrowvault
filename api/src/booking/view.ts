@@ -15,7 +15,7 @@ import {
 import { unitLabels } from "../lib/authz.js";
 import { type Country, regionFor } from "../lib/region.js";
 import { presignDownload } from "../plugins/r2.js";
-import { awardIntent, depositProvider, refundIntent } from "../payments/provider.js";
+import { awardPayment, depositProvider, refundPayment } from "../payments/provider.js";
 import { computeNextAction, type Role } from "./nextAction.js";
 import type { Booking } from "./service.js";
 import { TIMERS } from "./states.js";
@@ -166,10 +166,10 @@ export async function bookingSummaries(rows: Booking[], callerId: string) {
   return rows.map((b) => summarize(b, ctx, callerId));
 }
 
-export function paymentView(b: Booking, p: Payment, lender: UserRow, borrower: UserRow) {
+export function paymentView(b: Booking, p: Payment, lender: UserRow, borrower: UserRow, country: Country) {
   const provider = depositProvider(p.depositMode);
-  const ref = (u: UserRow) => ({ id: u.id, displayName: u.displayName, upiVpa: u.upiVpa });
-  const intents = provider.paymentIntents({ bookingId: b.id, lender: ref(lender), feePaise: p.feePaise, depositPaise: p.depositPaise });
+  const ref = (u: UserRow) => ({ id: u.id, displayName: u.displayName, upiVpa: u.upiVpa, payRail: u.payRail, payHandle: u.payHandle });
+  const intents = provider.paymentIntents({ bookingId: b.id, lender: ref(lender), feePaise: p.feePaise, depositPaise: p.depositPaise, country });
   // Any refund still owed: the p2p deposit after COMPLETED, or fee (+ p2p deposit) after a paid CANCELLED.
   const refundOpen = p.refundDuePaise > 0 && !p.refundConfirmedAt;
   const refundPurpose = p.depositMode === "p2p" && p.refundDuePaise <= p.depositPaise && b.state !== "CANCELLED" ? "deposit refund" : "refund";
@@ -179,11 +179,11 @@ export function paymentView(b: Booking, p: Payment, lender: UserRow, borrower: U
     depositMode: p.depositMode,
     feePaise: p.feePaise,
     depositPaise: p.depositPaise,
-    feeUpiIntent: intents.feeUpiIntent ?? "",
-    depositUpiIntent: intents.depositUpiIntent,
-    refundUpiIntent: refundOpen ? refundIntent(b.id, ref(borrower), p.refundDuePaise, refundPurpose) : null,
-    // Only the part not already kept out of a p2p deposit is paid over UPI.
-    awardUpiIntent: awardOpen && payee ? awardIntent(b.id, ref(payee), p.awardPaise - p.awardFromDepositPaise) : null,
+    feePayment: intents.feePayment,
+    depositPayment: intents.depositPayment,
+    refundPayment: refundOpen ? refundPayment(b.id, ref(borrower), p.refundDuePaise, country, refundPurpose) : null,
+    // Only the part not already kept out of a p2p deposit is paid over the rail.
+    awardPayment: awardOpen && payee ? awardPayment(b.id, ref(payee), p.awardPaise - p.awardFromDepositPaise, country) : null,
     claimedAt: iso(p.claimedAt),
     confirmedAt: iso(p.confirmedAt),
     utr: p.utr,
@@ -287,7 +287,7 @@ export async function bookingDetail(b: Booking, callerId: string) {
     conversationId: conv?.id ?? null,
     checklistSnapshot: b.checklistSnapshot,
     photoSlotsSnapshot: b.photoSlotsSnapshot,
-    payment: p ? paymentView(b, p, lender, borrower) : null,
+    payment: p ? paymentView(b, p, lender, borrower, summary.country) : null,
     inspections: inspectionViews,
     dispute: d
       ? { ...disputeView(d), media: await Promise.all(media.filter((m) => m.disputeId === d.id).map(mediaView)) }

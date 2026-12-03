@@ -12,6 +12,7 @@ import { notifyJoinRequest } from "../lib/notify.js";
 import { assertEmailVerified } from "../lib/emailVerification.js";
 import { assertRoomForMember, isPilot, pilotFull } from "../lib/pilot.js";
 import { approvedMemberCount, memberCountSql } from "../lib/societyTier.js";
+import { isValidUsHandle, normalizeHandle, PAY_RAILS } from "../lib/paymentRail.js";
 import { UPI_VPA_RE } from "../lib/upi.js";
 import { membershipById, membershipsOf, userView } from "../lib/users.js";
 import { adminDocKey, listingPhotoKey, parseKey, presignDownload, presignUpload, proofKey } from "../plugins/r2.js";
@@ -37,12 +38,25 @@ export async function societyRoutes(fastify: FastifyInstance) {
     {
       preHandler: requireAuth,
       schema: {
-        body: z.object({
-          displayName: z.string().trim().min(1).max(120).optional(),
-          phone: phoneSchema.optional(),
-          upiVpa: z.string().regex(UPI_VPA_RE, "invalid UPI ID").nullable().optional(),
-          chatPushEnabled: z.boolean().optional(),
-        }),
+        body: z
+          .object({
+            displayName: z.string().trim().min(1).max(120).optional(),
+            phone: phoneSchema.optional(),
+            upiVpa: z.string().regex(UPI_VPA_RE, "invalid UPI ID").nullable().optional(),
+            // US payout: the rail a payee chose + their handle on it (dual-country §8).
+            payRail: z.enum(PAY_RAILS).nullable().optional(),
+            payHandle: z.string().trim().min(1).max(120).nullable().optional(),
+            chatPushEnabled: z.boolean().optional(),
+          })
+          .superRefine((v, ctx) => {
+            // Rail and handle are set or cleared together; the handle must be valid for the rail.
+            if (v.payRail != null && (v.payHandle == null || !isValidUsHandle(v.payRail, v.payHandle))) {
+              ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["payHandle"], message: "invalid handle for the selected payment app" });
+            }
+            if (v.payHandle != null && v.payRail == null) {
+              ctx.addIssue({ code: z.ZodIssueCode.custom, path: ["payRail"], message: "choose a payment app for your handle" });
+            }
+          }),
       },
     },
     async (req) => {
@@ -53,6 +67,8 @@ export async function societyRoutes(fastify: FastifyInstance) {
           ...(patch.displayName !== undefined ? { displayName: patch.displayName } : {}),
           ...(patch.phone !== undefined ? { phone: patch.phone } : {}),
           ...(patch.upiVpa !== undefined ? { upiVpa: patch.upiVpa } : {}),
+          ...(patch.payRail !== undefined ? { payRail: patch.payRail } : {}),
+          ...(patch.payHandle !== undefined ? { payHandle: patch.payHandle == null ? null : normalizeHandle(patch.payHandle) } : {}),
           ...(patch.chatPushEnabled !== undefined ? { chatPushEnabled: patch.chatPushEnabled } : {}),
         })
         .where(and(eq(users.id, req.userId!), isNull(users.deletedAt)))

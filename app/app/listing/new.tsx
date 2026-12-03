@@ -96,8 +96,12 @@ export default function NewListing() {
     checklist: checklist.some((c) => !c.label.trim() || (c.type === "choice" && (c.options ?? []).filter(Boolean).length < 2))
       ? "Each checklist item needs a label; choices need 2+ options"
       : null,
-    // A free listing with no deposit never receives money, so it needs no UPI ID.
-    vpa: !user?.upiVpa && !(isFree && !depositPaise) ? "Add your UPI ID in Profile before lending" : null,
+    // A free listing with no deposit never receives money, so it needs no payout handle.
+    // Either a UPI ID (India) or a US payout handle counts; the server enforces the one the society needs.
+    vpa:
+      !user?.upiVpa && !(user?.payRail && user?.payHandle) && !(isFree && !depositPaise)
+        ? "Add your payout details in Profile before lending"
+        : null,
     photos: photos.some((p) => p.size && p.size > LISTING_MAX) ? "Each photo must be 8 MB or smaller" : null,
   };
   const valid = !Object.values(errors).some(Boolean) && !!societyId;

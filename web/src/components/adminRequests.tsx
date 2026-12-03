@@ -4,8 +4,9 @@ import { ChevronRight, ExternalLink, FileUp, Loader2, ShieldCheck } from "lucide
 import Link from "next/link";
 import { useState } from "react";
 import { errorMessage, uploadFile } from "@/lib/api";
-import { formatIST } from "@/lib/format";
-import type { AdminRequest, AdminRequestKind, AdminRequestStatus, SocietyAdmin } from "@/lib/types";
+import { formatIST, formatMoney } from "@/lib/format";
+import { terms } from "@/lib/terms";
+import type { AdminRequest, AdminRequestKind, AdminRequestStatus, Country, SocietyAdmin } from "@/lib/types";
 import { Field } from "./common";
 import { Badge, type BadgeVariant } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -31,31 +32,35 @@ export const DOC_GUIDE: Record<DocKind, { label: string; hint: string }> = {
   },
 };
 
-/** The pilot rules (api/ROUTES.md "Pilot societies"), as short sentences. */
-export const PILOT_LIMITS = [
-  "Up to 50 members, admins included.",
-  "Deposits and replacement values up to ₹5,000 per listing.",
-  "The BorrowVault team rules disputes, not the society admins.",
-] as const;
-
 export const PILOT_VALUE_CAP_PAISE = 500_000;
 
-/** Small "Pilot society" chip. */
-export function PilotBadge() {
-  return <Badge variant="muted">Pilot society</Badge>;
+/** The pilot rules (api/ROUTES.md "Pilot societies"), worded for the society's country. */
+export function pilotLimits(country: Country = "IN"): string[] {
+  const t = terms(country);
+  return [
+    "Up to 50 members, admins included.",
+    `Deposits and replacement values up to ${formatMoney(PILOT_VALUE_CAP_PAISE, country)} per listing.`,
+    `The BorrowVault team rules disputes, not the ${t.community} admins.`,
+  ];
 }
 
-/** Pilot explanation for admins (society console, register page). */
-export function PilotLimits({ intro }: { intro?: string }) {
+/** Small "Pilot …" chip. */
+export function PilotBadge({ country = "IN" }: { country?: Country }) {
+  return <Badge variant="muted">Pilot {terms(country).community}</Badge>;
+}
+
+/** Pilot explanation for admins (society console, register page). Country-aware copy. */
+export function PilotLimits({ intro, country = "IN" }: { intro?: string; country?: Country }) {
+  const t = terms(country);
   return (
     <div className="rounded-xl border border-amber-200 bg-amber-50/70 p-3 text-sm text-amber-950">
-      <p className="font-medium">{intro ?? "This is a pilot society. Until BorrowVault verifies it:"}</p>
+      <p className="font-medium">{intro ?? `This is a pilot ${t.community}. Until BorrowVault verifies it:`}</p>
       <ul className="mt-1 list-disc space-y-0.5 pl-5">
-        {PILOT_LIMITS.map((l) => (
+        {pilotLimits(country).map((l) => (
           <li key={l}>{l}</li>
         ))}
       </ul>
-      <p className="mt-1">The BorrowVault team lifts these limits when it marks the society verified.</p>
+      <p className="mt-1">The BorrowVault team lifts these limits when it marks the {t.community} verified.</p>
     </div>
   );
 }

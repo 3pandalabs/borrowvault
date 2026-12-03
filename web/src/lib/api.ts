@@ -62,6 +62,7 @@ import type {
   Tower,
   UnreadCounts,
   User,
+  UsRail,
 } from "./types";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
@@ -296,8 +297,13 @@ export const verifyEmail = (token: string) =>
 export const resendVerificationEmail = () => call<void>("/auth/verify-email/resend", { method: "POST" });
 
 export const getMe = () => call<Me>("/me");
-export const updateMe = (b: { displayName?: string; phone?: string; upiVpa?: string }) =>
-  call<{ user: User }>("/me", { method: "PATCH", body: b });
+export const updateMe = (b: {
+  displayName?: string;
+  phone?: string;
+  upiVpa?: string | null;
+  payRail?: UsRail | null;
+  payHandle?: string | null;
+}) => call<{ user: User }>("/me", { method: "PATCH", body: b });
 
 // ---- societies & membership ----
 

@@ -13,6 +13,8 @@ export function userView(u: UserRow) {
     displayName: u.displayName,
     phone: u.phone,
     upiVpa: u.upiVpa,
+    payRail: u.payRail,
+    payHandle: u.payHandle,
     isPlatformAdmin: u.isPlatformAdmin,
     chatPushEnabled: u.chatPushEnabled,
     trust: { score: u.trustScore, completed: u.trustCompleted, disputesLost: u.trustDisputesLost },

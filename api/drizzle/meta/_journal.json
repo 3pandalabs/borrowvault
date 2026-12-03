@@ -85,6 +85,13 @@
       "when": 1796324266407,
       "tag": "0011_society_country",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1796330501798,
+      "tag": "0012_us_payout_handle",
+      "breakpoints": true
     }
   ]
 }

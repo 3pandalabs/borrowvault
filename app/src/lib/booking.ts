@@ -1,5 +1,5 @@
 import { Linking } from "react-native";
-import type { BookingDetail, Inspection, InspectionPhase } from "./types";
+import type { BookingDetail, Inspection, InspectionPhase, PaymentInstruction } from "./types";
 
 export function myInspection(b: BookingDetail, phase: InspectionPhase): Inspection | undefined {
   return b.inspections.find((i) => i.phase === phase && i.party === b.myRole);
@@ -16,23 +16,26 @@ export function counterParty(b: BookingDetail) {
 export const PRE_ACTIVE = new Set(["REQUESTED", "ACCEPTED", "DEPOSIT_HELD", "HANDOVER_PENDING"]);
 
 /**
- * Hand a `upi://pay?...` intent to whichever UPI app the user has. We never
- * build or alter the link: the API owns amount, payee and note.
+ * Open a payment instruction in the payee's app. We never build or alter the
+ * link: the API owns amount, payee and note. Zelle has no link (returns null,
+ * no error) — the UI shows the copy-the-handle instruction instead.
  */
-export async function openUpi(url: string): Promise<string | null> {
+export async function openPayment(p: PaymentInstruction | null | undefined): Promise<string | null> {
+  if (!p) return "Payment link not available yet. Pull down to refresh.";
+  if (!p.link) return null;
   try {
-    await Linking.openURL(url);
+    await Linking.openURL(p.link);
     return null;
   } catch {
-    return "No UPI app found. Install Google Pay, PhonePe, Paytm or your bank's UPI app, then try again.";
+    return p.rail === "upi"
+      ? "No UPI app found. Install Google Pay, PhonePe, Paytm or your bank's UPI app, then try again."
+      : "Couldn't open your payment app. Copy the handle above and pay manually.";
   }
 }
 
-/** Pulls the payee VPA out of a UPI intent for display ("pay priya@okicici"). */
-export function upiPayee(url: string | null | undefined): string | null {
-  if (!url) return null;
-  const m = /[?&]pa=([^&]+)/.exec(url);
-  return m ? decodeURIComponent(m[1]) : null;
+/** The payee handle to show ("pay priya@okicici" / "pay @jane"). */
+export function payeeHandle(p: PaymentInstruction | null | undefined): string | null {
+  return p?.handle ?? null;
 }
 
 /** Location flag for an inspection or media item (server-computed). */

@@ -10,10 +10,26 @@ export type User = {
   displayName: string;
   phone: string;
   upiVpa: string | null;
+  /** US payout rail the user chose, and their handle on it (IN users use upiVpa). */
+  payRail: UsRail | null;
+  payHandle: string | null;
   isPlatformAdmin: boolean;
   /** Chat push notifications on (default) or off (PATCH /me). App-only; web has no push. */
   chatPushEnabled: boolean;
   trust: Trust;
+};
+
+/** US no-custody payment rails (api lib/paymentRail.ts). IN pays over UPI. */
+export type UsRail = "venmo" | "zelle" | "cashapp" | "paypal";
+export type Rail = "upi" | UsRail;
+
+/** How the borrower pays a party on a booking. `link` is null for Zelle (copy the handle). */
+export type PaymentInstruction = {
+  rail: Rail;
+  link: string | null;
+  text: string;
+  handle: string;
+  amountMinor: number;
 };
 
 export type AuthResponse = { accessToken: string; refreshToken: string; user: User };
@@ -344,10 +360,11 @@ export type Payment = {
   depositMode: DepositMode;
   feePaise: number;
   depositPaise: number;
-  feeUpiIntent: string;
-  depositUpiIntent: string | null;
-  refundUpiIntent: string | null;
-  awardUpiIntent: string | null;
+  /** null when there is nothing to pay (free listing / no deposit). */
+  feePayment: PaymentInstruction | null;
+  depositPayment: PaymentInstruction | null;
+  refundPayment: PaymentInstruction | null;
+  awardPayment: PaymentInstruction | null;
   claimedAt: string | null;
   confirmedAt: string | null;
   utr: string | null;

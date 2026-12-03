@@ -19,12 +19,12 @@ import {
   depositRefundConfirm,
   getBooking,
 } from "../../../src/lib/api";
-import { counterParty, fenceFlag, myInspection, openUpi, otherInspection, PRE_ACTIVE, upiPayee } from "../../../src/lib/booking";
+import { counterParty, fenceFlag, myInspection, openPayment, otherInspection, payeeHandle, PRE_ACTIVE } from "../../../src/lib/booking";
 import { formatDateTime, formatMoney, formatStateLabel } from "../../../src/lib/format";
 import { disputeCategoryLabel, feeLabel, isWaiting, nextActionLabel } from "../../../src/lib/labels";
 import { refreshOffers } from "../../../src/lib/offers";
 import { colors } from "../../../src/lib/theme";
-import type { BookingDetail } from "../../../src/lib/types";
+import type { BookingDetail, PaymentInstruction } from "../../../src/lib/types";
 import { isValidUtr } from "../../../src/lib/validation";
 
 export default function BookingDetailScreen() {
@@ -108,9 +108,10 @@ function NextActionCard({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: Booki
   const run = async (fn: () => Promise<BookingDetail>) => {
     await action.run(async () => onUpdate(await fn()));
   };
-  const pay = async (url: string | null | undefined) => {
-    setUpiError(url ? await openUpi(url) : "Payment link not available yet. Pull down to refresh.");
+  const pay = async (pi: PaymentInstruction | null | undefined) => {
+    setUpiError(await openPayment(pi));
   };
+  const payWord = b.country === "US" ? "your payment app" : "UPI";
   const p = b.payment;
   const refundDue = p?.refundDuePaise ?? b.depositPaise;
   // Award debts run payer → payee (payer = whoever did NOT raise the dispute), minus anything kept from a p2p deposit.
@@ -133,21 +134,29 @@ function NextActionCard({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: Booki
       body = (
         <>
           <P muted>
-            Pay {upiPayee(p?.feeUpiIntent || p?.depositUpiIntent) ?? "the lender"} directly with any UPI app. BorrowVault never holds your money.
+            Pay {payeeHandle(p?.feePayment || p?.depositPayment) ?? "the lender"} directly with {payWord}. BorrowVault never holds your money.
           </P>
           {b.feePaise > 0 ? (
-            <Button title={`Pay fee ${money(b.feePaise)} via UPI`} icon="wallet" onPress={() => void pay(p?.feeUpiIntent)} />
+            p?.feePayment?.link ? (
+              <Button title={`Pay fee ${money(b.feePaise)} via ${payWord}`} icon="wallet" onPress={() => void pay(p.feePayment)} />
+            ) : p?.feePayment ? (
+              <P muted>{p.feePayment.text}</P>
+            ) : null
           ) : (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <FreeBadge />
               <P muted>No rental fee. Only the refundable deposit is paid.</P>
             </View>
           )}
-          {p?.depositUpiIntent ? (
-            <Button title={`Pay deposit ${money(b.depositPaise)} via UPI`} variant="secondary" icon="shield-checkmark" onPress={() => void pay(p.depositUpiIntent)} />
+          {p?.depositPayment ? (
+            p.depositPayment.link ? (
+              <Button title={`Pay deposit ${money(b.depositPaise)} via ${payWord}`} variant="secondary" icon="shield-checkmark" onPress={() => void pay(p.depositPayment)} />
+            ) : (
+              <P muted>{p.depositPayment.text}</P>
+            )
           ) : null}
           <Field
-            label="UPI reference / UTR (optional)"
+            label={b.country === "US" ? "Payment reference (optional)" : "UPI reference / UTR (optional)"}
             value={utr}
             onChangeText={(t) => setUtr(t.replace(/\s/g, ""))}
             autoCapitalize="characters"
@@ -211,7 +220,8 @@ function NextActionCard({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: Booki
       body = (
         <>
           <P muted>Send {money(refundDue)} of the deposit back to {b.borrower.displayName}.</P>
-          <Button title="Refund deposit via UPI" icon="wallet" onPress={() => void pay(p?.refundUpiIntent)} />
+          {p?.refundPayment && !p.refundPayment.link ? <P muted>{p.refundPayment.text}</P> : null}
+          <Button title={`Refund deposit via ${payWord}`} icon="wallet" onPress={() => void pay(p?.refundPayment)} />
           <Button title="I've refunded it" variant="secondary" busy={action.busy} onPress={() => void run(() => depositRefundClaim(b.id))} />
         </>
       );
@@ -228,7 +238,8 @@ function NextActionCard({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: Booki
       body = (
         <>
           <P muted>Pay the {money(awardDue)} award to {awardPayee?.displayName ?? "the other party"}.</P>
-          <Button title="Pay award via UPI" icon="wallet" onPress={() => void pay(p?.awardUpiIntent)} />
+          {p?.awardPayment && !p.awardPayment.link ? <P muted>{p.awardPayment.text}</P> : null}
+          <Button title={`Pay award via ${payWord}`} icon="wallet" onPress={() => void pay(p?.awardPayment)} />
           <Button title="I've paid the award" variant="secondary" busy={action.busy} onPress={() => void run(() => awardPaidClaim(b.id))} />
         </>
       );

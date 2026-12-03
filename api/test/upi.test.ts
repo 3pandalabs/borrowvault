@@ -52,18 +52,26 @@ describe("UPI VPA validation", () => {
   });
 });
 
-describe("DepositProvider (Phase 1 UPI links)", () => {
-  const lender = { id: "l", displayName: "Lender L", upiVpa: "lender@okicici" };
+describe("DepositProvider (Phase 1 payment links)", () => {
+  const lender = { id: "l", displayName: "Lender L", upiVpa: "lender@okicici", payRail: "venmo" as const, payHandle: "lender-v" };
 
-  it("declared: fee link only, no deposit link", () => {
-    const p = depositProvider("declared").paymentIntents({ bookingId, lender, feePaise: 25000, depositPaise: 300000 });
-    expect(p.feeUpiIntent).toContain("am=250.00");
-    expect(p.depositUpiIntent).toBeNull();
+  it("declared IN: fee link only, no deposit link", () => {
+    const p = depositProvider("declared").paymentIntents({ bookingId, lender, feePaise: 25000, depositPaise: 300000, country: "IN" });
+    expect(p.feePayment?.link).toContain("am=250.00");
+    expect(p.depositPayment).toBeNull();
   });
 
-  it("p2p: separate deposit link to the lender", () => {
-    const p = depositProvider("p2p").paymentIntents({ bookingId, lender, feePaise: 25000, depositPaise: 300000 });
-    expect(p.depositUpiIntent).toBe("upi://pay?pa=lender@okicici&pn=Lender%20L&am=3000.00&cu=INR&tn=BV-1a2b3c4d%20deposit");
+  it("p2p IN: separate UPI deposit link to the lender (byte-identical to before)", () => {
+    const p = depositProvider("p2p").paymentIntents({ bookingId, lender, feePaise: 25000, depositPaise: 300000, country: "IN" });
+    expect(p.depositPayment?.rail).toBe("upi");
+    expect(p.depositPayment?.link).toBe("upi://pay?pa=lender@okicici&pn=Lender%20L&am=3000.00&cu=INR&tn=BV-1a2b3c4d%20deposit");
+  });
+
+  it("p2p US: Venmo links to the lender's handle", () => {
+    const p = depositProvider("p2p").paymentIntents({ bookingId, lender, feePaise: 25000, depositPaise: 300000, country: "US" });
+    expect(p.feePayment?.rail).toBe("venmo");
+    expect(p.feePayment?.link).toBe("https://venmo.com/?txn=pay&audience=private&recipients=lender-v&amount=250.00&note=BV-1a2b3c4d%20rental%20fee");
+    expect(p.depositPayment?.link).toContain("amount=3000.00");
   });
 
   it("p2p lender-won dispute: award kept from the deposit, remainder refunded", () => {

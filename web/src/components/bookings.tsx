@@ -11,7 +11,7 @@ import { StateBadge } from "./common";
 export const ACTION_COPY: Record<NextAction, { label: string; mine: boolean }> = {
   accept_or_decline: { label: "Accept or decline", mine: true },
   wait_lender: { label: "Waiting for the lender to accept", mine: false },
-  pay: { label: "Pay over UPI", mine: true },
+  pay: { label: "Pay the lender", mine: true },
   confirm_payment: { label: "Confirm you received payment", mine: true },
   wait_payment: { label: "Waiting for payment", mine: false },
   handover_inspect: { label: "Do the handover inspection in the app", mine: true },
@@ -23,7 +23,7 @@ export const ACTION_COPY: Record<NextAction, { label: string; mine: boolean }> =
   respond_dispute: { label: "Respond to the dispute", mine: true },
   accept_offer: { label: "Settlement offer waiting: accept it or wait for a ruling", mine: true },
   wait_ruling: { label: "Waiting for a ruling", mine: false },
-  refund_deposit: { label: "Refund the deposit over UPI", mine: true },
+  refund_deposit: { label: "Refund the deposit", mine: true },
   confirm_refund: { label: "Confirm the deposit refund", mine: true },
   pay_award: { label: "Pay the dispute award", mine: true },
   confirm_award: { label: "Confirm the award payment", mine: true },

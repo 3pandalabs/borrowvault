@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input";
 import { errorMessage, myBlocks, unblockUser, updateMe } from "@/lib/api";
 import { useAction, useAsync } from "@/lib/hooks";
 import { PHONE_RE, VPA_RE } from "@/lib/format";
+import type { UsRail } from "@/lib/types";
 import { useSession } from "@/lib/session";
 
 export default function ProfilePage() {
@@ -18,6 +19,8 @@ export default function ProfilePage() {
   const [displayName, setDisplayName] = useState(user.displayName);
   const [phone, setPhone] = useState(user.phone);
   const [upiVpa, setUpiVpa] = useState(user.upiVpa ?? "");
+  const [payRail, setPayRail] = useState<string>(user.payRail ?? "");
+  const [payHandle, setPayHandle] = useState(user.payHandle ?? "");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -31,10 +34,12 @@ export default function ProfilePage() {
   const vpaError = vpa && !VPA_RE.test(vpa) ? "That doesn't look like a UPI ID. It's in the form name@bank, e.g. priya.s@okhdfcbank." : null;
   const cleanPhone = phone.replace(/[\s-]/g, "");
   const phoneError = cleanPhone && !PHONE_RE.test(cleanPhone) ? "Enter a 10-digit Indian mobile number." : null;
+  const handle = payHandle.trim();
+  const payError = payRail && !handle ? "Enter your handle for the selected app." : !payRail && handle ? "Choose a payment app for your handle." : null;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    if (vpaError || phoneError) return;
+    if (vpaError || phoneError || payError) return;
     setBusy(true);
     setError(null);
     setSaved(false);
@@ -43,6 +48,8 @@ export default function ProfilePage() {
         displayName: displayName.trim(),
         phone: cleanPhone,
         ...(vpa ? { upiVpa: vpa } : {}),
+        payRail: payRail ? (payRail as UsRail) : null,
+        payHandle: payRail ? handle : null,
       });
       setMe({ user: next, memberships });
       setSaved(true);
@@ -95,9 +102,41 @@ export default function ProfilePage() {
               onChange={(e) => setUpiVpa(e.target.value)}
             />
           </Field>
+          <Field
+            label="US payout (Venmo / Zelle / Cash App / PayPal)"
+            htmlFor="payHandle"
+            error={payError}
+            hint="For societies in the USA: pick the app you want to be paid in and your handle on it. Borrowers pay you directly; BorrowVault never holds your money. Leave blank if you only lend in India."
+          >
+            <div className="flex gap-2">
+              <select
+                id="payRail"
+                aria-label="Payment app"
+                className="rounded-lg border border-line bg-bg px-3 py-2 text-sm"
+                value={payRail}
+                onChange={(e) => setPayRail(e.target.value)}
+              >
+                <option value="">None</option>
+                <option value="venmo">Venmo</option>
+                <option value="zelle">Zelle</option>
+                <option value="cashapp">Cash App</option>
+                <option value="paypal">PayPal</option>
+              </select>
+              <Input
+                id="payHandle"
+                placeholder={payRail === "zelle" ? "email or phone" : payRail === "cashapp" ? "$cashtag" : "@handle"}
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                value={payHandle}
+                onChange={(e) => setPayHandle(e.target.value)}
+                disabled={!payRail}
+              />
+            </div>
+          </Field>
           <ErrorText>{error}</ErrorText>
           <div className="flex items-center gap-3">
-            <Button type="submit" disabled={busy || !!vpaError || !!phoneError}>
+            <Button type="submit" disabled={busy || !!vpaError || !!phoneError || !!payError}>
               {busy ? <Loader2 className="animate-spin" /> : null} Save
             </Button>
             {saved ? (

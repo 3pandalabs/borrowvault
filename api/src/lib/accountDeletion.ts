@@ -62,6 +62,8 @@ export function anonymisedUser(userId: string, now: Date) {
     displayName: DELETED_DISPLAY_NAME,
     phone: "",
     upiVpa: null,
+    payRail: null,
+    payHandle: null,
     passwordHash: UNUSABLE_PASSWORD_HASH,
     chatPushEnabled: false,
     isPlatformAdmin: false,

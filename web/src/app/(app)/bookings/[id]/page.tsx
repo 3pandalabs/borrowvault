@@ -199,7 +199,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
                 ) : (
                   <>{b.borrower.displayName} hasn&apos;t marked it paid yet, but you can confirm as soon as the money arrives. </>
                 )}
-                Check your UPI app or bank statement before confirming.
+                Check your {b.country === "US" ? "payment app" : "UPI app"} or bank statement before confirming.
               </p>
               <Button disabled={action.busy} onClick={() => act(() => api.confirmPayment(b.id))}>
                 <CheckCircle2 /> Yes, I received {money(p.feePaise + (p.depositMode === "p2p" ? p.depositPaise : 0))}
@@ -306,8 +306,8 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
 
           {next === "refund_deposit" ? (
             <div className="space-y-3">
-              {p?.refundUpiIntent ? (
-                <UpiPay intent={p.refundUpiIntent} label={`Refund ${money(p.refundDuePaise)} of the deposit to ${b.borrower.displayName}`} />
+              {p?.refundPayment ? (
+                <UpiPay payment={p.refundPayment} label={`Refund ${money(p.refundDuePaise)} of the deposit to ${b.borrower.displayName}`} />
               ) : null}
               <Button disabled={action.busy} onClick={() => act(() => api.refundClaim(b.id))}>
                 I&apos;ve refunded the deposit
@@ -318,7 +318,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
             <div className="space-y-2 text-sm">
               <p>
                 {b.lender.displayName} says they refunded {money(p?.refundDuePaise)}
-                {p?.refundClaimedAt ? ` on ${formatIST(p.refundClaimedAt)}` : ""}. Check your UPI app.
+                {p?.refundClaimedAt ? ` on ${formatIST(p.refundClaimedAt)}` : ""}. Check your {b.country === "US" ? "payment app" : "UPI app"}.
               </p>
               <Button disabled={action.busy} onClick={() => act(() => api.refundConfirm(b.id))}>
                 <CheckCircle2 /> Refund received
@@ -328,8 +328,8 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
 
           {next === "pay_award" && iPayAward ? (
             <div className="space-y-3">
-              {p?.awardUpiIntent ? (
-                <UpiPay intent={p.awardUpiIntent} label={`Pay the dispute award to ${nameOf(p.awardPayeeId)}`} />
+              {p?.awardPayment ? (
+                <UpiPay payment={p.awardPayment} label={`Pay the dispute award to ${nameOf(p.awardPayeeId)}`} />
               ) : null}
               <Button disabled={action.busy} onClick={() => act(() => api.awardPaidClaim(b.id))}>
                 I&apos;ve paid {awardDue != null ? money(awardDue) : "the award"}
@@ -339,8 +339,8 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
           {next === "confirm_award" && iGetAward ? (
             <div className="space-y-2 text-sm">
               <p>
-                {nameOf(p?.awardPayerId)} says they paid the award of {awardDue != null ? money(awardDue) : "the award"}. Check your
-                UPI app.
+                {nameOf(p?.awardPayerId)} says they paid the award of {awardDue != null ? money(awardDue) : "the award"}. Check your{" "}
+                {b.country === "US" ? "payment app" : "UPI app"}.
               </p>
               <Button disabled={action.busy} onClick={() => act(() => api.awardPaidConfirm(b.id))}>
                 <CheckCircle2 /> Award received
@@ -511,18 +511,18 @@ function PayStep({ b, set }: { b: BookingDetail; set: (b: BookingDetail) => void
   return (
     <div className="space-y-3">
       <p className="text-sm text-fg-muted">
-        Pay {b.lender.displayName} directly over UPI. BorrowVault never holds the money; {b.lender.displayName} confirms when it
-        arrives.
+        Pay {b.lender.displayName} directly {b.country === "US" ? "with your payment app" : "over UPI"}. BorrowVault never holds the
+        money; {b.lender.displayName} confirms when it arrives.
       </p>
       {p.feePaise > 0 ? (
-        <UpiPay intent={p.feeUpiIntent} label={`Rental fee, ${money(p.feePaise)}`} />
+        p.feePayment ? <UpiPay payment={p.feePayment} label={`Rental fee, ${money(p.feePaise)}`} /> : null
       ) : (
         <p className="flex items-center gap-2 text-sm">
           <FreeBadge /> No rental fee: only the refundable deposit is paid.
         </p>
       )}
-      {p.depositMode === "p2p" && p.depositUpiIntent ? (
-        <UpiPay intent={p.depositUpiIntent} label={`Deposit, ${money(p.depositPaise)} (refunded over UPI after a clean return)`} />
+      {p.depositMode === "p2p" && p.depositPayment ? (
+        <UpiPay payment={p.depositPayment} label={`Deposit, ${money(p.depositPaise)} (refunded after a clean return)`} />
       ) : null}
       {p.depositMode === "declared" && p.depositPaise ? (
         <p className="text-xs text-fg-muted">
@@ -543,7 +543,7 @@ function PayStep({ b, set }: { b: BookingDetail; set: (b: BookingDetail) => void
         >
           <div className="min-w-0 flex-1">
             <label htmlFor="utr" className="text-xs text-fg-muted">
-              UPI reference / UTR (optional)
+              {b.country === "US" ? "Payment reference (optional)" : "UPI reference / UTR (optional)"}
             </label>
             <Input id="utr" inputMode="numeric" maxLength={22} value={utr} onChange={(e) => setUtr(e.target.value)} />
           </div>

@@ -20,7 +20,8 @@ import { alreadySubmitted, conflict, DomainError, forbidden, invalid, notFound }
 import { withinGeofence } from "../lib/geo.js";
 import { notifyUsers, notifyPlatformAdmins, notifySocietyAdmins } from "../lib/notify.js";
 import { isPilot } from "../lib/pilot.js";
-import { type Country, formatMinor, regionFor } from "../lib/region.js";
+import { payoutOf } from "../lib/paymentRail.js";
+import { type Country, formatMinor, payPhrase, regionFor } from "../lib/region.js";
 import { societyTierOf } from "../lib/societyTier.js";
 import { depositProvider, netRefundDue, refundDueOnCancel, type DepositMode, type ResolutionOutcome } from "../payments/provider.js";
 import { paymentDue, priceFor, type Pricing } from "./pricing.js";
@@ -235,11 +236,14 @@ export async function accept(i: { bookingId: string; actorId: string }): Promise
   const [l] = await db.select({ status: listings.status }).from(listings).where(eq(listings.id, b.listingId));
   if (l?.status !== "active") throw new DomainError("CONFLICT", "this listing is no longer active");
   const mode = await societyDepositMode(b.societyId);
-  // Free listing with nothing to move over UPI: no payment step at all.
+  const country = await societyCountry(b.societyId);
+  // Free listing with nothing to move over the payment rail: no payment step at all.
   const due = paymentDue({ feePaise: b.feePaise, depositPaise: b.depositPaise, depositMode: mode });
   if (due) {
     const [lender] = await db.select().from(users).where(eq(users.id, b.lenderId));
-    if (!lender.upiVpa) throw invalid("add your UPI ID to your profile before accepting");
+    if (!payoutOf(lender, country)) {
+      throw invalid(country === "US" ? "add your payout handle to your profile before accepting" : "add your UPI ID to your profile before accepting");
+    }
   }
   try {
     const state = await db.transaction(async (tx) => {
@@ -279,8 +283,8 @@ export async function accept(i: { bookingId: string; actorId: string }): Promise
     const body = !due
       ? "Nothing to pay. Meet for the handover at the start time."
       : b.feePaise > 0
-        ? "Pay the rental fee via UPI within 2 hours to confirm."
-        : "Pay the refundable deposit via UPI within 2 hours to confirm.";
+        ? `Pay the rental fee ${payPhrase(country)} within 2 hours to confirm.`
+        : `Pay the refundable deposit ${payPhrase(country)} within 2 hours to confirm.`;
     await notifyUsers([b.borrowerId], "Your BorrowVault request was accepted", body, link(b.id));
     return state;
   } catch (err) {
@@ -309,7 +313,7 @@ export async function cancel(i: { bookingId: string; actorId: string }): Promise
     [otherParty(b, role)],
     "A BorrowVault booking was cancelled",
     refundDuePaise > 0
-      ? `The ${role} cancelled the booking. The lender must refund ${formatMinor(refundDuePaise, country)} via UPI within 24 hours.`
+      ? `The ${role} cancelled the booking. The lender must refund ${formatMinor(refundDuePaise, country)} ${payPhrase(country)} within 24 hours.`
       : `The ${role} cancelled the booking.`,
     link(b.id),
   );
@@ -464,7 +468,7 @@ export async function handoverTimeout(i: { bookingId: string }): Promise<Booking
     [b.lenderId, b.borrowerId],
     "A BorrowVault booking was cancelled",
     r.refundDuePaise > 0
-      ? `The handover wasn't completed within 24 hours of the start time. The lender must refund ${formatMinor(r.refundDuePaise, country)} via UPI within 24 hours.`
+      ? `The handover wasn't completed within 24 hours of the start time. The lender must refund ${formatMinor(r.refundDuePaise, country)} ${payPhrase(country)} within 24 hours.`
       : "The handover wasn't completed within 24 hours of the start time.",
     link(b.id),
   );
@@ -513,10 +517,11 @@ async function completeBooking(b: Booking, actorId: string | null, reason: strin
     return s;
   });
   const refund = p?.depositMode === "p2p" && p.depositPaise > 0;
+  const country = await societyCountry(b.societyId);
   await notifyUsers(
     [b.lenderId, b.borrowerId],
     "BorrowVault rental completed",
-    refund ? "The rental is complete. The lender must refund the deposit via UPI within 24 hours." : "The rental is complete. Rate each other in the app.",
+    refund ? `The rental is complete. The lender must refund the deposit ${payPhrase(country)} within 24 hours.` : "The rental is complete. Rate each other in the app.",
     link(b.id),
   );
   return s;

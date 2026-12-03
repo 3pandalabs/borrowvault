@@ -16,8 +16,10 @@ import { formatDate } from "../../src/lib/format";
 import { priceLine } from "../../src/lib/labels";
 import { openWeb } from "../../src/lib/openWeb";
 import { colors } from "../../src/lib/theme";
-import type { AdminRequest, ListingSummary, Membership, User } from "../../src/lib/types";
+import type { AdminRequest, ListingSummary, Membership, User, UsRail } from "../../src/lib/types";
 import { isValidVpa, normalisePhone } from "../../src/lib/validation";
+
+const US_RAIL_NAME: Record<UsRail, string> = { venmo: "Venmo", zelle: "Zelle", cashapp: "Cash App", paypal: "PayPal" };
 import { adminRequestUrl, societyAdminsUrl } from "../../src/lib/web";
 
 export default function Profile() {
@@ -263,16 +265,22 @@ function DetailsForm({ user }: { user: User }) {
   const [displayName, setDisplayName] = useState(user.displayName);
   const [phone, setPhone] = useState(user.phone);
   const [upiVpa, setUpiVpa] = useState(user.upiVpa ?? "");
+  const [payRail, setPayRail] = useState<string>(user.payRail ?? "");
+  const [payHandle, setPayHandle] = useState(user.payHandle ?? "");
   const [saved, setSaved] = useState(false);
   const save = useAction();
 
   const vpaError = upiVpa.trim() && !isValidVpa(upiVpa) ? "Looks like name@bank, e.g. priya.s@okicici" : null;
   const phoneN = normalisePhone(phone);
   const phoneError = phone && !phoneN ? "Enter a 10-digit Indian mobile number" : null;
+  const handle = payHandle.trim();
+  const payError = payRail && !handle ? "Enter your handle" : !payRail && handle ? "Pick an app for your handle" : null;
   const dirty =
     displayName.trim() !== user.displayName ||
     (phoneN ?? phone) !== user.phone ||
-    upiVpa.trim() !== (user.upiVpa ?? "");
+    upiVpa.trim() !== (user.upiVpa ?? "") ||
+    payRail !== (user.payRail ?? "") ||
+    handle !== (user.payHandle ?? "");
 
   async function onSave() {
     setSaved(false);
@@ -281,6 +289,8 @@ function DetailsForm({ user }: { user: User }) {
         displayName: displayName.trim(),
         phone: phoneN ?? undefined,
         upiVpa: upiVpa.trim() || undefined,
+        payRail: payRail ? (payRail as UsRail) : null,
+        payHandle: payRail ? handle : null,
       });
       setUser(res.user);
     });
@@ -299,11 +309,36 @@ function DetailsForm({ user }: { user: User }) {
         autoCapitalize="none"
         placeholder="yourname@okhdfcbank"
         error={vpaError}
-        hint="Needed to lend: borrowers pay you directly via UPI. BorrowVault never holds money."
+        hint="Needed to lend in India: borrowers pay you directly via UPI. BorrowVault never holds money."
       />
+      <P style={{ marginTop: 4, fontWeight: "600" }}>US payout</P>
+      <P muted style={{ marginBottom: 6 }}>
+        For societies in the USA: pick the app you want to be paid in and your handle. Leave blank if you only lend in India.
+      </P>
+      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+        {(["venmo", "zelle", "cashapp", "paypal"] as const).map((r) => (
+          <Button
+            key={r}
+            title={US_RAIL_NAME[r]}
+            variant={payRail === r ? "primary" : "secondary"}
+            style={{ flexGrow: 1 }}
+            onPress={() => setPayRail(payRail === r ? "" : r)}
+          />
+        ))}
+      </View>
+      {payRail ? (
+        <Field
+          label={`${US_RAIL_NAME[payRail as UsRail]} handle`}
+          value={payHandle}
+          onChangeText={(t) => setPayHandle(t.trim())}
+          autoCapitalize="none"
+          placeholder={payRail === "zelle" ? "email or phone" : payRail === "cashapp" ? "$cashtag" : "@handle"}
+          error={payError}
+        />
+      ) : null}
       <ErrorText>{save.error}</ErrorText>
       {saved && !dirty ? <P style={{ color: colors.accent }}>Saved ✓</P> : null}
-      <Button title="Save" onPress={onSave} busy={save.busy} disabled={!dirty || !!vpaError || !!phoneError || displayName.trim().length < 2} />
+      <Button title="Save" onPress={onSave} busy={save.busy} disabled={!dirty || !!vpaError || !!phoneError || !!payError || displayName.trim().length < 2} />
     </Card>
   );
 }

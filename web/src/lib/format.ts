@@ -81,3 +81,33 @@ export function isoToIstLocal(iso: string): string {
 export const VPA_RE = /^[a-zA-Z0-9._-]{2,256}@[a-zA-Z]{2,64}$/;
 
 export const PHONE_RE = /^(\+91[\s-]?)?[6-9]\d{9}$/;
+
+// Dial codes we serve (dual-country, infra/regional-support.md §9). Phone is entered
+// at signup before any society, so the user picks the dial code; we store E.164.
+export const DIAL_CODES = [
+  { code: "+91", label: "🇮🇳 +91", example: "98765 43210", national: /^[6-9]\d{9}$/ },
+  { code: "+1", label: "🇺🇸 +1", example: "415 555 0199", national: /^\d{10}$/ },
+] as const;
+export type DialCode = (typeof DIAL_CODES)[number]["code"];
+
+function nationalRe(dial: string): RegExp {
+  return DIAL_CODES.find((d) => d.code === dial)?.national ?? DIAL_CODES[0].national;
+}
+
+/** Is `national` (digits, no dial code) valid for the chosen dial code? */
+export function isValidNationalPhone(dial: string, national: string): boolean {
+  return nationalRe(dial).test(national.replace(/[\s-]/g, ""));
+}
+
+/** dial code + national digits → E.164 ("+91XXXXXXXXXX" / "+1XXXXXXXXXX"). */
+export function toE164(dial: string, national: string): string {
+  return `${dial}${national.replace(/[\s-]/g, "")}`;
+}
+
+/** Split a stored E.164 phone back into [dial code, national digits] for editing. */
+export function splitE164(phone: string): { dial: DialCode; national: string } {
+  const p = phone.trim();
+  if (p.startsWith("+1")) return { dial: "+1", national: p.slice(2) };
+  if (p.startsWith("+91")) return { dial: "+91", national: p.slice(3) };
+  return { dial: "+91", national: p.replace(/^\+/, "") };
+}

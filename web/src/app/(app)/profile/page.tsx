@@ -10,14 +10,16 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { errorMessage, myBlocks, unblockUser, updateMe } from "@/lib/api";
 import { useAction, useAsync } from "@/lib/hooks";
-import { PHONE_RE, VPA_RE } from "@/lib/format";
+import { DIAL_CODES, type DialCode, isValidNationalPhone, splitE164, toE164, VPA_RE } from "@/lib/format";
 import type { UsRail } from "@/lib/types";
 import { useSession } from "@/lib/session";
 
 export default function ProfilePage() {
   const { user, memberships, approved, setMe } = useSession();
   const [displayName, setDisplayName] = useState(user.displayName);
-  const [phone, setPhone] = useState(user.phone);
+  const phoneParts = splitE164(user.phone);
+  const [dial, setDial] = useState<DialCode>(phoneParts.dial);
+  const [phone, setPhone] = useState(phoneParts.national);
   const [upiVpa, setUpiVpa] = useState(user.upiVpa ?? "");
   const [payRail, setPayRail] = useState<string>(user.payRail ?? "");
   const [payHandle, setPayHandle] = useState(user.payHandle ?? "");
@@ -33,7 +35,7 @@ export default function ProfilePage() {
   const vpa = upiVpa.trim();
   const vpaError = vpa && !VPA_RE.test(vpa) ? "That doesn't look like a UPI ID. It's in the form name@bank, e.g. priya.s@okhdfcbank." : null;
   const cleanPhone = phone.replace(/[\s-]/g, "");
-  const phoneError = cleanPhone && !PHONE_RE.test(cleanPhone) ? "Enter a 10-digit Indian mobile number." : null;
+  const phoneError = cleanPhone && !isValidNationalPhone(dial, cleanPhone) ? "Enter a valid mobile number for the selected country." : null;
   const handle = payHandle.trim();
   const payError = payRail && !handle ? "Enter your handle for the selected app." : !payRail && handle ? "Choose a payment app for your handle." : null;
 
@@ -46,7 +48,7 @@ export default function ProfilePage() {
     try {
       const { user: next } = await updateMe({
         displayName: displayName.trim(),
-        phone: cleanPhone,
+        phone: toE164(dial, cleanPhone),
         ...(vpa ? { upiVpa: vpa } : {}),
         payRail: payRail ? (payRail as UsRail) : null,
         payHandle: payRail ? handle : null,
@@ -84,7 +86,21 @@ export default function ProfilePage() {
             <Input id="name" required value={displayName} onChange={(e) => setDisplayName(e.target.value)} />
           </Field>
           <Field label="Mobile number" htmlFor="phone" error={phoneError}>
-            <Input id="phone" type="tel" required value={phone} onChange={(e) => setPhone(e.target.value)} />
+            <div className="flex gap-2">
+              <select
+                aria-label="Country dial code"
+                value={dial}
+                onChange={(e) => setDial(e.target.value as DialCode)}
+                className="h-10 shrink-0 rounded-lg border border-line bg-white px-2 text-sm focus:border-accent focus:outline-none"
+              >
+                {DIAL_CODES.map((d) => (
+                  <option key={d.code} value={d.code}>
+                    {d.label}
+                  </option>
+                ))}
+              </select>
+              <Input id="phone" type="tel" required className="flex-1" value={phone} onChange={(e) => setPhone(e.target.value)} />
+            </div>
           </Field>
           <Field
             label="UPI ID (VPA)"

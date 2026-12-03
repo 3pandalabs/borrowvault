@@ -22,6 +22,8 @@ export const NOMINATION_AUTO_APPROVE_MS = 48 * 3_600_000;
 export const newSocietyRequestBody = z.object({
   kind: z.literal("new_society"),
   societyName: trimmed(2, 120),
+  // Which country the community is in (drives currency, payment rail, phone, copy).
+  country: z.enum(["IN", "US"]).default("IN"),
   city: trimmed(2, 80),
   address: trimmed(5, 500),
   centerLat: z.number().min(-90).max(90),
@@ -193,6 +195,7 @@ export function newSocietyPlan(r: AdminRequestRow, o: ApproveBody, reviewerId: s
   return {
     society: {
       name: r.societyName!,
+      country: r.country ?? ("IN" as const),
       city: r.city!,
       centerLat: o?.centerLat ?? r.centerLat!,
       centerLng: o?.centerLng ?? r.centerLng!,
@@ -228,6 +231,7 @@ export function adminRequestInsert(requesterId: string, b: CreateAdminRequest) {
   return {
     ...common,
     societyName: b.societyName,
+    country: b.country,
     city: b.city,
     address: b.address,
     centerLat: b.centerLat,
@@ -275,6 +279,7 @@ export function adminRequestView(
       r.kind === "new_society"
         ? {
             name: r.societyName!,
+            country: r.country ?? "IN",
             city: r.city!,
             address: r.address!,
             centerLat: r.centerLat!,

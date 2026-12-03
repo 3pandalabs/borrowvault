@@ -25,12 +25,12 @@ const FEATURES = [
   {
     icon: Users,
     title: "Only verified neighbours",
-    body: "Every member is approved by your society admin against a flat in your society. Nobody from outside the gate can see a listing.",
+    body: "Every member is approved by your community admin against a unit in your community. Nobody from outside the gate can see a listing.",
   },
   {
     icon: Camera,
     title: "Photo-proof handovers",
-    body: "Both of you photograph the item at handover and at return, in the app, inside the society. Any disagreement is settled on evidence.",
+    body: "Both of you photograph the item at handover and at return, in the app, inside the community. Any disagreement is settled on evidence.",
   },
   {
     icon: IndianRupee,
@@ -40,7 +40,7 @@ const FEATURES = [
   {
     icon: ShieldCheck,
     title: "Fair disputes",
-    body: "If something comes back damaged, a society admin who isn't involved compares the photos side by side and rules.",
+    body: "If something comes back damaged, a community admin who isn't involved compares the photos side by side and rules.",
   },
 ];
 
@@ -57,7 +57,7 @@ const FLOW = [
   { icon: IndianRupee, title: "Pay over UPI", body: "Your UPI app opens with the lender's UPI ID filled in. They confirm receipt." },
   { icon: Camera, title: "Handover photos", body: "Both of you photograph the item in the app's camera when it changes hands." },
   { icon: Camera, title: "Return photos", body: "Same again when it comes back, so the two sets can be compared." },
-  { icon: Star, title: "Rate", body: "Rate each other. Good borrows build your trust score in the society." },
+  { icon: Star, title: "Rate", body: "Rate each other. Good borrows build your trust score in the community." },
 ];
 
 // Decorative marquee: the kind of things neighbours lend. Not live listings.
@@ -186,7 +186,7 @@ function HeroPhone() {
         </div>
 
         <div className="bv-chip bv-chip-a">
-          <BadgeCheck className="size-4 text-accent" /> Verified by your society
+          <BadgeCheck className="size-4 text-accent" /> Verified by your community
         </div>
         <div className="bv-chip bv-chip-b">
           <Camera className="size-4 text-accent" /> Photo-proof
@@ -248,7 +248,7 @@ export default function Landing() {
             </Button>
           </Link>
           <Link href="/signup">
-            <Button size="sm">Join your society</Button>
+            <Button size="sm">Join your community</Button>
           </Link>
         </nav>
       </header>
@@ -265,7 +265,7 @@ export default function Landing() {
               <span className="bv-accent">neighbours inside your gate.</span>
             </h1>
             <p className="mx-auto mt-5 max-w-2xl text-lg text-fg-muted lg:mx-0">
-              BorrowVault is a rental and micro-gig marketplace for one society at a time. Verified residents, photo-proof
+              BorrowVault is a rental and micro-gig marketplace for one community at a time. Verified residents, photo-proof
               handovers, and payments straight over UPI.
             </p>
             <div className="mt-8 flex flex-wrap justify-center gap-3 lg:justify-start">
@@ -311,7 +311,7 @@ export default function Landing() {
           <section className="py-16 sm:py-20">
             <p className="text-center text-xs font-semibold uppercase tracking-widest text-accent">Three ways to use it</p>
             <h2 className="mx-auto mt-2 max-w-2xl text-center text-3xl font-semibold tracking-tight text-fg">
-              One society, one marketplace
+              One community, one marketplace
             </h2>
             <div className="mt-10 grid gap-4 sm:grid-cols-3">
               {STEPS.map(({ icon: Icon, title, body }, i) => (
@@ -372,15 +372,15 @@ export default function Landing() {
                 <Building2 className="size-6" />
               </span>
               <div>
-                <h2 className="text-lg font-semibold text-fg">Your society isn&apos;t on BorrowVault yet?</h2>
+                <h2 className="text-lg font-semibold text-fg">Your community isn&apos;t on BorrowVault yet?</h2>
                 <p className="mt-1 max-w-xl text-sm text-fg-muted">
                   Any resident can register it. Upload your ID and a proof that you live there. We check them, then open it
-                  as a pilot society with you as its admin.
+                  as a pilot community with you as its admin.
                 </p>
               </div>
             </div>
             <Link href="/signup?next=/societies/register" className="shrink-0">
-              <Button variant="outline">Register your society</Button>
+              <Button variant="outline">Register your community</Button>
             </Link>
           </section>
 
@@ -391,7 +391,7 @@ export default function Landing() {
               <Smartphone className="mx-auto size-9 text-emerald-200" />
               <h2 className="mt-3 text-3xl font-semibold tracking-tight">Get the BorrowVault app</h2>
               <p className="mx-auto mt-3 max-w-xl text-sm text-emerald-50/90">
-                Handover and return photos are taken in the app&apos;s camera, inside your society, so they can&apos;t be
+                Handover and return photos are taken in the app&apos;s camera, inside your community, so they can&apos;t be
                 swapped for old pictures. The Android and iOS apps are coming soon. Until then, sign up here and get
                 verified so you&apos;re ready on day one.
               </p>

@@ -102,6 +102,9 @@ export default function TermsPage() {
       </Section>
 
       <Section id="payments" title="5. Payments, fees and UPI">
+        {/* TODO: US legal review needed before serving US societies — in the US, payments run over
+            Venmo / Zelle / Cash App / PayPal (not UPI), amounts are in USD, and this section needs a
+            US-specific variant. Keep this India (UPI) copy as the default until a reviewed US version exists. */}
         <UL>
           <li>
             All payments are over UPI, directly between residents. BorrowVault creates a UPI payment link to the
@@ -416,6 +419,9 @@ export default function TermsPage() {
       {/* TODO(anil): needs a lawyer's review. Confirm the New Jersey choice of law and forum
           is enforceable against Indian consumers alongside the CPA 2019 carve-out. */}
       <Section id="law" title="20. Governing law">
+        {/* TODO: US legal review needed before serving US societies — review governing law / venue,
+            consumer-protection and data-privacy regime (e.g. CCPA/CPRA), and dispute/arbitration terms
+            for US users. Do not treat the India-oriented wording below as reviewed for the US. */}
         <UL>
           <li>
             These terms are governed by the laws of the State of New Jersey, USA, and disputes with 3PandaLabs are heard

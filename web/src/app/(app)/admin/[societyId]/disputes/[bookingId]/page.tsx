@@ -12,7 +12,7 @@ import { Comparison, InspectionView } from "@/components/inspections";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import * as api from "@/lib/api";
-import { formatCountdown, formatMoney, formatRange, paiseToRupeesInput, rupeesToPaise } from "@/lib/format";
+import { currencySymbol, formatCountdown, formatMoney, formatRange, paiseToRupeesInput, rupeesToPaise } from "@/lib/format";
 import { useAction, useAsync } from "@/lib/hooks";
 import { useSession } from "@/lib/session";
 import type { BookingDetail } from "@/lib/types";
@@ -176,12 +176,12 @@ function RulingForm({ b, onDone }: { b: BookingDetail; onDone: (b: BookingDetail
           action.run(async () => onDone(await api.ruleDispute(b.id, { awardPaise: paise, note: note.trim() })), api.errorMessage);
         }}
       >
-        <Field label={`Award to ${winner} (₹)`} htmlFor="award" hint={`0 to ${money(max)} (the claim). Anything above the ${money(b.depositPaise)} deposit becomes a debt the other side pays over UPI.`} error={err}>
+        <Field label={`Award to ${winner} (${currencySymbol(b.country)})`} htmlFor="award" hint={`0 to ${money(max)} (the claim). Anything above the ${money(b.depositPaise)} deposit becomes a debt the other side pays over UPI.`} error={err}>
           <Input id="award" inputMode="decimal" value={award} onChange={(e) => setAward(e.target.value)} />
         </Field>
         <div className="flex flex-wrap gap-2">
           <Button type="button" size="sm" variant="outline" onClick={() => setAward("0")}>
-            ₹0
+            {money(0)}
           </Button>
           {d.offerPaise != null && d.offerPaise <= max ? (
             <Button type="button" size="sm" variant="outline" onClick={() => setAward(paiseToRupeesInput(d.offerPaise))}>

@@ -192,3 +192,22 @@ Phone is collected at **signup**, before any society, so it can't inherit a soci
 
 ### 9.3 Out of scope for D
 Terminology ("society"→"community" in the forms' copy) and per-country legal are Phase E. Timezone is its own phase.
+
+---
+
+## 10. Phase E design — copy & legal
+
+**Status: in progress (2026-12-03).** The last phase; cosmetic, no behaviour change. Scope decided with the user: terminology on **high-visibility surfaces** only, and legal = **mechanics + TODO placeholders** (no fabricated binding US legal text).
+
+### 10.1 Terminology (country-aware)
+- New client helpers `web/src/lib/terms.ts` + `app/src/lib/terms.ts`: `terms(country)` → `{ community, communityCap, neighbours, unit, unitCap }`. IN keeps "society"/"flat"; US reads "community"/"unit", "neighbors". **Only human-visible copy** — never identifiers/routes/field names (`societyId`, `flatNo`, `society_admin`, routes, tables stay).
+- Applied where the society country is in scope: web admin console (`admin/[societyId]`), onboarding/join, listings header ("verified <neighbours> in <name>"), profile; app `(tabs)/index`, `(tabs)/profile`, `onboarding/*`, `admin/join-requests`. Logged-out **landing** uses neutral vocabulary (`NEUTRAL_TERMS`).
+
+### 10.2 Currency labels (remaining static ₹)
+- `currencySymbol(country)` added to both `format.ts`. Swap static `₹` labels where a country is in scope: claim/award "(₹)" inputs, price "(₹)"/"in rupees" hints, the `₹5,000` pilot cap (value is `500000` minor units = ₹5,000 **or** $5,000 — only the symbol varies, format via `formatMoney(500000, country)`).
+
+### 10.3 Legal (mechanics + TODO)
+- Terms/Privacy: neutralize India-only **mechanics** (UPI → "your payment app / UPI", ₹ → currency) and "society"→community where possible. Substantive US clauses (governing law, data-protection regime e.g. CCPA, arbitration/jurisdiction) are left as clearly-marked `TODO: US legal review` placeholders — **not fabricated**. Public legal pages have no society context, so default to IN content with the US gaps marked.
+
+### 10.4 Also
+- Country read-only on the web platform-admin request review UI (deferred from Phase D).

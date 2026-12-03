@@ -42,6 +42,11 @@ export function formatPaise(paise: number | null | undefined, opts: { decimals?:
   return formatMoney(paise, "IN", opts);
 }
 
+/** Bare currency symbol for the country, for labels like "Price (₹)". */
+export function currencySymbol(country: Country = "IN"): string {
+  return country === "US" ? "$" : "₹";
+}
+
 /** "350" / "350.5" / "₹1,200" typed by a user → integer paise, or null if invalid. */
 export function rupeesToPaise(input: string): number | null {
   const s = input.replace(/[₹,\s]/g, "");

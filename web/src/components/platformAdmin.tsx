@@ -212,6 +212,8 @@ function RequestReview({
           <dl className="mb-4 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
             <dt className="text-fg-muted">Name</dt>
             <dd>{p.name}</dd>
+            <dt className="text-fg-muted">Country</dt>
+            <dd>{p.country === "US" ? "United States" : "India"}</dd>
             <dt className="text-fg-muted">City</dt>
             <dd>{p.city}</dd>
             <dt className="text-fg-muted">Address</dt>

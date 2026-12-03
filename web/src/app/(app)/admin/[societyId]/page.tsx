@@ -13,6 +13,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import * as api from "@/lib/api";
 import { formatCountdown, formatMoney, formatIST } from "@/lib/format";
+import { terms } from "@/lib/terms";
 import { useAction, useAsync } from "@/lib/hooks";
 import { refreshJoinRequests } from "@/lib/joinRequests";
 import { useSession } from "@/lib/session";
@@ -569,8 +570,8 @@ function SettingsForm({ society, onSaved }: { society: Society; onSaved: (s: Soc
           </PanelTitle>
           <p className="mb-1 text-sm font-medium">Location</p>
           <p className="mb-3 text-sm text-fg-muted">
-            Handover and return photos are checked against this location. To move it, stand near the middle of the society and tap the
-            button.
+            Handover and return photos are checked against this location. To move it, stand near the middle of the {terms(society.country).community} and tap
+            the button.
           </p>
           {geoNote ? <p className="mb-2 text-xs text-fg-muted">{geoNote}</p> : null}
           <div className="flex flex-wrap gap-2">

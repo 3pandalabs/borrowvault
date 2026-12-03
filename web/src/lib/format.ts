@@ -18,6 +18,11 @@ export function formatMoney(minor: number | null | undefined, country: Country =
   return (MONEY[country] ?? MONEY.IN).format(minor / 100);
 }
 
+/** Bare currency symbol for the country, for labels like "Price (₹)". */
+export function currencySymbol(country: Country = "IN"): string {
+  return country === "US" ? "$" : "₹";
+}
+
 /** @deprecated use formatMoney(minor, country). Kept for sites with no society in scope. */
 export function formatINR(paise: number | null | undefined): string {
   return formatMoney(paise, "IN");

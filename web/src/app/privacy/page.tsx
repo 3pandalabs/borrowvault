@@ -35,6 +35,10 @@ export default function PrivacyPage() {
             that safely we need some personal data about you. This policy explains what we collect, why, who can see
             it, how long we keep it, and what you can do about it.
           </p>
+          {/* TODO: US legal review needed before serving US societies — this policy is written to India's
+              DPDP Act / IT Act. US users need a reviewed data-privacy regime (e.g. CCPA/CPRA and any state
+              laws), which changes rights, disclosures and the "Grievance Officer" framing. Keep the India
+              wording as the default until a reviewed US variant exists. */}
           <p>
             We wrote it to meet India’s Digital Personal Data Protection Act, 2023 (the “DPDP Act”) and the
             Information Technology Act, 2000 and its rules. When you create an account you consent to the processing

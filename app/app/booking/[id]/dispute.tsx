@@ -7,7 +7,7 @@ import { Button, Card, Chip, Countdown, ErrorText, Field, H2, KV, Label, Loading
 import { useAction, useLoader } from "../../../src/hooks/useAsync";
 import { useAuth } from "../../../src/hooks/useAuth";
 import { acceptDisputeOffer, getBooking, raiseDispute, respondDispute } from "../../../src/lib/api";
-import { formatDateTime, formatMoney, rupeesToPaise } from "../../../src/lib/format";
+import { currencySymbol, formatDateTime, formatMoney, rupeesToPaise } from "../../../src/lib/format";
 import { DISPUTE_CATEGORIES, disputeCategoryLabel } from "../../../src/lib/labels";
 import { refreshOffers } from "../../../src/lib/offers";
 import { clearItems } from "../../../src/lib/uploadQueue";
@@ -78,7 +78,7 @@ function RaiseForm({ b }: { b: BookingDetail }) {
           ))}
         </View>
         <Field
-          label={`Claim (₹, max ${money(max)})`}
+          label={`Claim (${currencySymbol(b.country)}, max ${money(max)})`}
           value={claim}
           onChangeText={setClaim}
           keyboardType="decimal-pad"
@@ -148,7 +148,7 @@ function DisputeView({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: BookingD
           <H2>Your response</H2>
           <Field label="Your side" value={response} onChangeText={setResponse} multiline />
           <Field
-            label="Offer to settle (₹, optional)"
+            label={`Offer to settle (${currencySymbol(b.country)}, optional)`}
             value={offer}
             onChangeText={setOffer}
             keyboardType="decimal-pad"

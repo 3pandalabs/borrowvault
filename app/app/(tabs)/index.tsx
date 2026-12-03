@@ -7,7 +7,7 @@ import { VerifyEmailBanner } from "../../src/components/VerifyEmailBanner";
 import { useLoader } from "../../src/hooks/useAsync";
 import { useAuth } from "../../src/hooks/useAuth";
 import { getCategories, listListings } from "../../src/lib/api";
-import { formatPaise } from "../../src/lib/format";
+import { formatMoney } from "../../src/lib/format";
 import { priceLine } from "../../src/lib/labels";
 import { colors, radius } from "../../src/lib/theme";
 import type { CategoryPreset, ListingKind, ListingSummary } from "../../src/lib/types";
@@ -139,7 +139,7 @@ function ListingCard({ l, mine, onPress }: { l: ListingSummary; mine: boolean; o
         ) : (
           <Text style={s.price}>{priceLine(l)}</Text>
         )}
-        {l.depositPaise > 0 ? <Text style={s.meta}>Deposit {formatPaise(l.depositPaise)}</Text> : null}
+        {l.depositPaise > 0 ? <Text style={s.meta}>Deposit {formatMoney(l.depositPaise, l.country)}</Text> : null}
         <View style={{ flexDirection: "row", alignItems: "center", gap: 6 }}>
           {l.owner ? (
             <Text style={s.meta} numberOfLines={1}>

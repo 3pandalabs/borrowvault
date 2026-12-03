@@ -10,7 +10,7 @@ import { useAction, useLoader } from "../../../src/hooks/useAsync";
 import { getBooking, submitInspection } from "../../../src/lib/api";
 import { counterParty, fenceFlag, myInspection } from "../../../src/lib/booking";
 import { allAnswered, isAnswered } from "../../../src/lib/checklist";
-import { formatDateTime, formatPaise } from "../../../src/lib/format";
+import { formatDateTime, formatMoney } from "../../../src/lib/format";
 import { feeLabel } from "../../../src/lib/labels";
 import { clearItems } from "../../../src/lib/uploadQueue";
 import { colors } from "../../../src/lib/theme";
@@ -132,8 +132,8 @@ export default function InspectScreen() {
           ) : null}
 
           <Card>
-            {b.depositPaise > 0 ? <KV k={b.payment?.depositMode === "p2p" ? "Deposit paid" : "Deposit (declared)"} v={formatPaise(b.depositPaise)} /> : null}
-            <KV k="Fee" v={feeLabel(b.feePaise)} />
+            {b.depositPaise > 0 ? <KV k={b.payment?.depositMode === "p2p" ? "Deposit paid" : "Deposit (declared)"} v={formatMoney(b.depositPaise, b.country)} /> : null}
+            <KV k="Fee" v={feeLabel(b.feePaise, b.country)} />
             <KV k="Return by" v={formatDateTime(b.endsAt)} />
           </Card>
         </>

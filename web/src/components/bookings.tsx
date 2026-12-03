@@ -43,7 +43,7 @@ export function BookingRow({ booking: b }: { booking: Booking }) {
         <p className="text-sm text-fg-muted">
           {b.myRole === "lender" ? "Lending to" : b.myRole === "borrower" ? "Borrowing from" : "Between"} {other.displayName} (
           {other.towerName}-{other.flatNo}) · {formatRange(b.startsAt, b.endsAt)} ·{" "}
-          {b.feePaise === 0 ? <span className="font-semibold text-emerald-700">Free</span> : feeLabel(b.feePaise)}
+          {b.feePaise === 0 ? <span className="font-semibold text-emerald-700">Free</span> : feeLabel(b.feePaise, b.country)}
         </p>
         {action ? (
           <p className={`mt-0.5 text-sm ${action.mine ? "font-medium text-accent" : "text-fg-muted"}`}>

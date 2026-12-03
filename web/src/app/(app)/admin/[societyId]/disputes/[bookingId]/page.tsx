@@ -12,7 +12,7 @@ import { Comparison, InspectionView } from "@/components/inspections";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import * as api from "@/lib/api";
-import { formatCountdown, formatINR, formatRange, paiseToRupeesInput, rupeesToPaise } from "@/lib/format";
+import { formatCountdown, formatMoney, formatRange, paiseToRupeesInput, rupeesToPaise } from "@/lib/format";
 import { useAction, useAsync } from "@/lib/hooks";
 import { useSession } from "@/lib/session";
 import type { BookingDetail } from "@/lib/types";
@@ -39,6 +39,7 @@ export default function ArbitrationPage() {
 
 function Arbitration({ b, set }: { b: BookingDetail; set: (b: BookingDetail) => void }) {
   const { user, memberships } = useSession();
+  const money = (v: number | null | undefined) => formatMoney(v, b.country);
   const d = b.dispute;
   const isParty = user.id === b.lender.id || user.id === b.borrower.id;
   // Pilot societies: only platform admins rule (ROUTES.md "Pilot societies").
@@ -70,14 +71,14 @@ function Arbitration({ b, set }: { b: BookingDetail; set: (b: BookingDetail) => 
         </div>
         {d ? (
           <p className="mt-3 text-sm">
-            Claim <span className="font-semibold">{formatINR(d.claimedPaise)}</span>
+            Claim <span className="font-semibold">{money(d.claimedPaise)}</span>
             {d.offerPaise != null ? (
               <>
                 {" "}
-                · Offer <span className="font-semibold">{formatINR(d.offerPaise)}</span>
+                · Offer <span className="font-semibold">{money(d.offerPaise)}</span>
               </>
             ) : null}{" "}
-            · Deposit <span className="font-semibold">{formatINR(b.depositPaise)}</span>
+            · Deposit <span className="font-semibold">{money(b.depositPaise)}</span>
             {d.deadlineAt && !d.resolvedAt ? <span className="text-fg-muted"> · {formatCountdown(d.deadlineAt)} until escalation</span> : null}
           </p>
         ) : null}
@@ -105,7 +106,7 @@ function Arbitration({ b, set }: { b: BookingDetail; set: (b: BookingDetail) => 
           {d ? (
             <Panel>
               <PanelTitle>Claim & response</PanelTitle>
-              <DisputeSummary d={d} partyName={partyName} />
+              <DisputeSummary d={d} country={b.country} partyName={partyName} />
             </Panel>
           ) : null}
 
@@ -146,6 +147,7 @@ function Arbitration({ b, set }: { b: BookingDetail; set: (b: BookingDetail) => 
 
 function RulingForm({ b, onDone }: { b: BookingDetail; onDone: (b: BookingDetail) => void }) {
   const d = b.dispute!;
+  const money = (v: number | null | undefined) => formatMoney(v, b.country);
   // Awards are capped by the claim only. They can exceed the deposit: the
   // excess becomes a recorded debt (ROUTES.md, disputes).
   const max = d.claimedPaise;
@@ -159,7 +161,7 @@ function RulingForm({ b, onDone }: { b: BookingDetail; onDone: (b: BookingDetail
     award.trim() && paise === null
       ? "Enter the award in rupees."
       : paise !== null && paise > d.claimedPaise
-        ? `The award can't exceed the claim (${formatINR(d.claimedPaise)}).`
+        ? `The award can't exceed the claim (${money(d.claimedPaise)}).`
         : null;
 
   return (
@@ -170,11 +172,11 @@ function RulingForm({ b, onDone }: { b: BookingDetail; onDone: (b: BookingDetail
         onSubmit={(e) => {
           e.preventDefault();
           if (err || paise === null) return;
-          if (!window.confirm(`Award ${formatINR(paise)} to ${winner}? This resolves the dispute and can't be undone.`)) return;
+          if (!window.confirm(`Award ${money(paise)} to ${winner}? This resolves the dispute and can't be undone.`)) return;
           action.run(async () => onDone(await api.ruleDispute(b.id, { awardPaise: paise, note: note.trim() })), api.errorMessage);
         }}
       >
-        <Field label={`Award to ${winner} (₹)`} htmlFor="award" hint={`0 to ${formatINR(max)} (the claim). Anything above the ${formatINR(b.depositPaise)} deposit becomes a debt the other side pays over UPI.`} error={err}>
+        <Field label={`Award to ${winner} (₹)`} htmlFor="award" hint={`0 to ${money(max)} (the claim). Anything above the ${money(b.depositPaise)} deposit becomes a debt the other side pays over UPI.`} error={err}>
           <Input id="award" inputMode="decimal" value={award} onChange={(e) => setAward(e.target.value)} />
         </Field>
         <div className="flex flex-wrap gap-2">
@@ -183,11 +185,11 @@ function RulingForm({ b, onDone }: { b: BookingDetail; onDone: (b: BookingDetail
           </Button>
           {d.offerPaise != null && d.offerPaise <= max ? (
             <Button type="button" size="sm" variant="outline" onClick={() => setAward(paiseToRupeesInput(d.offerPaise))}>
-              Offer {formatINR(d.offerPaise)}
+              Offer {money(d.offerPaise)}
             </Button>
           ) : null}
           <Button type="button" size="sm" variant="outline" onClick={() => setAward(paiseToRupeesInput(max))}>
-            Max {formatINR(max)}
+            Max {money(max)}
           </Button>
         </div>
         <Field label="Ruling note" htmlFor="note" hint="Both parties see this. Say what the evidence showed.">

@@ -1,8 +1,11 @@
-// ₹ and Asia/Kolkata formatting without relying on Hermes' Intl data.
+// Money + Asia/Kolkata formatting without relying on Hermes' Intl data.
 // India has no DST, so IST is a fixed UTC+05:30 offset.
 // No React Native imports here: Node runs this file directly in the tests.
 
 const IST_OFFSET_MS = (5 * 60 + 30) * 60 * 1000;
+
+// Region a society lives in; drives the currency amounts render in (mirrors api lib/region.ts).
+export type Country = "IN" | "US";
 
 /** Indian digit grouping: 12,34,567 */
 function groupIndian(intStr: string): string {
@@ -12,16 +15,31 @@ function groupIndian(intStr: string): string {
   return `${rest},${last3}`;
 }
 
-/** 123456 paise → "₹1,234.56"; whole rupees drop the decimals ("₹3,000"). */
+/** US/Western digit grouping: 1,234,567 */
+function groupWestern(intStr: string): string {
+  return intStr.replace(/\B(?=(\d{3})+(?!\d))/g, ",");
+}
+
+/**
+ * Integer minor units (paise for INR, cents for USD — both 1/100) in the society's
+ * currency: ₹ with Indian grouping for IN, $ with Western grouping for US. Whole
+ * amounts drop the decimals. IN output is byte-identical to the old formatPaise.
+ */
+export function formatMoney(minor: number | null | undefined, country: Country = "IN", opts: { decimals?: boolean } = {}): string {
+  if (minor === null || minor === undefined || Number.isNaN(minor)) return "—";
+  const neg = minor < 0;
+  const abs = Math.abs(Math.round(minor));
+  const whole = Math.floor(abs / 100);
+  const frac = abs % 100;
+  const showDecimals = opts.decimals ?? frac !== 0;
+  const grouped = country === "US" ? groupWestern(String(whole)) : groupIndian(String(whole));
+  const body = grouped + (showDecimals ? `.${String(frac).padStart(2, "0")}` : "");
+  return `${neg ? "-" : ""}${country === "US" ? "$" : "₹"}${body}`;
+}
+
+/** @deprecated use formatMoney(minor, country). IN-only shim for sites with no society in scope. */
 export function formatPaise(paise: number | null | undefined, opts: { decimals?: boolean } = {}): string {
-  if (paise === null || paise === undefined || Number.isNaN(paise)) return "—";
-  const neg = paise < 0;
-  const abs = Math.abs(Math.round(paise));
-  const rupees = Math.floor(abs / 100);
-  const p = abs % 100;
-  const showDecimals = opts.decimals ?? p !== 0;
-  const body = groupIndian(String(rupees)) + (showDecimals ? `.${String(p).padStart(2, "0")}` : "");
-  return `${neg ? "-" : ""}₹${body}`;
+  return formatMoney(paise, "IN", opts);
 }
 
 /** "350" / "350.5" / "₹1,200" typed by a user → integer paise, or null if invalid. */

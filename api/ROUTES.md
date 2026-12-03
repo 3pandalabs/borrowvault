@@ -253,7 +253,7 @@ The requester can open their own documents with `GET /storage/url?key=` (keys ar
 
 `ChecklistItem = {id, label, type: "bool"|"percent"|"choice"|"count"|"text", options?: string[]}` (`id` matches `^[a-z0-9_]{1,40}$`; `choice` needs ≥2 options)
 
-`ListingSummary = {id, societyId, kind, category, title, isFree, hourlyPaise, dailyPaise, weekendPaise, depositPaise, status: "active"|"paused"|"archived"|"removed", coverUrl: string|null, owner: PartyInfo}`
+`ListingSummary = {id, societyId, country: "IN"|"US", kind, category, title, isFree, hourlyPaise, dailyPaise, weekendPaise, depositPaise, status: "active"|"paused"|"archived"|"removed", coverUrl: string|null, owner: PartyInfo}`. `country` is the listing's society country; clients render the `*Paise` amounts in that currency (₹ for IN, $ for US — amounts are integer minor units either way).
 
 `Listing = ListingSummary & {description, replacementValuePaise, checklistTemplate, requiredPhotoSlots, photoKeys, photoUrls, removal: {note, removedAt} | null, createdAt, updatedAt}`. `removal` is set only when `status` is `removed` (only the owner can see a removed listing). `coverUrl`/`photoUrls` are presigned GETs (10 min), `photoUrls` in the same order as `photoKeys`. Listing photos are shown through these URLs, not through `/storage/url`.
 
@@ -343,11 +343,11 @@ ListingReport = {
 | POST | `/bookings/:id/award/paid-claim` · `/award/paid-confirm` | award payer · award payee | settles an award recorded as debt. The payer is the party who did NOT raise the dispute (usually the borrower, but the lender when the borrower won). See `payment.awardPayerId`. |
 | POST | `/bookings/:id/ratings` | party, after COMPLETED/RESOLVED | `{stars 1-5, punctual?, careful?, asDescribed?, comment?}` → 201 `{id, bookingId, rateeId, stars, punctual, careful, asDescribed, comment, createdAt}`. Once per party (409 `ALREADY_SUBMITTED`). |
 
-`Booking = {id, state, listing: {id, title, kind, category}, lender: PartyInfo, borrower: PartyInfo, startsAt, endsAt, pricing, feePaise, depositPaise, replacementValuePaise: number|null, platformFeePaise (0 in Phase 1), myRole: "lender"|"borrower"|"admin", nextAction: string|null, deadlineAt: string|null}`
+`Booking = {id, state, country: "IN"|"US", listing: {id, title, kind, category}, lender: PartyInfo, borrower: PartyInfo, startsAt, endsAt, pricing, feePaise, depositPaise, replacementValuePaise: number|null, platformFeePaise (0 in Phase 1), myRole: "lender"|"borrower"|"admin", nextAction: string|null, deadlineAt: string|null}`. `country` is the booking's society country; clients render every `*Paise` amount in that currency.
 
 `PartyInfo = {id, displayName, towerName, flatNo, trust}`
 
-`BookingDetail = Booking & {society: {id, name, centerLat, centerLng, radiusM}, checklistSnapshot, photoSlotsSnapshot, payment: Payment|null, inspections: Inspection[], dispute: Dispute|null, events: [{fromState, toState, reason, at}], conversationId: string|null}`. `conversationId` = the chat between this booking's lender and borrower about this listing (see "Chat"), or `null` if neither has opened it yet; a party gets or creates it with `POST /bookings/:id/conversation`.
+`BookingDetail = Booking & {society: {id, name, country: "IN"|"US", centerLat, centerLng, radiusM}, checklistSnapshot, photoSlotsSnapshot, payment: Payment|null, inspections: Inspection[], dispute: Dispute|null, events: [{fromState, toState, reason, at}], conversationId: string|null}`. `conversationId` = the chat between this booking's lender and borrower about this listing (see "Chat"), or `null` if neither has opened it yet; a party gets or creates it with `POST /bookings/:id/conversation`.
 
 `Payment = {depositMode: "declared"|"p2p", feePaise, depositPaise, feeUpiIntent: string, depositUpiIntent: string|null, refundUpiIntent: string|null, awardUpiIntent: string|null, claimedAt, confirmedAt, utr, depositStatus: "none"|"pending"|"declared"|"held_by_lender"|"refund_claimed"|"refunded"|"released", refundDuePaise, refundClaimedAt, refundConfirmedAt, awardPaise, awardFromDepositPaise, awardStatus: "none"|"debt_recorded"|"settled_from_deposit"|"paid_claimed"|"paid", awardPayerId, awardPayeeId}`. `null` until the lender accepts. p2p + lender wins: up to the deposit is kept by the lender (`awardFromDepositPaise`) and `refundDuePaise` = deposit − that. Any excess makes `awardStatus: "debt_recorded"` with `awardUpiIntent` for `awardPaise − awardFromDepositPaise`; otherwise `awardStatus` is `settled_from_deposit`.
 

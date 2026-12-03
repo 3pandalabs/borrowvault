@@ -12,7 +12,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import * as api from "@/lib/api";
-import { formatCountdown, formatINR, formatIST } from "@/lib/format";
+import { formatCountdown, formatMoney, formatIST } from "@/lib/format";
 import { useAction, useAsync } from "@/lib/hooks";
 import { refreshJoinRequests } from "@/lib/joinRequests";
 import { useSession } from "@/lib/session";
@@ -485,8 +485,8 @@ function Disputes({ societyId }: { societyId: string }) {
                   </span>
                   <span className="text-sm text-fg-muted">
                     {d.booking.lender.towerName}-{d.booking.lender.flatNo} vs {d.booking.borrower.towerName}-{d.booking.borrower.flatNo} · claim{" "}
-                    {formatINR(d.claimedPaise)}
-                    {d.offerPaise != null ? ` · offer ${formatINR(d.offerPaise)}` : ""}
+                    {formatMoney(d.claimedPaise, d.booking.country)}
+                    {d.offerPaise != null ? ` · offer ${formatMoney(d.offerPaise, d.booking.country)}` : ""}
                   </span>
                 </span>
                 <span className="text-xs text-fg-muted">

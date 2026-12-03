@@ -67,7 +67,7 @@ function BookingRow({ b, onPress }: { b: Booking; onPress: () => void }) {
       </Text>
       <Text style={s.meta}>
         {formatDateTime(b.startsAt)} → {formatDateTime(b.endsAt)} ·{" "}
-        {b.feePaise === 0 ? <Text style={{ fontWeight: "700", color: FREE_GREEN }}>Free</Text> : feeLabel(b.feePaise)}
+        {b.feePaise === 0 ? <Text style={{ fontWeight: "700", color: FREE_GREEN }}>Free</Text> : feeLabel(b.feePaise, b.country)}
       </Text>
       {action ? (
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flexWrap: "wrap" }}>

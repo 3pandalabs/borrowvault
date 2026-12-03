@@ -20,7 +20,7 @@ import {
   getBooking,
 } from "../../../src/lib/api";
 import { counterParty, fenceFlag, myInspection, openUpi, otherInspection, PRE_ACTIVE, upiPayee } from "../../../src/lib/booking";
-import { formatDateTime, formatPaise, formatStateLabel } from "../../../src/lib/format";
+import { formatDateTime, formatMoney, formatStateLabel } from "../../../src/lib/format";
 import { disputeCategoryLabel, feeLabel, isWaiting, nextActionLabel } from "../../../src/lib/labels";
 import { refreshOffers } from "../../../src/lib/offers";
 import { colors } from "../../../src/lib/theme";
@@ -41,6 +41,7 @@ export default function BookingDetailScreen() {
   }
 
   const other = counterParty(b);
+  const money = (v: number | null | undefined) => formatMoney(v, b.country);
   return (
     <Screen onRefresh={reload} refreshing={loading}>
       <Stack.Screen options={{ title: b.listing.title }} />
@@ -57,9 +58,9 @@ export default function BookingDetailScreen() {
         </View>
         <KV k="From" v={formatDateTime(b.startsAt)} />
         <KV k="Return by" v={formatDateTime(b.endsAt)} />
-        <KV k="Fee" v={feeLabel(b.feePaise)} />
+        <KV k="Fee" v={feeLabel(b.feePaise, b.country)} />
         {b.depositPaise > 0 ? (
-          <KV k={b.payment?.depositMode === "p2p" ? "Deposit (paid to lender)" : "Deposit (declared)"} v={formatPaise(b.depositPaise)} />
+          <KV k={b.payment?.depositMode === "p2p" ? "Deposit (paid to lender)" : "Deposit (declared)"} v={money(b.depositPaise)} />
         ) : null}
         <MessageButton b={b} />
       </Card>
@@ -97,6 +98,7 @@ export default function BookingDetailScreen() {
 function NextActionCard({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: BookingDetail) => void }) {
   const router = useRouter();
   const action = useAction();
+  const money = (v: number | null | undefined) => formatMoney(v, b.country);
   const [utr, setUtr] = useState("");
   const [upiError, setUpiError] = useState<string | null>(null);
   const label = nextActionLabel(b);
@@ -134,7 +136,7 @@ function NextActionCard({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: Booki
             Pay {upiPayee(p?.feeUpiIntent || p?.depositUpiIntent) ?? "the lender"} directly with any UPI app. BorrowVault never holds your money.
           </P>
           {b.feePaise > 0 ? (
-            <Button title={`Pay fee ${formatPaise(b.feePaise)} via UPI`} icon="wallet" onPress={() => void pay(p?.feeUpiIntent)} />
+            <Button title={`Pay fee ${money(b.feePaise)} via UPI`} icon="wallet" onPress={() => void pay(p?.feeUpiIntent)} />
           ) : (
             <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
               <FreeBadge />
@@ -142,7 +144,7 @@ function NextActionCard({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: Booki
             </View>
           )}
           {p?.depositUpiIntent ? (
-            <Button title={`Pay deposit ${formatPaise(b.depositPaise)} via UPI`} variant="secondary" icon="shield-checkmark" onPress={() => void pay(p.depositUpiIntent)} />
+            <Button title={`Pay deposit ${money(b.depositPaise)} via UPI`} variant="secondary" icon="shield-checkmark" onPress={() => void pay(p.depositUpiIntent)} />
           ) : null}
           <Field
             label="UPI reference / UTR (optional)"
@@ -168,8 +170,8 @@ function NextActionCard({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: Booki
           <P>
             {b.borrower.displayName} says they paid{" "}
             {b.feePaise > 0
-              ? `${formatPaise(b.feePaise)}${p?.depositMode === "p2p" && b.depositPaise ? ` + ${formatPaise(b.depositPaise)} deposit` : ""}`
-              : `the ${formatPaise(b.depositPaise)} deposit`}
+              ? `${money(b.feePaise)}${p?.depositMode === "p2p" && b.depositPaise ? ` + ${money(b.depositPaise)} deposit` : ""}`
+              : `the ${money(b.depositPaise)} deposit`}
             {p?.claimedAt ? ` on ${formatDateTime(p.claimedAt)}` : ""}.
           </P>
           {p?.utr ? <KV k="UTR" v={p.utr} /> : null}
@@ -208,7 +210,7 @@ function NextActionCard({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: Booki
     case "refund_deposit":
       body = (
         <>
-          <P muted>Send {formatPaise(refundDue)} of the deposit back to {b.borrower.displayName}.</P>
+          <P muted>Send {money(refundDue)} of the deposit back to {b.borrower.displayName}.</P>
           <Button title="Refund deposit via UPI" icon="wallet" onPress={() => void pay(p?.refundUpiIntent)} />
           <Button title="I've refunded it" variant="secondary" busy={action.busy} onPress={() => void run(() => depositRefundClaim(b.id))} />
         </>
@@ -217,7 +219,7 @@ function NextActionCard({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: Booki
     case "confirm_refund":
       body = (
         <>
-          <P muted>{b.lender.displayName} says they refunded {formatPaise(refundDue)} of your deposit. Check your bank app.</P>
+          <P muted>{b.lender.displayName} says they refunded {money(refundDue)} of your deposit. Check your bank app.</P>
           <Button title="Refund received" icon="checkmark-circle" busy={action.busy} onPress={() => void run(() => depositRefundConfirm(b.id))} />
         </>
       );
@@ -225,7 +227,7 @@ function NextActionCard({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: Booki
     case "pay_award":
       body = (
         <>
-          <P muted>Pay the {formatPaise(awardDue)} award to {awardPayee?.displayName ?? "the other party"}.</P>
+          <P muted>Pay the {money(awardDue)} award to {awardPayee?.displayName ?? "the other party"}.</P>
           <Button title="Pay award via UPI" icon="wallet" onPress={() => void pay(p?.awardUpiIntent)} />
           <Button title="I've paid the award" variant="secondary" busy={action.busy} onPress={() => void run(() => awardPaidClaim(b.id))} />
         </>
@@ -234,7 +236,7 @@ function NextActionCard({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: Booki
     case "confirm_award":
       body = (
         <>
-          <P muted>{awardPayer?.displayName ?? "The other party"} says they paid the {formatPaise(awardDue)} award.</P>
+          <P muted>{awardPayer?.displayName ?? "The other party"} says they paid the {money(awardDue)} award.</P>
           <Button title="Received" icon="checkmark-circle" busy={action.busy} onPress={() => void run(() => awardPaidConfirm(b.id))} />
         </>
       );
@@ -301,6 +303,7 @@ function EvidenceLinks({ b }: { b: BookingDetail }) {
 /** The raiser's prominent "they offered to settle" card (nextAction `accept_offer`). */
 function OfferCard({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: BookingDetail) => void }) {
   const action = useAction();
+  const money = (v: number | null | undefined) => formatMoney(v, b.country);
   const d = b.dispute;
   if (!d || d.offerPaise === null) return null;
   const offer = d.offerPaise;
@@ -312,10 +315,10 @@ function OfferCard({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: BookingDet
         <Text style={{ color: colors.accent, fontWeight: "700", fontSize: 12, letterSpacing: 0.5 }}>SETTLEMENT OFFER</Text>
       </View>
       <H2>
-        {name} offered {formatPaise(offer)} to settle
+        {name} offered {money(offer)} to settle
       </H2>
       <P>
-        You claimed {formatPaise(d.claimedPaise)}. Accepting settles the dispute at {formatPaise(offer)} straight away.
+        You claimed {money(d.claimedPaise)}. Accepting settles the dispute at {money(offer)} straight away.
       </P>
       {d.responseText ? <P muted>“{d.responseText}”</P> : null}
       <ErrorText>{action.error}</ErrorText>
@@ -336,13 +339,14 @@ function OfferCard({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: BookingDet
 
 function DisputeSummary({ b }: { b: BookingDetail }) {
   const router = useRouter();
+  const money = (v: number | null | undefined) => formatMoney(v, b.country);
   const d = b.dispute!;
   return (
     <Card>
       <H2 right={<Countdown to={d.deadlineAt} prefix="ruling in" />}>Dispute · {disputeCategoryLabel(d.category)}</H2>
-      <KV k="Claimed" v={formatPaise(d.claimedPaise)} />
-      {d.offerPaise !== null ? <KV k="Offer" v={formatPaise(d.offerPaise)} /> : null}
-      {d.awardPaise !== null ? <KV k="Award" v={formatPaise(d.awardPaise)} /> : null}
+      <KV k="Claimed" v={money(d.claimedPaise)} />
+      {d.offerPaise !== null ? <KV k="Offer" v={money(d.offerPaise)} /> : null}
+      {d.awardPaise !== null ? <KV k="Award" v={money(d.awardPaise)} /> : null}
       <KV k="Status" v={d.status} />
       <Button title="Open dispute" variant="secondary" onPress={() => router.push(`/booking/${b.id}/dispute` as never)} />
     </Card>

@@ -13,11 +13,11 @@ import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { UpiPay } from "@/components/UpiPay";
 import * as api from "@/lib/api";
-import { formatCountdown, formatINR, formatIST, formatRange } from "@/lib/format";
+import { formatCountdown, formatMoney, formatIST, formatRange } from "@/lib/format";
 import { useAction, useAsync } from "@/lib/hooks";
 import { refreshOffers } from "@/lib/offers";
 import { useSession } from "@/lib/session";
-import type { BookingDetail, BookingState, InspectionPhase } from "@/lib/types";
+import type { BookingDetail, BookingState, Country, InspectionPhase } from "@/lib/types";
 
 const CANCELLABLE: BookingState[] = ["REQUESTED", "ACCEPTED", "DEPOSIT_HELD", "HANDOVER_PENDING"];
 const DISPUTABLE: BookingState[] = ["HANDOVER_PENDING", "ACTIVE", "OVERDUE", "RETURN_PENDING"];
@@ -53,6 +53,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
   const action = useAction();
   const [disputing, setDisputing] = useState(false);
   const me = b.myRole;
+  const money = (v: number | null | undefined) => formatMoney(v, b.country);
   const isSkill = b.listing.kind === "skill";
   const other = me === "lender" ? b.borrower : b.lender;
   const nameOf = (uid: string | null | undefined) =>
@@ -118,12 +119,12 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
           <dl className="mt-4 grid grid-cols-2 gap-2 text-sm sm:grid-cols-3">
             <div>
               <dt className="text-fg-muted">Fee</dt>
-              <dd className="font-medium">{b.feePaise === 0 ? <FreeBadge /> : formatINR(b.feePaise)}</dd>
+              <dd className="font-medium">{b.feePaise === 0 ? <FreeBadge /> : money(b.feePaise)}</dd>
             </div>
             {!isSkill ? (
               <div>
                 <dt className="text-fg-muted">Deposit</dt>
-                <dd className="font-medium">{formatINR(b.depositPaise)}</dd>
+                <dd className="font-medium">{money(b.depositPaise)}</dd>
               </div>
             ) : null}
             {p && !isSkill ? (
@@ -138,6 +139,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
         {next === "accept_offer" && b.dispute?.offerPaise != null ? (
           <OfferCard
             name={other.displayName}
+            country={b.country}
             offerPaise={b.dispute.offerPaise}
             claimedPaise={b.dispute.claimedPaise}
             note={b.dispute.responseText}
@@ -200,7 +202,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
                 Check your UPI app or bank statement before confirming.
               </p>
               <Button disabled={action.busy} onClick={() => act(() => api.confirmPayment(b.id))}>
-                <CheckCircle2 /> Yes, I received {formatINR(p.feePaise + (p.depositMode === "p2p" ? p.depositPaise : 0))}
+                <CheckCircle2 /> Yes, I received {money(p.feePaise + (p.depositMode === "p2p" ? p.depositPaise : 0))}
               </Button>
             </div>
           ) : null}
@@ -270,8 +272,8 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
 
           {next === "respond_dispute" && b.dispute ? (
             <div className="space-y-4">
-              <DisputeSummary d={b.dispute} partyName={partyName} />
-              <RespondDisputeForm bookingId={b.id} claimedPaise={b.dispute.claimedPaise} onDone={set} />
+              <DisputeSummary d={b.dispute} country={b.country} partyName={partyName} />
+              <RespondDisputeForm bookingId={b.id} claimedPaise={b.dispute.claimedPaise} country={b.country} onDone={set} />
             </div>
           ) : null}
 
@@ -292,10 +294,10 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
               {b.dispute.offerPaise != null && b.dispute.raisedBy !== other.id && !b.dispute.resolvedAt ? (
                 <div className="rounded-xl border border-line p-3 text-sm">
                   <p>
-                    {other.displayName} offered <span className="font-medium">{formatINR(b.dispute.offerPaise)}</span> to settle.
+                    {other.displayName} offered <span className="font-medium">{money(b.dispute.offerPaise)}</span> to settle.
                   </p>
                   <Button className="mt-2" size="sm" disabled={action.busy} onClick={() => act(() => api.acceptOffer(b.id))}>
-                    Accept {formatINR(b.dispute.offerPaise)} and settle
+                    Accept {money(b.dispute.offerPaise)} and settle
                   </Button>
                 </div>
               ) : null}
@@ -305,7 +307,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
           {next === "refund_deposit" ? (
             <div className="space-y-3">
               {p?.refundUpiIntent ? (
-                <UpiPay intent={p.refundUpiIntent} label={`Refund ${formatINR(p.refundDuePaise)} of the deposit to ${b.borrower.displayName}`} />
+                <UpiPay intent={p.refundUpiIntent} label={`Refund ${money(p.refundDuePaise)} of the deposit to ${b.borrower.displayName}`} />
               ) : null}
               <Button disabled={action.busy} onClick={() => act(() => api.refundClaim(b.id))}>
                 I&apos;ve refunded the deposit
@@ -315,7 +317,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
           {next === "confirm_refund" ? (
             <div className="space-y-2 text-sm">
               <p>
-                {b.lender.displayName} says they refunded {formatINR(p?.refundDuePaise)}
+                {b.lender.displayName} says they refunded {money(p?.refundDuePaise)}
                 {p?.refundClaimedAt ? ` on ${formatIST(p.refundClaimedAt)}` : ""}. Check your UPI app.
               </p>
               <Button disabled={action.busy} onClick={() => act(() => api.refundConfirm(b.id))}>
@@ -330,14 +332,14 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
                 <UpiPay intent={p.awardUpiIntent} label={`Pay the dispute award to ${nameOf(p.awardPayeeId)}`} />
               ) : null}
               <Button disabled={action.busy} onClick={() => act(() => api.awardPaidClaim(b.id))}>
-                I&apos;ve paid {awardDue != null ? formatINR(awardDue) : "the award"}
+                I&apos;ve paid {awardDue != null ? money(awardDue) : "the award"}
               </Button>
             </div>
           ) : null}
           {next === "confirm_award" && iGetAward ? (
             <div className="space-y-2 text-sm">
               <p>
-                {nameOf(p?.awardPayerId)} says they paid the award of {awardDue != null ? formatINR(awardDue) : "the award"}. Check your
+                {nameOf(p?.awardPayerId)} says they paid the award of {awardDue != null ? money(awardDue) : "the award"}. Check your
                 UPI app.
               </p>
               <Button disabled={action.busy} onClick={() => act(() => api.awardPaidConfirm(b.id))}>
@@ -419,7 +421,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
         {b.dispute && next !== "respond_dispute" ? (
           <Panel>
             <PanelTitle aside={<Gavel className="size-4 text-fg-muted" />}>Dispute</PanelTitle>
-            <DisputeSummary d={b.dispute} partyName={partyName} />
+            <DisputeSummary d={b.dispute} country={b.country} partyName={partyName} />
           </Panel>
         ) : null}
 
@@ -447,8 +449,8 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
                 <>
                   <dt className="text-fg-muted">Award</dt>
                   <dd>
-                    {formatINR(p.awardPaise)} · {AWARD_STATUS[p.awardStatus] ?? p.awardStatus}
-                    {p.awardFromDepositPaise ? ` (${formatINR(p.awardFromDepositPaise)} kept from the deposit)` : ""}
+                    {money(p.awardPaise)} · {AWARD_STATUS[p.awardStatus] ?? p.awardStatus}
+                    {p.awardFromDepositPaise ? ` (${money(p.awardFromDepositPaise)} kept from the deposit)` : ""}
                     {p.awardPayerId ? ` · payer ${nameOf(p.awardPayerId)}` : ""}
                   </dd>
                 </>
@@ -503,6 +505,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
 
 function PayStep({ b, set }: { b: BookingDetail; set: (b: BookingDetail) => void }) {
   const p = b.payment!;
+  const money = (v: number | null | undefined) => formatMoney(v, b.country);
   const [utr, setUtr] = useState("");
   const action = useAction();
   return (
@@ -512,14 +515,14 @@ function PayStep({ b, set }: { b: BookingDetail; set: (b: BookingDetail) => void
         arrives.
       </p>
       {p.feePaise > 0 ? (
-        <UpiPay intent={p.feeUpiIntent} label={`Rental fee, ${formatINR(p.feePaise)}`} />
+        <UpiPay intent={p.feeUpiIntent} label={`Rental fee, ${money(p.feePaise)}`} />
       ) : (
         <p className="flex items-center gap-2 text-sm">
           <FreeBadge /> No rental fee: only the refundable deposit is paid.
         </p>
       )}
       {p.depositMode === "p2p" && p.depositUpiIntent ? (
-        <UpiPay intent={p.depositUpiIntent} label={`Deposit, ${formatINR(p.depositPaise)} (refunded over UPI after a clean return)`} />
+        <UpiPay intent={p.depositUpiIntent} label={`Deposit, ${money(p.depositPaise)} (refunded over UPI after a clean return)`} />
       ) : null}
       {p.depositMode === "declared" && p.depositPaise ? (
         <p className="text-xs text-fg-muted">
@@ -635,6 +638,7 @@ function OfferCard({
   busy,
   error,
   onAccept,
+  country,
 }: {
   name: string;
   offerPaise: number;
@@ -643,17 +647,19 @@ function OfferCard({
   busy: boolean;
   error: string | null;
   onAccept: () => void;
+  country: Country;
 }) {
+  const money = (v: number | null | undefined) => formatMoney(v, country);
   return (
     <section className="rounded-2xl border-2 border-emerald-500 bg-emerald-50 p-4 shadow-sm sm:p-5">
       <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-emerald-800 uppercase">
         <Handshake className="size-4" /> Settlement offer
       </p>
       <h2 className="mt-1 text-lg font-semibold text-emerald-950">
-        {name} offered {formatINR(offerPaise)} to settle
+        {name} offered {money(offerPaise)} to settle
       </h2>
       <p className="mt-1 text-sm text-emerald-900">
-        You claimed {formatINR(claimedPaise)}. Accepting settles the dispute at {formatINR(offerPaise)} straight away.
+        You claimed {money(claimedPaise)}. Accepting settles the dispute at {money(offerPaise)} straight away.
       </p>
       {note ? (
         <blockquote className="mt-3 border-l-4 border-emerald-400 bg-white/70 px-3 py-2 text-sm whitespace-pre-wrap text-emerald-950">

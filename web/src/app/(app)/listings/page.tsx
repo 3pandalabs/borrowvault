@@ -9,7 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { getCategories, listListings } from "@/lib/api";
-import { formatINR } from "@/lib/format";
+import { formatMoney } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
 import { useSession } from "@/lib/session";
 import { priceLine } from "@/lib/listing";
@@ -171,7 +171,7 @@ function Browse() {
                 ) : (
                   <p className="mt-1 text-sm text-fg">{priceLine(l)}</p>
                 )}
-                {l.depositPaise ? <p className="text-xs text-fg-muted">Deposit {formatINR(l.depositPaise)}</p> : null}
+                {l.depositPaise ? <p className="text-xs text-fg-muted">Deposit {formatMoney(l.depositPaise, l.country)}</p> : null}
                 {!mine ? (
                   <p className="mt-2 flex items-center gap-2 text-xs text-fg-muted">
                     {l.owner.displayName}

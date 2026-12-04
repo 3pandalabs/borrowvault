@@ -43,6 +43,9 @@ export type Membership = {
   societyName: string;
   /** pilot = new self-serve society with limits until BorrowVault verifies it. */
   societyTier: SocietyTier;
+  /** Society's country + resolved IANA timezone (app still displays IST; web is tz-aware). */
+  country: Country;
+  timezone: string;
   towerName: string;
   flatNo: string;
   role: "resident" | "society_admin";
@@ -65,7 +68,7 @@ export type SocietyTier = "pilot" | "verified";
 export type Country = "IN" | "US";
 
 /** `full` = a pilot society at its member cap (joining fails with 409 `society_full`). */
-export type SocietySearchResult = { id: string; name: string; city: string; tier: SocietyTier; full: boolean };
+export type SocietySearchResult = { id: string; name: string; city: string; country: Country; tier: SocietyTier; full: boolean };
 export type Tower = { id: string; name: string };
 
 export type DepositMode = "declared" | "p2p";

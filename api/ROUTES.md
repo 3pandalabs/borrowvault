@@ -76,13 +76,13 @@ Afterwards: login with the old email → 401 `invalid_credentials` (no row has t
 
 | Method | Path | Auth | Notes |
 |---|---|---|---|
-| GET | `/societies?q=` | – | Search live societies → `[{id, name, city, tier: "pilot"\|"verified", full: boolean}]`. `full` = a pilot society at its member cap (see "Pilot societies"), so the join UI can say so before the user applies. |
+| GET | `/societies?q=` | – | Search live societies → `[{id, name, city, country: "IN"\|"US", tier: "pilot"\|"verified", full: boolean}]`. `full` = a pilot society at its member cap (see "Pilot societies"), so the join UI can say so before the user applies. `country` lets the join UI word itself (society/community) per result. |
 | GET | `/societies/:id/towers` | – | → `[{id, name}]` (used to pick a tower + flat number at join time) |
 | POST | `/societies/:id/join` | ✓ | `{inviteCode?, towerId, flatNo, occupancy: "owner"\|"tenant"\|"family", proofKey?}` → `Membership` (status `pending`). 403 `{error: "email_unverified", code: "FORBIDDEN"}` until the caller's email is verified (see "Email verification"). A valid invite code for the tower records `via: "invite"`. The unit is created if missing. 409 `{error: "society_full", code: "CONFLICT"}` when the society is a pilot at its member cap. 409 `CONFLICT` while the caller already has a pending or approved membership there (so a re-submit never queues, or notifies, twice). The society's admins are notified (see "Join request notice"). |
 | POST | `/storage/presign` | ✓ | `{purpose: "proof"\|"listing_photo"\|"admin_doc", mime, bytes}` → `{key, uploadUrl}` (proof ≤10 MB pdf/jpeg/png; listing photo ≤8 MB jpeg/png/webp; admin_doc ≤10 MB pdf/jpeg/png, key under `admin-docs/`). PUT the file to `uploadUrl` with exactly that `Content-Type` and `Content-Length` (URL valid 5 min). Every presign returns a fresh key; no route overwrites or deletes an upload. |
 | GET | `/storage/url?key=` | ✓ | → `{url}` (presigned GET, 10 min; only the uploader, society admins of a related membership, or booking parties). `admin_doc` keys: **only the uploader and platform admins** (society admins get 404 like everyone else). |
 
-`Membership = {id, societyId, societyName, societyTier: "pilot"|"verified", towerName, flatNo, role: "resident"|"society_admin", status: "pending"|"approved"|"rejected"|"revoked", occupancy, createdAt}`
+`Membership = {id, societyId, societyName, societyTier: "pilot"|"verified", country: "IN"|"US", timezone: string, towerName, flatNo, role: "resident"|"society_admin", status: "pending"|"approved"|"rejected"|"revoked", occupancy, createdAt}`. `country`+`timezone` (resolved IANA zone) are the membership's society's, so clients word copy and show dates per that society.
 
 ### Join request notice
 

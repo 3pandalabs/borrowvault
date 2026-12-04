@@ -13,6 +13,7 @@ import { assertEmailVerified } from "../lib/emailVerification.js";
 import { assertRoomForMember, isPilot, pilotFull } from "../lib/pilot.js";
 import { approvedMemberCount, memberCountSql } from "../lib/societyTier.js";
 import { isValidUsHandle, normalizeHandle, PAY_RAILS } from "../lib/paymentRail.js";
+import { regionFor } from "../lib/region.js";
 import { UPI_VPA_RE } from "../lib/upi.js";
 import { membershipById, membershipsOf, userView } from "../lib/users.js";
 import { adminDocKey, listingPhotoKey, parseKey, presignDownload, presignUpload, proofKey } from "../plugins/r2.js";
@@ -83,13 +84,13 @@ export async function societyRoutes(fastify: FastifyInstance) {
   app.get("/societies", { schema: { querystring: z.object({ q: z.string().max(100).optional() }) } }, async (req) => {
     const q = req.query.q?.trim();
     const rows = await db
-      .select({ id: societies.id, name: societies.name, city: societies.city, tier: societies.tier, memberCount: memberCountSql })
+      .select({ id: societies.id, name: societies.name, city: societies.city, country: societies.country, tier: societies.tier, memberCount: memberCountSql })
       .from(societies)
       .where(and(eq(societies.status, "live"), q ? ilike(societies.name, `%${q.replace(/[%_\\]/g, "\\$&")}%`) : undefined))
       .orderBy(asc(societies.name))
       .limit(50);
     // `full` only, never the count itself: this route is public.
-    return rows.map((r) => ({ id: r.id, name: r.name, city: r.city, tier: r.tier, full: pilotFull(r.tier, Number(r.memberCount)) }));
+    return rows.map((r) => ({ id: r.id, name: r.name, city: r.city, country: regionFor(r.country).country, tier: r.tier, full: pilotFull(r.tier, Number(r.memberCount)) }));
   });
 
   app.get("/societies/:id/towers", { schema: { params: z.object({ id: uuid }) } }, async (req) => {

@@ -7,7 +7,8 @@ import { EmptyState, Loading, PageHeader, Panel, PanelTitle, TrustBadge } from "
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { listBookings } from "@/lib/api";
-import { formatIST } from "@/lib/format";
+import { formatZoned } from "@/lib/format";
+import { terms } from "@/lib/terms";
 import { useAsync } from "@/lib/hooks";
 import { useSession } from "@/lib/session";
 
@@ -137,8 +138,8 @@ export default function HomePage() {
                     <div>
                       <p className="font-medium">{m.societyName}</p>
                       {m.societyTier === "pilot" ? (
-                        <p className="text-xs text-fg-muted" title="A new society on BorrowVault, with some limits until it is verified.">
-                          Pilot society
+                        <p className="text-xs text-fg-muted" title={`A new ${terms(m.country).community} on BorrowVault, with some limits until it is verified.`}>
+                          Pilot {terms(m.country).community}
                         </p>
                       ) : null}
                       <p className="text-sm text-fg-muted">
@@ -147,7 +148,7 @@ export default function HomePage() {
                     </div>
                     <Badge variant={STATUS_VARIANT[m.status]}>{m.status}</Badge>
                   </div>
-                  <p className="mt-1 text-xs text-fg-muted">Requested {formatIST(m.createdAt, { time: false })}</p>
+                  <p className="mt-1 text-xs text-fg-muted">Requested {formatZoned(m.createdAt, m.timezone, { time: false })}</p>
                   {m.status === "rejected" || m.status === "revoked" ? (
                     <Link href="/onboarding" className="mt-2 inline-block text-sm text-accent hover:underline">
                       Apply again with a new proof

@@ -176,7 +176,7 @@ function RulingForm({ b, onDone }: { b: BookingDetail; onDone: (b: BookingDetail
           action.run(async () => onDone(await api.ruleDispute(b.id, { awardPaise: paise, note: note.trim() })), api.errorMessage);
         }}
       >
-        <Field label={`Award to ${winner} (${currencySymbol(b.country)})`} htmlFor="award" hint={`0 to ${money(max)} (the claim). Anything above the ${money(b.depositPaise)} deposit becomes a debt the other side pays over UPI.`} error={err}>
+        <Field label={`Award to ${winner} (${currencySymbol(b.country)})`} htmlFor="award" hint={`0 to ${money(max)} (the claim). Anything above the ${money(b.depositPaise)} deposit becomes a debt the other side pays ${b.country === "US" ? "with their payment app" : "over UPI"}.`} error={err}>
           <Input id="award" inputMode="decimal" value={award} onChange={(e) => setAward(e.target.value)} />
         </Field>
         <div className="flex flex-wrap gap-2">

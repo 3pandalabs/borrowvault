@@ -158,6 +158,45 @@ function Societies() {
   const verifiedCount = all.length - pilots.length;
   const totalMembers = all.reduce((n, s) => n + s.memberCount, 0);
 
+  const renderRow = (s: Society) => (
+    <li key={s.id} className="py-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
+        <span className="flex min-w-0 items-center gap-2">
+          <Building2 className="size-4 shrink-0 text-fg-muted" />
+          <span className="truncate font-medium">{s.name}</span>
+          <span className="text-fg-muted">{s.city}</span>
+          <Badge variant={s.status === "live" ? "good" : "muted"}>{s.status}</Badge>
+          {s.tier === "pilot" ? <Badge variant="warn">pilot</Badge> : null}
+          <span className="text-xs text-fg-muted">{`${s.memberCount} members`}</span>
+          <span className="hidden text-xs text-fg-muted sm:inline">
+            {s.settings?.depositMode === "p2p" ? "P2P deposits" : "Declared deposits"}
+          </span>
+        </span>
+        <span className="flex shrink-0 items-center gap-1">
+          <Button size="sm" variant="ghost" onClick={() => { setOpenAdmins((o) => (o === s.id ? null : s.id)); setOpenMembers(null); }}>
+            {openAdmins === s.id ? <ChevronDown /> : <ChevronRight />} Admins
+          </Button>
+          <Button size="sm" variant="ghost" onClick={() => { setOpenMembers((o) => (o === s.id ? null : s.id)); setOpenAdmins(null); }}>
+            {openMembers === s.id ? <ChevronDown /> : <ChevronRight />} Members
+          </Button>
+          <Link href={`/admin/${s.id}`} className="flex items-center gap-1 px-2 text-accent hover:underline">
+            Admin console <ChevronRight className="size-4" />
+          </Link>
+        </span>
+      </div>
+      {openAdmins === s.id ? (
+        <div className="mt-2 rounded-xl border border-line bg-zinc-50/60 px-4">
+          <PlatformSocietyAdmins societyId={s.id} />
+        </div>
+      ) : null}
+      {openMembers === s.id ? (
+        <div className="mt-2 rounded-xl border border-line bg-zinc-50/60 p-4">
+          <PlatformSocietyMembers societyId={s.id} />
+        </div>
+      ) : null}
+    </li>
+  );
+
   return (
     <div className="mx-auto max-w-3xl">
       {societies.data ? (
@@ -207,46 +246,20 @@ function Societies() {
         ) : societies.data.length === 0 ? (
           <p className="text-sm text-fg-muted">No communities yet. They appear here once a registration request is approved.</p>
         ) : (
-          <ul className="divide-y divide-line">
-            {societies.data.map((s) => (
-              <li key={s.id} className="py-3">
-                <div className="flex flex-wrap items-center justify-between gap-2 text-sm">
-                  <span className="flex min-w-0 items-center gap-2">
-                    <Building2 className="size-4 shrink-0 text-fg-muted" />
-                    <span className="truncate font-medium">{s.name}</span>
-                    <span className="text-fg-muted">{s.city}</span>
-                    <Badge variant={s.status === "live" ? "good" : "muted"}>{s.status}</Badge>
-                    {s.tier === "pilot" ? <Badge variant="warn">pilot</Badge> : null}
-                    <span className="text-xs text-fg-muted">{`${s.memberCount} members`}</span>
-                    <span className="hidden text-xs text-fg-muted sm:inline">
-                      {s.settings?.depositMode === "p2p" ? "P2P deposits" : "Declared deposits"}
-                    </span>
-                  </span>
-                  <span className="flex shrink-0 items-center gap-1">
-                    <Button size="sm" variant="ghost" onClick={() => { setOpenAdmins((o) => (o === s.id ? null : s.id)); setOpenMembers(null); }}>
-                      {openAdmins === s.id ? <ChevronDown /> : <ChevronRight />} Admins
-                    </Button>
-                    <Button size="sm" variant="ghost" onClick={() => { setOpenMembers((o) => (o === s.id ? null : s.id)); setOpenAdmins(null); }}>
-                      {openMembers === s.id ? <ChevronDown /> : <ChevronRight />} Members
-                    </Button>
-                    <Link href={`/admin/${s.id}`} className="flex items-center gap-1 px-2 text-accent hover:underline">
-                      Admin console <ChevronRight className="size-4" />
-                    </Link>
-                  </span>
+          <div className="space-y-4">
+            {([["IN", "India"], ["US", "United States"]] as const).map(([c, label]) => {
+              const group = societies.data!.filter((s) => s.country === c);
+              if (!group.length) return null;
+              return (
+                <div key={c}>
+                  <p className="mb-1 text-xs font-semibold uppercase tracking-wide text-fg-muted">
+                    {label} · {group.length}
+                  </p>
+                  <ul className="divide-y divide-line">{group.map(renderRow)}</ul>
                 </div>
-                {openAdmins === s.id ? (
-                  <div className="mt-2 rounded-xl border border-line bg-zinc-50/60 px-4">
-                    <PlatformSocietyAdmins societyId={s.id} />
-                  </div>
-                ) : null}
-                {openMembers === s.id ? (
-                  <div className="mt-2 rounded-xl border border-line bg-zinc-50/60 p-4">
-                    <PlatformSocietyMembers societyId={s.id} />
-                  </div>
-                ) : null}
-              </li>
-            ))}
-          </ul>
+              );
+            })}
+          </div>
         )}
       </Panel>
 

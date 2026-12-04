@@ -11,6 +11,7 @@ import {
 } from "./adminRequests.js";
 import { DomainError, notFound } from "./errors.js";
 import { notifyUsers } from "./notify.js";
+import { regionOfSociety } from "./societyRegion.js";
 
 // Approving an admin request, shared by the platform route and the automatic
 // approval of co-admin nominations (worker sweep + read-path backstop).
@@ -127,7 +128,8 @@ async function notifyAutoResult(res: ApprovalResult): Promise<void> {
   const name = await societyName(r.societyId);
   const people = [r.requesterId, ...(r.nominatedBy ? [r.nominatedBy] : [])];
   if (res.outcome === "approved") {
-    await notifyUsers(people, "Co-admin nomination approved", `The co-admin nomination for "${name}" was approved. The nominee is now a society admin.`, "/admin-requests");
+    const term = (await regionOfSociety(r.societyId)).communityTerm;
+    await notifyUsers(people, "Co-admin nomination approved", `The co-admin nomination for "${name}" was approved. The nominee is now a ${term} admin.`, "/admin-requests");
   } else {
     await notifyUsers(people, "Co-admin nomination closed", `The co-admin nomination for "${name}" was closed. ${autoCloseNote(res.reason)}`, "/admin-requests");
   }

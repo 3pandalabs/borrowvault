@@ -12,6 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError, createBooking, errorMessage, getAvailability, getListing, openListingConversation } from "@/lib/api";
 import { formatMoney, formatRange, zonedLocalToIso } from "@/lib/format";
+import { terms } from "@/lib/terms";
 import { useAsync } from "@/lib/hooks";
 import { categoryLabel, priceLine } from "@/lib/listing";
 import { useSession } from "@/lib/session";
@@ -311,9 +312,9 @@ function RequestForm({ listing: l }: { listing: Listing }) {
             <p className="mt-1 text-xs text-fg-muted">
               {l.isFree
                 ? l.depositPaise
-                  ? "No rental fee. If your society uses UPI deposits, you pay the refundable deposit after the lender accepts."
+                  ? `No rental fee. If your ${terms(l.country).community} takes a deposit, you pay the refundable deposit after the lender accepts.`
                   : "Nothing to pay. Once the lender accepts, just meet for the handover."
-                : "The final amount is set when the lender accepts. You pay over UPI after that."}
+                : `The final amount is set when the lender accepts. You pay ${l.country === "US" ? "with your payment app" : "over UPI"} after that.`}
             </p>
           </div>
         ) : null}

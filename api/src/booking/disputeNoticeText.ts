@@ -4,7 +4,7 @@
 // sending lives in disputeNotice.ts.
 
 import type { Mail } from "../lib/mailer.js";
-import { type Country, formatMinor } from "../lib/region.js";
+import { type Country, formatMinor, payPhrase, regionFor } from "../lib/region.js";
 
 export type Notice = {
   push: { title: string; body: string };
@@ -84,8 +84,8 @@ export type ResponseNoticeInput = {
   url: string;
 };
 
-function whoRules(i: Pick<ResponseNoticeInput, "pilot" | "escalatesAt">): string {
-  const arbiter = i.pilot ? "The BorrowVault team" : "A society admin who isn't involved";
+function whoRules(i: Pick<ResponseNoticeInput, "pilot" | "escalatesAt" | "country">): string {
+  const arbiter = i.pilot ? "The BorrowVault team" : `A ${regionFor(i.country).communityTerm} admin who isn't involved`;
   const escalation = i.pilot
     ? ""
     : i.escalatesAt
@@ -144,7 +144,7 @@ export function offerAcceptedNotice(i: { raiserName: string; itemTitle: string; 
       `${who} accepted your ${offer} offer; dispute settled`,
       [
         { kind: "p", text: `${who} accepted your ${offer} offer, so the dispute about ${item} is settled.` },
-        { kind: "p", text: "Open the booking to see what's left: any amount still owed is paid over UPI from the booking screen." },
+        { kind: "p", text: `Open the booking to see what's left: any amount still owed is paid ${payPhrase(i.country)} from the booking screen.` },
       ],
       "Open the booking",
       i.url,

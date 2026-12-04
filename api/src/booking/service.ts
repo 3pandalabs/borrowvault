@@ -147,7 +147,7 @@ export async function createBooking(i: {
 
   const [borrower] = await db.select().from(users).where(eq(users.id, i.borrowerId));
   if (borrower.trustScore < BORROWING_PAUSED_BELOW) {
-    throw forbidden("borrowing is paused pending a society admin review");
+    throw forbidden("borrowing is paused pending an admin review");
   }
   if (await hasOutstandingDebt(i.borrowerId)) {
     throw forbidden("settle your outstanding dispute award before borrowing");
@@ -837,10 +837,11 @@ export async function raiseDispute(i: DisputeInput): Promise<{ state: BookingSta
   // rather than at the 72 h escalation; society admins aren't asked.
   // After the commit: a lookup failure must not fail (and retry) the activity.
   const pilot = isPilot(await societyTierOf(b.societyId).catch(() => "verified"));
+  const term = regionFor(await societyCountry(b.societyId)).communityTerm;
   await notifyUsers(
     [otherParty(b, role)],
     "A dispute was raised",
-    `Respond within 72 hours; ${pilot ? "the BorrowVault team" : "a society admin"} will then rule.`,
+    `Respond within 72 hours; ${pilot ? "the BorrowVault team" : `a ${term} admin`} will then rule.`,
     link(b.id),
   );
   const subject = pilot ? "New dispute in a pilot society" : "New BorrowVault dispute";

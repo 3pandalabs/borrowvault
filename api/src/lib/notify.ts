@@ -5,6 +5,7 @@ import { env } from "../env.js";
 import { joinRequestMail, joinRequestPushMessages, type JoinRequestNotice } from "./joinRequestNotice.js";
 import { sendMail, simpleMail } from "./mailer.js";
 import { nominationMail, nominationPushMessages } from "./nominationNotice.js";
+import { regionOfSociety } from "./societyRegion.js";
 import { sendPush } from "./push.js";
 import { bookingPushTargets } from "./pushTokens.js";
 
@@ -155,6 +156,7 @@ export async function notifyJoinRequestNow(r: JoinRequestInput): Promise<void> {
       membershipId: r.membershipId,
       societyId: r.societyId,
       societyName: r.societyName,
+      communityTerm: (await regionOfSociety(r.societyId)).communityTerm,
       requesterName: requester?.displayName ?? "",
       towerName: r.towerName,
       flatNo: r.flatNo,

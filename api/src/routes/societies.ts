@@ -238,10 +238,15 @@ export async function societyRoutes(fastify: FastifyInstance) {
       const me = req.userId!;
       let allowed = parsed.userId === me;
 
-      if (!allowed && parsed.kind === "proof") {
+      // A residence proof attached to a membership is viewable by that society's admins —
+      // whether it's a `proof` key (resident join) or an `admin_doc` key (a founder's
+      // residence proof, copied onto their membership). ID proofs are never a membership
+      // proofKey, so they stay platform-only via the admin_doc branch below.
+      if (!allowed && (parsed.kind === "proof" || parsed.kind === "admin_doc")) {
         const rows = await db.select({ societyId: memberships.societyId }).from(memberships).where(eq(memberships.proofKey, key));
         for (const r of rows) if (await isSocietyAdmin(me, r.societyId)) allowed = true;
-      } else if (!allowed && parsed.kind === "listing") {
+      }
+      if (!allowed && parsed.kind === "listing") {
         const mine = await approvedSocietyIds(me);
         if (mine.length) {
           const rows = await db

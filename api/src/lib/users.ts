@@ -1,6 +1,7 @@
 import { desc, eq } from "drizzle-orm";
 import { db } from "../db/index.js";
 import { memberships, societies, towers, units, users } from "../db/schema.js";
+import { type Country, regionFor, societyTimezone } from "./region.js";
 
 type UserRow = typeof users.$inferSelect;
 
@@ -26,6 +27,9 @@ export type MembershipView = {
   societyId: string;
   societyName: string;
   societyTier: "pilot" | "verified";
+  /** Society's country + resolved IANA timezone; drives this membership's copy/dates. */
+  country: Country;
+  timezone: string;
   towerName: string | null;
   flatNo: string | null;
   role: "resident" | "society_admin";
@@ -40,6 +44,8 @@ export const membershipSelect = {
   societyId: memberships.societyId,
   societyName: societies.name,
   societyTier: societies.tier,
+  societyCountry: societies.country,
+  societyTimezone: societies.timezone,
   towerName: towers.name,
   flatNo: units.flatNo,
   role: memberships.role,
@@ -63,6 +69,8 @@ export function toMembershipView(r: {
   societyId: string;
   societyName: string;
   societyTier: "pilot" | "verified";
+  societyCountry: string | null;
+  societyTimezone: string | null;
   towerName: string | null;
   flatNo: string | null;
   role: "resident" | "society_admin";
@@ -75,6 +83,8 @@ export function toMembershipView(r: {
     societyId: r.societyId,
     societyName: r.societyName,
     societyTier: r.societyTier,
+    country: regionFor(r.societyCountry).country,
+    timezone: societyTimezone({ country: r.societyCountry, timezone: r.societyTimezone }),
     towerName: r.towerName,
     flatNo: r.flatNo,
     role: r.role,

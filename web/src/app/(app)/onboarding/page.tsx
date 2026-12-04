@@ -9,6 +9,7 @@ import { Input } from "@/components/ui/input";
 import { errorMessage, getTowers, joinSociety, searchSocieties, uploadFile } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useSession } from "@/lib/session";
+import { terms } from "@/lib/terms";
 import type { Membership, Occupancy, SocietySearchResult } from "@/lib/types";
 
 const PROOF_TYPES = ["application/pdf", "image/jpeg", "image/png"];
@@ -78,7 +79,7 @@ export default function OnboardingPage() {
           <Clock className="mx-auto size-10 text-amber-500" />
           <h1 className="mt-3 text-xl font-semibold">Pending approval</h1>
           <p className="mt-2 text-sm text-fg-muted">
-            Your request to join <span className="font-medium text-fg">{done.societyName}</span> {` as ${done.towerName} · ${done.flatNo} is with your society admin. You'll be able to browse and lend once they approve it.`}
+            Your request to join <span className="font-medium text-fg">{done.societyName}</span> {` as ${done.towerName} · ${done.flatNo} is with your ${terms(done.country).community} admin. You'll be able to browse and lend once they approve it.`}
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Link href="/profile">
@@ -141,7 +142,7 @@ export default function OnboardingPage() {
                     <span>
                       <span className="font-medium">{s.name}</span>
                       <span className="ml-2 text-sm text-fg-muted">{s.city}</span>
-                      {s.tier === "pilot" ? <span className="ml-2 text-xs text-fg-muted">Pilot society</span> : null}
+                      {s.tier === "pilot" ? <span className="ml-2 text-xs text-fg-muted">Pilot {terms(s.country).community}</span> : null}
                       {s.full ? (
                         <span className="block text-xs text-amber-700">
                           Full for now. Pilot societies take up to 50 members until BorrowVault verifies them.

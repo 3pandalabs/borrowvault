@@ -42,6 +42,9 @@ export type Membership = {
   societyId: string;
   societyName: string;
   societyTier: SocietyTier;
+  /** Society's country + resolved IANA timezone; drives this membership's copy/dates. */
+  country: Country;
+  timezone: string;
   towerName: string;
   flatNo: string;
   role: "resident" | "society_admin";
@@ -58,7 +61,7 @@ export type SocietyTier = "pilot" | "verified";
 export type Country = "IN" | "US";
 
 /** `full` = a pilot society at its member cap. */
-export type SocietySearchResult = { id: string; name: string; city: string; tier: SocietyTier; full: boolean };
+export type SocietySearchResult = { id: string; name: string; city: string; country: Country; tier: SocietyTier; full: boolean };
 export type Tower = { id: string; name: string };
 
 export type AdminMembership = Membership & {

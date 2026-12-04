@@ -113,8 +113,8 @@ function HeroPhone() {
                       <BadgeCheck className="size-3 text-accent" /> Verified neighbour · Tower B
                     </p>
                     <div className="mt-2 flex items-center justify-between">
-                      <span className="text-sm font-semibold text-fg">₹80 / day</span>
-                      <span className="text-[11px] text-fg-muted">Deposit ₹500</span>
+                      <span className="text-sm font-semibold text-fg">80 / day</span>
+                      <span className="text-[11px] text-fg-muted">Deposit 500</span>
                     </div>
                     <div className="bv-btn mt-3">Request Sat – Sun</div>
                   </div>
@@ -138,7 +138,7 @@ function HeroPhone() {
               <div className="bv-scene">
                 <div className="bv-card p-3 text-center">
                   <p className="text-[11px] font-medium uppercase tracking-wider text-fg-muted">Pay the lender</p>
-                  <p className="mt-2 text-3xl font-semibold text-fg">₹160</p>
+                  <p className="mt-2 text-3xl font-semibold text-fg">160</p>
                   <p className="text-[11px] text-fg-muted">2 days · straight to the lender</p>
                   <div className="mx-auto mt-3 grid w-28 grid-cols-6 gap-0.5 rounded-lg bg-white p-2 ring-1 ring-line">
                     {Array.from({ length: 36 }).map((_, i) => (

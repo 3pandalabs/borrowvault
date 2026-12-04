@@ -372,6 +372,41 @@ export const adminRequests = pgTable(
 // Listings
 // ---------------------------------------------------------------------------
 
+// Member-removal requests (api/ROUTES.md "Member removal"). A community admin proposes
+// removing an approved RESIDENT; if the community has other admins, ANY ONE of them must
+// approve before it executes. Sole-admin and platform-admin removals are immediate and
+// never create a row here. Admins are never removed via this flow (platform-only).
+export const REMOVAL_REQUEST_STATUSES = ["pending", "approved", "rejected", "cancelled"] as const;
+export const removalRequests = pgTable(
+  "removal_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    societyId: uuid("society_id")
+      .notNull()
+      .references(() => societies.id),
+    targetMembershipId: uuid("target_membership_id")
+      .notNull()
+      .references(() => memberships.id),
+    targetUserId: uuid("target_user_id")
+      .notNull()
+      .references(() => users.id),
+    initiatedBy: uuid("initiated_by")
+      .notNull()
+      .references(() => users.id),
+    reason: text("reason"),
+    status: text("status", { enum: REMOVAL_REQUEST_STATUSES }).notNull().default("pending"),
+    reviewedBy: uuid("reviewed_by").references(() => users.id),
+    reviewedAt: ts("reviewed_at"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("removal_requests_society").on(t.societyId, t.status),
+    uniqueIndex("removal_requests_one_open").on(t.targetMembershipId).where(sql`status = 'pending'`),
+    check("removal_requests_status", sql`${t.status} in ('pending', 'approved', 'rejected', 'cancelled')`),
+  ],
+);
+export type RemovalRequestStatus = (typeof REMOVAL_REQUEST_STATUSES)[number];
+
 export const listingKind = pgEnum("listing_kind", ["item", "skill"]);
 
 export type ChecklistItem = {

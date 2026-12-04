@@ -9,6 +9,8 @@ import type {
   AdminDispute,
   AdminMembership,
   AdminRequest,
+  RemovalRequest,
+  RemoveResult,
   AdminRequestInput,
   AdminRequestStatus,
   ApproveAdminRequestInput,
@@ -342,8 +344,14 @@ export const approveMembership = (id: string, note?: string) =>
   call<Membership>(`/admin/memberships/${enc(id)}/approve`, { method: "POST", body: note ? { note } : {} });
 export const rejectMembership = (id: string, note?: string) =>
   call<Membership>(`/admin/memberships/${enc(id)}/reject`, { method: "POST", body: note ? { note } : {} });
-export const revokeMembership = (id: string) =>
-  call<Membership>(`/admin/memberships/${enc(id)}/revoke`, { method: "POST" });
+/** Remove a member: immediate for sole/platform admin, else a pending co-admin approval. */
+export const removeMember = (id: string, reason?: string) =>
+  call<RemoveResult>(`/admin/memberships/${enc(id)}/remove`, { method: "POST", body: reason ? { reason } : {} });
+export const listRemovalRequests = (societyId: string) =>
+  call<RemovalRequest[]>(`/admin/societies/${enc(societyId)}/removal-requests`);
+export const approveRemoval = (id: string) => call<RemovalRequest>(`/admin/removal-requests/${enc(id)}/approve`, { method: "POST" });
+export const rejectRemoval = (id: string) => call<RemovalRequest>(`/admin/removal-requests/${enc(id)}/reject`, { method: "POST" });
+export const cancelRemoval = (id: string) => call<RemovalRequest>(`/admin/removal-requests/${enc(id)}/cancel`, { method: "POST" });
 export const createTower = (societyId: string, name: string) =>
   call<Tower>(`/admin/societies/${enc(societyId)}/towers`, { method: "POST", body: { name } });
 export const getSociety = (societyId: string) => call<Society>(`/admin/societies/${enc(societyId)}`);

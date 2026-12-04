@@ -17,7 +17,7 @@ import { terms } from "@/lib/terms";
 import { useAction, useAsync } from "@/lib/hooks";
 import { refreshJoinRequests } from "@/lib/joinRequests";
 import { useSession } from "@/lib/session";
-import type { AdminMembership, DepositMode, MembershipStatus, Society } from "@/lib/types";
+import type { AdminMembership, DepositMode, MembershipStatus, RemoveResult, Society } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 const TABS = [
@@ -140,6 +140,57 @@ function Admin() {
 
 const STATUS_TABS: MembershipStatus[] = ["pending", "approved", "rejected", "revoked"];
 
+/** Pending member removals needing a co-admin's approval (any one other admin). */
+function RemovalRequestsPanel({ societyId, onChanged }: { societyId: string; onChanged: () => void }) {
+  const { user } = useSession();
+  const list = useAsync(() => api.listRemovalRequests(societyId), `removals:${societyId}`);
+  const action = useAction();
+  if (!list.data || list.data.length === 0) return null;
+  const act = (fn: () => Promise<unknown>) =>
+    action.run(fn, api.errorMessage).then((ok) => {
+      if (ok) {
+        void list.reload();
+        onChanged();
+      }
+    });
+  return (
+    <Panel className="mb-4 border-amber-200 bg-amber-50/40">
+      <PanelTitle>Member removals awaiting approval</PanelTitle>
+      <ul className="divide-y divide-line text-sm">
+        {list.data.map((r) => {
+          const mine = r.initiatorId === user.id;
+          return (
+            <li key={r.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+              <span className="min-w-0">
+                <span className="font-medium">{r.targetName}</span>
+                <span className="text-fg-muted"> — proposed by {mine ? "you" : r.initiatorName}</span>
+                {r.reason ? <span className="block text-xs text-fg-muted">“{r.reason}”</span> : null}
+              </span>
+              <span className="flex shrink-0 gap-2">
+                {mine ? (
+                  <Button size="sm" variant="outline" disabled={action.busy} onClick={() => act(() => api.cancelRemoval(r.id))}>
+                    Cancel
+                  </Button>
+                ) : (
+                  <>
+                    <Button size="sm" variant="destructive" disabled={action.busy} onClick={() => act(() => api.approveRemoval(r.id))}>
+                      Approve
+                    </Button>
+                    <Button size="sm" variant="outline" disabled={action.busy} onClick={() => act(() => api.rejectRemoval(r.id))}>
+                      Decline
+                    </Button>
+                  </>
+                )}
+              </span>
+            </li>
+          );
+        })}
+      </ul>
+      <ErrorText>{action.error}</ErrorText>
+    </Panel>
+  );
+}
+
 function Members({ societyId }: { societyId: string }) {
   const [status, setStatus] = useState<MembershipStatus>("pending");
   const list = useAsync(() => api.adminMemberships(societyId, status), `${societyId}|${status}`);
@@ -147,7 +198,9 @@ function Members({ societyId }: { societyId: string }) {
   const current = list.data?.find((m) => m.id === selected) ?? null;
 
   return (
-    <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
+    <>
+      <RemovalRequestsPanel societyId={societyId} onChanged={list.reload} />
+      <div className="grid gap-4 lg:grid-cols-[1fr_1.2fr]">
       <div>
         <div className="mb-3 flex flex-wrap gap-2">
           {STATUS_TABS.map((s) => (
@@ -222,7 +275,8 @@ function Members({ societyId }: { societyId: string }) {
           </div>
         ) : null}
       </div>
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -231,6 +285,7 @@ function MemberReview({ m, onChanged }: { m: AdminMembership; onChanged: () => v
   // Only platform admins can reject or revoke an admin membership (403 admin_membership_platform_only).
   const adminLocked = m.role === "society_admin" && !user.isPlatformAdmin;
   const [note, setNote] = useState("");
+  const [pendingMsg, setPendingMsg] = useState<string | null>(null);
   const action = useAction();
   const proof = useAsync(() => api.storageUrl(m.proofKey!), m.proofKey ? `proof:${m.proofKey}` : null);
   const act = (fn: () => Promise<unknown>) => action.run(fn, api.errorMessage).then((ok) => ok && onChanged());
@@ -305,16 +360,29 @@ function MemberReview({ m, onChanged }: { m: AdminMembership; onChanged: () => v
           </div>
         </div>
       ) : m.status === "approved" && !adminLocked ? (
-        <Button
-          variant="destructive"
-          disabled={action.busy}
-          onClick={() => {
-            if (window.confirm(`Revoke ${m.user.displayName}'s membership? They lose access to listings and bookings in this society.`))
-              act(() => api.revokeMembership(m.id));
-          }}
-        >
-          Revoke membership
-        </Button>
+        <div className="space-y-2">
+          <Button
+            variant="destructive"
+            disabled={action.busy}
+            onClick={() => {
+              if (!window.confirm(`Remove ${m.user.displayName} from this community? They lose access to listings and bookings here.`)) return;
+              setPendingMsg(null);
+              let result: RemoveResult | null = null;
+              void action
+                .run(async () => {
+                  result = await api.removeMember(m.id);
+                }, api.errorMessage)
+                .then((ok) => {
+                  if (!ok || !result) return;
+                  if (result.removed) onChanged();
+                  else setPendingMsg("Sent to the other admins — any one of them must approve before this member is removed.");
+                });
+            }}
+          >
+            Remove member
+          </Button>
+          {pendingMsg ? <p className="rounded-lg bg-amber-50 p-2 text-sm text-amber-900">{pendingMsg}</p> : null}
+        </div>
       ) : null}
       <ErrorText>{action.error}</ErrorText>
     </Panel>

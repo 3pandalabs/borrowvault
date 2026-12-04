@@ -69,6 +69,24 @@ export type AdminMembership = Membership & {
   proofKey: string | null;
 };
 
+/** A pending member-removal awaiting a co-admin's approval (api/ROUTES.md "Member removal"). */
+export type RemovalRequest = {
+  id: string;
+  societyId: string;
+  targetMembershipId: string;
+  targetName: string;
+  initiatorId: string;
+  initiatorName: string;
+  reason: string | null;
+  status: "pending" | "approved" | "rejected" | "cancelled";
+  createdAt: string;
+};
+
+/** POST /admin/memberships/:id/remove — removed immediately, or queued for co-admin approval. */
+export type RemoveResult =
+  | { removed: true; membership: Membership }
+  | { removed: false; pending: true; removalRequest: RemovalRequest };
+
 export type DepositMode = "declared" | "p2p";
 
 export type Society = {

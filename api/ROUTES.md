@@ -98,7 +98,10 @@ Every successful `POST /societies/:id/join` (a new request, or a re-application 
 |---|---|---|
 | GET | `/admin/societies/:id/memberships?status=pending` | → `[Membership & {user:{id,displayName,email,phone}, proofKey|null}]` |
 | POST | `/admin/memberships/:id/approve` · `/reject` | `{note?}` → `Membership`. Approve: 409 `{error: "society_full", code: "CONFLICT"}` when a pilot society already has 50 approved memberships (admins included). |
-| POST | `/admin/memberships/:id/revoke` | → `Membership`. Also archives that person's `active`/`paused` listings in this society (same transaction); bookings already in flight carry on. |
+| POST | `/admin/memberships/:id/revoke` | → `Membership`. Also archives that person's `active`/`paused` listings in this society (same transaction); bookings already in flight carry on. Platform-admin immediate path (the UI uses `/remove`). |
+| POST | `/admin/memberships/:id/remove` | `{reason?}`. Remove an approved **resident** (403 `admin_membership_platform_only` for an admin — admins are removed only via the platform flow). **Immediate** when the caller is a platform admin or the community's **only** admin → `{removed: true, membership}` (same revoke+archive as above). Otherwise **needs co-admin approval** → creates a pending `RemovalRequest`, emails+notifies the other admins, and returns `{removed: false, pending: true, removalRequest}`. 409 if a removal is already pending for that member. |
+| POST | `/admin/removal-requests/:id/approve` · `/reject` · `/cancel` | → `RemovalRequest`. **approve**: any society admin **other than** the initiator; executes the removal (revoke+archive) and notifies the member + initiator. **reject**: any other admin declines; the member stays. **cancel**: the initiator withdraws it. 409 if not `pending`. |
+| GET | `/admin/societies/:id/removal-requests` | → `RemovalRequest[]` (pending only, newest first). `RemovalRequest = {id, societyId, targetMembershipId, targetName, initiatorId, initiatorName, reason: string\|null, status: "pending"\|"approved"\|"rejected"\|"cancelled", createdAt}`. |
 | GET | `/admin/societies/:id/admins` | → `SocietyAdmin[]` (read-only; same shape as the platform list) |
 | POST | `/admin/societies/:id/towers` | `{name}` → tower |
 | GET | `/admin/societies/:id` | → `Society` (for the settings form) |

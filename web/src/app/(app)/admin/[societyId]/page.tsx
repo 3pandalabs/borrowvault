@@ -518,6 +518,9 @@ function SettingsForm({ society, onSaved }: { society: Society; onSaved: (s: Soc
   const [radius] = useState(society.radiusM == null ? "" : String(society.radiusM));
   const [mode, setMode] = useState<DepositMode>(society.settings?.depositMode ?? "declared");
   const action = useAction();
+  // Country-aware copy for the deposit-mode descriptions (US communities don't use UPI).
+  const t = terms(society.country);
+  const payPhrase = society.country === "US" ? "over their payment app" : "over UPI";
   const [justSaved, setJustSaved] = useState(false);
 
   const latN = Number(lat);
@@ -596,25 +599,25 @@ function SettingsForm({ society, onSaved }: { society: Society; onSaved: (s: Soc
                 [
                   "declared",
                   "Declared (recommended to start)",
-                  "No deposit money changes hands. The borrower pays only the rental fee to the lender over UPI.",
+                  `No deposit money changes hands. The borrower pays only the rental fee to the lender ${payPhrase}.`,
                   [
                     "The listing still shows a deposit amount: it is the agreed value the borrower is answerable for.",
                     "If the item comes back damaged or missing and a dispute awards damages, that amount is recorded against the borrower as a debt they must pay before borrowing again.",
-                    "Best for trusted neighbours and low-value items. Easiest for residents, but lenders rely on the borrower paying the debt.",
+                    `Best for trusted ${t.neighbours} and low-value items. Easiest for residents, but lenders rely on the borrower paying the debt.`,
                   ],
                 ],
                 [
                   "p2p",
                   "Peer-to-peer deposit",
-                  "The borrower pays the rental fee and the full deposit to the lender over UPI before handover.",
+                  `The borrower pays the rental fee and the full deposit to the lender ${payPhrase} before handover.`,
                   [
-                    "The lender holds the deposit and refunds it over UPI after a clean return, then the borrower confirms receiving it.",
+                    `The lender holds the deposit and refunds it ${payPhrase} after a clean return, then the borrower confirms receiving it.`,
                     "If the refund isn’t confirmed within 24 hours, a dispute is opened automatically on the borrower’s behalf.",
                     "If there’s damage, the lender can raise a dispute and the award is settled out of the deposit.",
                     "Best for higher-value items. Lenders are better protected, but borrowers need the deposit money upfront.",
                   ],
                 ],
-              ] as const
+              ] as [DepositMode, string, string, string[]][]
             ).map(([v, l, d, points]) => (
               <label key={v} className={cn("flex cursor-pointer gap-3 rounded-xl border p-3 text-sm", mode === v ? "border-accent bg-emerald-50" : "border-line")}>
                 <input type="radio" name="mode" checked={mode === v} onChange={() => setMode(v)} className="mt-1" />

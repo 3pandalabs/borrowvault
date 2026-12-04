@@ -14,6 +14,7 @@ import { DomainError, forbidden, invalid, notFound } from "../lib/errors.js";
 import { ownerStillMember, visibleListing, type ListingRow } from "../lib/listingAccess.js";
 import { payoutOf } from "../lib/paymentRail.js";
 import { type Country, regionFor, societyTimezone } from "../lib/region.js";
+import { regionOfSociety } from "../lib/societyRegion.js";
 import * as moderation from "../lib/moderation.js";
 import { notifySocietyAdmins, notifyUsers } from "../lib/notify.js";
 import { clientKey, registerRateLimit } from "../plugins/rateLimit.js";
@@ -208,10 +209,11 @@ export async function listingRoutes(fastify: FastifyInstance) {
       await requireSocietyAdmin(me, l.societyId);
       if (l.status === "removed") return full(l);
       const row = await moderation.removeListing(l.id, me, req.body.note);
+      const term = (await regionOfSociety(l.societyId)).communityTerm;
       void notifyUsers(
         [l.ownerId],
         "Your listing was removed",
-        `A society admin removed your listing "${l.title}". Note from the admin: ${req.body.note}`,
+        `A ${term} admin removed your listing "${l.title}". Note from the admin: ${req.body.note}`,
         `/listings/${l.id}`,
       );
       return full(row);

@@ -30,6 +30,7 @@ import { assertEmailVerified } from "../lib/emailVerification.js";
 import { notifyNominee, notifyPlatformAdmins, notifyUsers } from "../lib/notify.js";
 import { PILOT_MAX_MEMBERS, PILOT_MAX_VALUE_PAISE } from "../lib/pilot.js";
 import { formatMinor, regionFor } from "../lib/region.js";
+import { regionOfSociety } from "../lib/societyRegion.js";
 import { memberCountSql } from "../lib/societyTier.js";
 import { presignDownload } from "../plugins/r2.js";
 import { registerRateLimit } from "../plugins/rateLimit.js";
@@ -534,7 +535,8 @@ export async function adminRequestRoutes(fastify: FastifyInstance) {
       }
       // Zero admins left is allowed: disputes then escalate to the platform
       // after 72 h as usual, and platform admins can always rule.
-      await notifyUsers([m.userId], "Your BorrowVault admin role was removed", `You are no longer a society admin. You remain a resident.\n\nReason: ${req.body.note}`, "/");
+      const term = (await regionOfSociety(societyId)).communityTerm;
+      await notifyUsers([m.userId], "Your BorrowVault admin role was removed", `You are no longer a ${term} admin. You remain a resident.\n\nReason: ${req.body.note}`, "/");
       return societyAdmins(societyId);
     },
   );

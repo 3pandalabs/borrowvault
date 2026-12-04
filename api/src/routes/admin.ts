@@ -11,8 +11,9 @@ import { isPlatformAdmin, requireSocietyAdmin } from "../lib/authz.js";
 import { conflict, DomainError, forbidden, invalid, notFound } from "../lib/errors.js";
 import { societyAdminMayReview } from "../lib/adminRequests.js";
 import { notifySocietyAdmins, notifyUsers } from "../lib/notify.js";
-import { assertRoomForMember, isPilot } from "../lib/pilot.js";
-import { COUNTRIES, societyTimezone } from "../lib/region.js";
+import { assertRoomForMember, isPilot, PILOT_MAX_VALUE_PAISE } from "../lib/pilot.js";
+import { COUNTRIES, formatMinor, regionFor, societyTimezone } from "../lib/region.js";
+import { regionOfSociety } from "../lib/societyRegion.js";
 import { approvedMemberCount, lockSocietyTier, memberCountSql } from "../lib/societyTier.js";
 import { membershipBase, membershipById, toMembershipView } from "../lib/users.js";
 
@@ -154,7 +155,8 @@ export async function adminRoutes(fastify: FastifyInstance) {
           .where(and(eq(listings.ownerId, m.userId), eq(listings.societyId, m.societyId), inArray(listings.status, ["active", "paused"])));
       }
     });
-    await notifyUsers([m.userId], `Your BorrowVault membership was ${to}`, note ? `Note from the society admin: ${note}` : `Your membership was ${to}.`, "/");
+    const term = (await regionOfSociety(m.societyId)).communityTerm;
+    await notifyUsers([m.userId], `Your BorrowVault membership was ${to}`, note ? `Note from the ${term} admin: ${note}` : `Your membership was ${to}.`, "/");
     return membershipById(m.id);
   }
 
@@ -288,10 +290,11 @@ export async function adminRoutes(fastify: FastifyInstance) {
       .where(and(eq(societies.id, s.id), eq(societies.tier, "pilot")))
       .returning();
     if (!u) throw new DomainError("CONFLICT", "already_verified");
+    const cfg = regionFor(s.country);
     await notifySocietyAdmins(
       s.id,
-      "Your society is now verified on BorrowVault",
-      `"${s.name}" is now a verified society. The pilot limits no longer apply: no member cap, no ₹5,000 value cap, and society admins can rule disputes.`,
+      `Your ${cfg.communityTerm} is now verified on BorrowVault`,
+      `"${s.name}" is now a verified ${cfg.communityTerm}. The pilot limits no longer apply: no member cap, no ${formatMinor(PILOT_MAX_VALUE_PAISE, cfg.country)} value cap, and ${cfg.communityTerm} admins can rule disputes.`,
       `/admin/${s.id}`,
     );
     return societyView({ ...u, memberCount: s.memberCount });

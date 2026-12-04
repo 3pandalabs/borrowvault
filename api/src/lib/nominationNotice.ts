@@ -15,7 +15,7 @@ function esc(value: string): string {
   return value.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 }
 
-const who = (n: NominationNotice) => n.nominatorName.trim() || "An admin of your society";
+const who = (n: NominationNotice) => n.nominatorName.trim() || "An admin of your community";
 
 export function nominationSubject(n: NominationNotice): string {
   return `${who(n)} nominated you as a co-admin of ${n.societyName}`;
@@ -25,10 +25,10 @@ export function nominationMail(to: string, n: NominationNotice): Mail {
   const nominator = who(n);
   const lines = {
     lead: `${nominator} has nominated you to become a co-admin of ${n.societyName} on BorrowVault.`,
-    role: "Co-admins look after the society on BorrowVault: they approve residents who join, issue invite codes and help settle disputes between neighbours.",
-    next: "To accept, open your admin requests and upload your own ID proof (a masked Aadhaar showing only the last 4 digits, PAN, passport or driving licence). If you'd rather not, you can decline there too.",
+    role: "Co-admins look after the community on BorrowVault: they approve residents who join, issue invite codes and help settle disputes between neighbours.",
+    next: "To accept, open your admin requests and upload your own government photo ID (passport, driving licence, or a national or state ID). If you'd rather not, you can decline there too.",
     auto: "Once you accept, you become a co-admin automatically 48 hours later, unless the BorrowVault team rejects it before then.",
-    footer: "You're getting this because an admin of your society nominated you. If you don't recognise it, just decline it or ignore this email.",
+    footer: "You're getting this because an admin of your community nominated you. If you don't recognise it, just decline it or ignore this email.",
   };
   const button = "Review nomination";
   const p = 'style="font-size:15px;line-height:1.6;margin:0 0 14px;"';

@@ -7,7 +7,7 @@ const n = { nominatorName: "Asha Rao", societyName: "Lake View <Phase 2>", url: 
 describe("co-admin nomination email", () => {
   it("subject names the nominator and the society", () => {
     expect(nominationSubject(n)).toBe("Asha Rao nominated you as a co-admin of Lake View <Phase 2>");
-    expect(nominationSubject({ ...n, nominatorName: "  " })).toBe("An admin of your society nominated you as a co-admin of Lake View <Phase 2>");
+    expect(nominationSubject({ ...n, nominatorName: "  " })).toBe("An admin of your community nominated you as a co-admin of Lake View <Phase 2>");
   });
 
   it("text part: nominator, society, what a co-admin does, next steps, 48 h rule, link", () => {
@@ -16,7 +16,7 @@ describe("co-admin nomination email", () => {
     expect(m.subject).toBe(nominationSubject(n));
     expect(m.text).toContain("Asha Rao has nominated you to become a co-admin of Lake View <Phase 2>");
     expect(m.text).toContain("approve residents");
-    expect(m.text).toContain("upload your own ID proof");
+    expect(m.text).toContain("upload your own government photo ID");
     expect(m.text).toContain("decline");
     expect(m.text).toContain("48 hours");
     expect(m.text).toContain(URL);

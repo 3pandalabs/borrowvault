@@ -24,6 +24,10 @@ export const newSocietyRequestBody = z.object({
   societyName: trimmed(2, 120),
   // Which country the community is in (drives currency, payment rail, phone, copy).
   country: z.enum(["IN", "US"]).default("IN"),
+  // Postal address (dual-country register flow §11). state/UT + ZIP/PIN; the client
+  // validates format per country and auto-fills city from the ZIP/PIN.
+  state: trimmed(2, 60),
+  postalCode: z.string().trim().min(3).max(12),
   city: trimmed(2, 80),
   address: trimmed(5, 500),
   centerLat: z.number().min(-90).max(90),
@@ -196,6 +200,8 @@ export function newSocietyPlan(r: AdminRequestRow, o: ApproveBody, reviewerId: s
     society: {
       name: r.societyName!,
       country: r.country ?? ("IN" as const),
+      state: r.state,
+      postalCode: r.postalCode,
       city: r.city!,
       centerLat: o?.centerLat ?? r.centerLat!,
       centerLng: o?.centerLng ?? r.centerLng!,
@@ -232,6 +238,8 @@ export function adminRequestInsert(requesterId: string, b: CreateAdminRequest) {
     ...common,
     societyName: b.societyName,
     country: b.country,
+    state: b.state,
+    postalCode: b.postalCode,
     city: b.city,
     address: b.address,
     centerLat: b.centerLat,
@@ -280,6 +288,8 @@ export function adminRequestView(
         ? {
             name: r.societyName!,
             country: r.country ?? "IN",
+            state: r.state,
+            postalCode: r.postalCode,
             city: r.city!,
             address: r.address!,
             centerLat: r.centerLat!,

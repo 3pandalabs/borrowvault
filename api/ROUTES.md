@@ -171,7 +171,7 @@ No RWA certificate or authorisation letter is asked for or accepted (400 if sent
 `new_society` body:
 
 ```
-{kind: "new_society", societyName (2–120), country?: "IN"|"US" (default "IN"), city (2–80), address (5–500),
+{kind: "new_society", societyName (2–120), country?: "IN"|"US" (default "IN"), state (2–60), postalCode (ZIP/PIN, 3–12), city (2–80), address (5–500),
  centerLat (-90..90), centerLng (-180..180), radiusM (int 50–5000),
  towerName (1–60), flatNo (1–20), occupancy: "owner"|"tenant"|"family",
  committeeRole (2–60, e.g. "Resident", "Secretary", "Committee member"), statement? (≤1000),
@@ -217,7 +217,7 @@ AdminRequest = {
   requesterId,                 // nominate_admin: the nominee
   societyId: string|null,      // join_admin / nominate_admin: always set. new_society: null until approved, then the new society's id
   societyName: string,         // the existing society's name, or the proposed name (new_society)
-  proposedSociety: {name, country: "IN"|"US", city, address, centerLat, centerLng, radiusM, towerName, flatNo,
+  proposedSociety: {name, country: "IN"|"US", state, postalCode, city, address, centerLat, centerLng, radiusM, towerName, flatNo,
                     occupancy: "owner"|"tenant"|"family"} | null,   // new_society only, as submitted (approval overrides aren't reflected here)
   committeeRole, statement: string|null,
   docs: {idProofKey: string|null,          // null only on a nomination the nominee hasn't accepted

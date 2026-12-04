@@ -115,6 +115,8 @@ export type AdminRequest = {
   proposedSociety: {
     name: string;
     country: Country;
+    state: string;
+    postalCode: string;
     city: string;
     address: string;
     centerLat: number;

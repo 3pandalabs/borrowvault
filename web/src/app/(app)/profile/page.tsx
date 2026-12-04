@@ -32,12 +32,16 @@ export default function ProfilePage() {
     void refreshNominations();
   }, []);
 
+  // Show payout fields only for the countries this person actually belongs to —
+  // an India-only member never sees US rails, a US-only member never sees UPI.
+  const hasIN = memberships.some((m) => m.country === "IN");
+  const hasUS = memberships.some((m) => m.country === "US");
   const vpa = upiVpa.trim();
-  const vpaError = vpa && !VPA_RE.test(vpa) ? "That doesn't look like a UPI ID. It's in the form name@bank, e.g. priya.s@okhdfcbank." : null;
+  const vpaError = hasIN && vpa && !VPA_RE.test(vpa) ? "That doesn't look like a UPI ID. It's in the form name@bank, e.g. priya.s@okhdfcbank." : null;
   const cleanPhone = phone.replace(/[\s-]/g, "");
   const phoneError = cleanPhone && !isValidNationalPhone(dial, cleanPhone) ? "Enter a valid mobile number for the selected country." : null;
   const handle = payHandle.trim();
-  const payError = payRail && !handle ? "Enter your handle for the selected app." : !payRail && handle ? "Choose a payment app for your handle." : null;
+  const payError = hasUS ? (payRail && !handle ? "Enter your handle for the selected app." : !payRail && handle ? "Choose a payment app for your handle." : null) : null;
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
@@ -49,9 +53,8 @@ export default function ProfilePage() {
       const { user: next } = await updateMe({
         displayName: displayName.trim(),
         phone: toE164(dial, cleanPhone),
-        ...(vpa ? { upiVpa: vpa } : {}),
-        payRail: payRail ? (payRail as UsRail) : null,
-        payHandle: payRail ? handle : null,
+        ...(hasIN && vpa ? { upiVpa: vpa } : {}),
+        ...(hasUS ? { payRail: payRail ? (payRail as UsRail) : null, payHandle: payRail ? handle : null } : {}),
       });
       setMe({ user: next, memberships });
       setSaved(true);
@@ -102,28 +105,34 @@ export default function ProfilePage() {
               <Input id="phone" type="tel" required className="flex-1" value={phone} onChange={(e) => setPhone(e.target.value)} />
             </div>
           </Field>
-          <Field
-            label="UPI ID (VPA)"
-            htmlFor="vpa"
-            error={vpaError}
-            hint="Borrowers pay rental fees straight to this UPI ID. BorrowVault never holds your money. Required before you can lend."
-          >
-            <Input
-              id="vpa"
-              placeholder="yourname@okicici"
-              autoCapitalize="none"
-              autoCorrect="off"
-              spellCheck={false}
-              value={upiVpa}
-              onChange={(e) => setUpiVpa(e.target.value)}
-            />
-          </Field>
-          <Field
-            label="US payout (Venmo / Zelle / Cash App / PayPal)"
-            htmlFor="payHandle"
-            error={payError}
-            hint="For societies in the USA: pick the app you want to be paid in and your handle on it. Borrowers pay you directly; BorrowVault never holds your money. Leave blank if you only lend in India."
-          >
+          {!hasIN && !hasUS ? (
+            <p className="text-sm text-fg-muted">You'll set how you get paid once you join a community — the options match where it is.</p>
+          ) : null}
+          {hasIN ? (
+            <Field
+              label="UPI ID (VPA)"
+              htmlFor="vpa"
+              error={vpaError}
+              hint="Borrowers pay rental fees straight to this UPI ID. BorrowVault never holds your money. Required before you can lend."
+            >
+              <Input
+                id="vpa"
+                placeholder="yourname@okicici"
+                autoCapitalize="none"
+                autoCorrect="off"
+                spellCheck={false}
+                value={upiVpa}
+                onChange={(e) => setUpiVpa(e.target.value)}
+              />
+            </Field>
+          ) : null}
+          {hasUS ? (
+            <Field
+              label="How you get paid (Venmo / Zelle / Cash App / PayPal)"
+              htmlFor="payHandle"
+              error={payError}
+              hint="Pick the app you want to be paid in and your handle on it. Borrowers pay you directly; BorrowVault never holds your money. Required before you can lend."
+            >
             <div className="flex gap-2">
               <select
                 id="payRail"
@@ -149,7 +158,8 @@ export default function ProfilePage() {
                 disabled={!payRail}
               />
             </div>
-          </Field>
+            </Field>
+          ) : null}
           <ErrorText>{error}</ErrorText>
           <div className="flex items-center gap-3">
             <Button type="submit" disabled={busy || !!vpaError || !!phoneError || !!payError}>

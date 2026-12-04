@@ -28,6 +28,8 @@ import { approvedMembership, isPlatformAdmin, requireSocietyAdmin } from "../lib
 import { DomainError, forbidden, invalid, notFound } from "../lib/errors.js";
 import { assertEmailVerified } from "../lib/emailVerification.js";
 import { notifyNominee, notifyPlatformAdmins, notifyUsers } from "../lib/notify.js";
+import { PILOT_MAX_MEMBERS, PILOT_MAX_VALUE_PAISE } from "../lib/pilot.js";
+import { formatMinor, regionFor } from "../lib/region.js";
 import { memberCountSql } from "../lib/societyTier.js";
 import { presignDownload } from "../plugins/r2.js";
 import { registerRateLimit } from "../plugins/rateLimit.js";
@@ -441,14 +443,19 @@ export async function adminRequestRoutes(fastify: FastifyInstance) {
       const done = await requestOr404(res.row!.id);
       const [view] = await platformViews([done]);
       const note = req.body?.note ? `\n\nNote from BorrowVault: ${req.body.note}` : "";
+      // Country-aware copy: "community"/"society" + the pilot cap in the right currency.
+      const [soc] = done.societyId
+        ? await db.select({ country: societies.country }).from(societies).where(eq(societies.id, done.societyId))
+        : [{ country: done.country }];
+      const cfg = regionFor(soc?.country);
       const pilot =
         done.kind === "new_society"
-          ? "\n\nIt starts as a pilot society: up to 50 members, deposits and replacement values up to ₹5,000, and the BorrowVault team rules disputes. We lift these limits once we verify the society."
+          ? `\n\nIt starts as a pilot ${cfg.communityTerm}: up to ${PILOT_MAX_MEMBERS} members, deposits and replacement values up to ${formatMinor(PILOT_MAX_VALUE_PAISE, cfg.country)}, and the BorrowVault team rules disputes. We lift these limits once we verify the ${cfg.communityTerm}.`
           : "";
       await notifyUsers(
         [done.requesterId],
         "Your BorrowVault admin request was approved",
-        `You are now a society admin of "${view.societyName}".${pilot}${note}`,
+        `You are now a ${cfg.communityTerm} admin of "${view.societyName}".${pilot}${note}`,
         "/",
       );
       if (done.nominatedBy) {

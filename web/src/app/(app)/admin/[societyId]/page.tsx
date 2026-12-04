@@ -90,13 +90,13 @@ function Admin() {
   return (
     <>
       <PageHeader
-        title={membership?.societyName ?? society.data?.name ?? "Society admin"}
-        subtitle="Society admin console"
-        actions={tier === "pilot" ? <PilotBadge /> : null}
+        title={membership?.societyName ?? society.data?.name ?? `${terms(membership?.country).communityCap} admin`}
+        subtitle={`${terms(membership?.country).communityCap} admin console`}
+        actions={tier === "pilot" ? <PilotBadge country={membership?.country ?? society.data?.country} /> : null}
       />
       {tier === "pilot" ? (
         <div className="mb-5">
-          <PilotLimits country={society.data?.country} />
+          <PilotLimits country={membership?.country ?? society.data?.country} />
         </div>
       ) : null}
       <div className="mb-5 flex gap-1 overflow-x-auto border-b border-line">

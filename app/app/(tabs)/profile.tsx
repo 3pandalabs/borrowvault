@@ -73,7 +73,7 @@ export default function Profile() {
       </Card>
 
       {/* Keyed on the saved values so a server refresh resets the form without an effect. */}
-      <DetailsForm key={`${user.displayName}|${user.phone}|${user.upiVpa}`} user={user} />
+      <DetailsForm key={`${user.displayName}|${user.phone}|${user.upiVpa}`} user={user} memberships={memberships} />
 
       <NotificationsCard user={user} />
 
@@ -260,8 +260,12 @@ function NotificationsCard({ user }: { user: User }) {
   );
 }
 
-function DetailsForm({ user }: { user: User }) {
+function DetailsForm({ user, memberships }: { user: User; memberships: Membership[] }) {
   const { setUser } = useAuth();
+  // Show payout fields only for the countries this person belongs to — an India-only
+  // member never sees US rails, a US-only member never sees UPI.
+  const hasIN = memberships.some((m) => m.country === "IN");
+  const hasUS = memberships.some((m) => m.country === "US");
   const [displayName, setDisplayName] = useState(user.displayName);
   const phoneParts = splitPhone(user.phone);
   const [dial, setDial] = useState<DialCode>(phoneParts.dial);
@@ -272,11 +276,11 @@ function DetailsForm({ user }: { user: User }) {
   const [saved, setSaved] = useState(false);
   const save = useAction();
 
-  const vpaError = upiVpa.trim() && !isValidVpa(upiVpa) ? "Looks like name@bank, e.g. priya.s@okicici" : null;
+  const vpaError = hasIN && upiVpa.trim() && !isValidVpa(upiVpa) ? "Looks like name@bank, e.g. priya.s@okicici" : null;
   const phoneN = normalisePhone(phone, dial);
   const phoneError = phone && !phoneN ? "Enter a valid mobile number for the selected country" : null;
   const handle = payHandle.trim();
-  const payError = payRail && !handle ? "Enter your handle" : !payRail && handle ? "Pick an app for your handle" : null;
+  const payError = hasUS ? (payRail && !handle ? "Enter your handle" : !payRail && handle ? "Pick an app for your handle" : null) : null;
   const dirty =
     displayName.trim() !== user.displayName ||
     (phoneN ?? phone) !== user.phone ||
@@ -290,9 +294,8 @@ function DetailsForm({ user }: { user: User }) {
       const res = await updateMe({
         displayName: displayName.trim(),
         phone: phoneN ?? undefined,
-        upiVpa: upiVpa.trim() || undefined,
-        payRail: payRail ? (payRail as UsRail) : null,
-        payHandle: payRail ? handle : null,
+        ...(hasIN ? { upiVpa: upiVpa.trim() || undefined } : {}),
+        ...(hasUS ? { payRail: payRail ? (payRail as UsRail) : null, payHandle: payRail ? handle : null } : {}),
       });
       setUser(res.user);
     });
@@ -324,39 +327,48 @@ function DetailsForm({ user }: { user: User }) {
         ))}
       </View>
       <Field label="Mobile" value={phone} onChangeText={setPhone} keyboardType="phone-pad" error={phoneError} />
-      <Field
-        label="UPI ID (VPA)"
-        value={upiVpa}
-        onChangeText={(t) => setUpiVpa(t.replace(/\s/g, ""))}
-        autoCapitalize="none"
-        placeholder="yourname@okhdfcbank"
-        error={vpaError}
-        hint="Needed to lend in India: borrowers pay you directly via UPI. BorrowVault never holds money."
-      />
-      <P style={{ marginTop: 4, fontWeight: "600" }}>US payout</P>
-      <P muted style={{ marginBottom: 6 }}>
-        For societies in the USA: pick the app you want to be paid in and your handle. Leave blank if you only lend in India.
-      </P>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
-        {(["venmo", "zelle", "cashapp", "paypal"] as const).map((r) => (
-          <Button
-            key={r}
-            title={US_RAIL_NAME[r]}
-            variant={payRail === r ? "primary" : "secondary"}
-            style={{ flexGrow: 1 }}
-            onPress={() => setPayRail(payRail === r ? "" : r)}
-          />
-        ))}
-      </View>
-      {payRail ? (
+      {!hasIN && !hasUS ? (
+        <P muted style={{ marginTop: 4 }}>You'll set how you get paid once you join a community — the options match where it is.</P>
+      ) : null}
+      {hasIN ? (
         <Field
-          label={`${US_RAIL_NAME[payRail as UsRail]} handle`}
-          value={payHandle}
-          onChangeText={(t) => setPayHandle(t.trim())}
+          label="UPI ID (VPA)"
+          value={upiVpa}
+          onChangeText={(t) => setUpiVpa(t.replace(/\s/g, ""))}
           autoCapitalize="none"
-          placeholder={payRail === "zelle" ? "email or phone" : payRail === "cashapp" ? "$cashtag" : "@handle"}
-          error={payError}
+          placeholder="yourname@okhdfcbank"
+          error={vpaError}
+          hint="Borrowers pay you directly via UPI. BorrowVault never holds money. Required before you can lend."
         />
+      ) : null}
+      {hasUS ? (
+        <>
+          <P style={{ marginTop: 4, fontWeight: "600" }}>How you get paid</P>
+          <P muted style={{ marginBottom: 6 }}>
+            Pick the app you want to be paid in and your handle. Borrowers pay you directly; BorrowVault never holds money.
+          </P>
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 6 }}>
+            {(["venmo", "zelle", "cashapp", "paypal"] as const).map((r) => (
+              <Button
+                key={r}
+                title={US_RAIL_NAME[r]}
+                variant={payRail === r ? "primary" : "secondary"}
+                style={{ flexGrow: 1 }}
+                onPress={() => setPayRail(payRail === r ? "" : r)}
+              />
+            ))}
+          </View>
+          {payRail ? (
+            <Field
+              label={`${US_RAIL_NAME[payRail as UsRail]} handle`}
+              value={payHandle}
+              onChangeText={(t) => setPayHandle(t.trim())}
+              autoCapitalize="none"
+              placeholder={payRail === "zelle" ? "email or phone" : payRail === "cashapp" ? "$cashtag" : "@handle"}
+              error={payError}
+            />
+          ) : null}
+        </>
       ) : null}
       <ErrorText>{save.error}</ErrorText>
       {saved && !dirty ? <P style={{ color: colors.accent }}>Saved ✓</P> : null}

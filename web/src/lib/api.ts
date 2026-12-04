@@ -127,7 +127,8 @@ const MESSAGE_COPY: Record<string, string> = {
   // Pilot societies and co-admin nominations (ROUTES.md).
   society_full:
     "This pilot society is full. Pilot societies can have up to 50 members, admins included, until BorrowVault verifies them.",
-  pilot_value_cap: "In a pilot society, the deposit and replacement value can be at most ₹5,000 each.",
+  // Currency-neutral: the exact cap (₹5,000 / $5,000) is shown on the listing form itself.
+  pilot_value_cap: "In a pilot, a listing's deposit and replacement value are capped until it's verified.",
   pilot_platform_rules:
     "In a pilot society, the BorrowVault team rules disputes. Society admins can't rule until the society is verified.",
   already_verified: "This society is already verified.",

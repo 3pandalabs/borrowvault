@@ -10,6 +10,8 @@ export type JoinRequestNotice = {
   membershipId: string;
   societyId: string;
   societyName: string;
+  /** "community" (US) or "society" (IN) — so the email never cross-leaks. */
+  communityTerm: string;
   requesterName: string;
   towerName: string | null;
   flatNo: string | null;
@@ -33,8 +35,8 @@ export function joinRequestMail(to: string, n: JoinRequestNotice): Mail {
   const where = parts.length ? ` (${parts.join(", ")})` : "";
   const text =
     `${who(n)}${where} asked to join ${n.societyName} on BorrowVault. ` +
-    "Check their proof of residence against the flat, then approve or decline the request in your society admin console.";
-  const footer = `You're getting this because you're a society admin of ${n.societyName}.`;
+    `Check their proof of residence against the flat, then approve or decline the request in your ${n.communityTerm} admin console.`;
+  const footer = `You're getting this because you're a ${n.communityTerm} admin of ${n.societyName}.`;
   return actionMail(to, joinRequestSubject(n), text, "Review join request", n.url, footer);
 }
 

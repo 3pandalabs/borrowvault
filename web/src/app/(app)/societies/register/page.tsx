@@ -17,7 +17,9 @@ import { ErrorText, Field, Loading, PageHeader, Panel } from "@/components/commo
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { createAdminRequest, errorMessage, myAdminRequests, tryGeo } from "@/lib/api";
+import { postalMeta, statesFor } from "@/lib/geoData";
 import { useAsync } from "@/lib/hooks";
+import { lookupPostal } from "@/lib/postal";
 import { terms } from "@/lib/terms";
 import type { Country, Occupancy } from "@/lib/types";
 
@@ -25,6 +27,8 @@ type Docs = { idProofKey: DocSlot; residenceProofKey: DocSlot };
 
 const EMPTY = {
   societyName: "",
+  state: "",
+  postalCode: "",
   city: "",
   address: "",
   lat: "",
@@ -49,6 +53,30 @@ export default function RegisterSocietyPage() {
   const [error, setError] = useState<string | null>(null);
   const [geoBusy, setGeoBusy] = useState(false);
   const [geoNote, setGeoNote] = useState<string | null>(null);
+  const [postalBusy, setPostalBusy] = useState(false);
+  const [postalNote, setPostalNote] = useState<string | null>(null);
+  const pmeta = postalMeta(country);
+
+  // ZIP/PIN → city + state via a free postal lookup (lib/postal.ts, provider seam).
+  // A hit also proves the code is real; a miss flags it so fake codes don't pass.
+  async function onPostalBlur() {
+    const code = form.postalCode.trim();
+    if (!code) return;
+    if (!pmeta.re.test(code)) {
+      setPostalNote(`Enter a valid ${pmeta.label.toLowerCase()}.`);
+      return;
+    }
+    setPostalBusy(true);
+    setPostalNote(null);
+    const r = await lookupPostal(country, code);
+    setPostalBusy(false);
+    if (!r) {
+      setPostalNote(`We couldn't find that ${pmeta.label.toLowerCase()}. Check it, or type your city and state manually.`);
+      return;
+    }
+    setForm((f) => ({ ...f, city: f.city.trim() || r.city, state: r.state }));
+    setPostalNote(`Found: ${r.city}, ${r.state}`);
+  }
 
   const set =
     (k: keyof typeof EMPTY) => (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) =>
@@ -95,9 +123,14 @@ export default function RegisterSocietyPage() {
     setTried(true);
     setError(null);
     const missingText = (
-      ["societyName", "city", "address", "lat", "lng", "radius", "towerName", "flatNo", "committeeRole"] as const
+      ["societyName", "state", "postalCode", "city", "address", "lat", "lng", "radius", "towerName", "flatNo", "committeeRole"] as const
     ).some((k) => !form[k].trim());
     const missingDoc = Object.values(docs).some((d) => !d.file);
+    if (!pmeta.re.test(form.postalCode.trim())) {
+      setPostalNote(`Enter a valid ${pmeta.label.toLowerCase()}.`);
+      setError("Fix the highlighted fields first.");
+      return;
+    }
     if (missingText || missingDoc || !coordsOk || latErr || lngErr || radiusErr || Object.values(errs).some(Boolean)) {
       setError("Fix the highlighted fields first.");
       return;
@@ -111,6 +144,8 @@ export default function RegisterSocietyPage() {
         kind: "new_society",
         societyName: form.societyName.trim(),
         country,
+        state: form.state.trim(),
+        postalCode: form.postalCode.trim(),
         city: form.city.trim(),
         address: form.address.trim(),
         centerLat: lat,
@@ -172,11 +207,42 @@ export default function RegisterSocietyPage() {
               <select
                 id="country"
                 value={country}
-                onChange={(e) => setCountry(e.target.value as Country)}
+                onChange={(e) => {
+                  setCountry(e.target.value as Country);
+                  setForm((f) => ({ ...f, state: "", postalCode: "", city: "" }));
+                  setPostalNote(null);
+                }}
                 className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm focus:border-accent focus:outline-none"
               >
                 <option value="IN">India (₹, UPI)</option>
                 <option value="US">United States ($, Venmo/Zelle/Cash App/PayPal)</option>
+              </select>
+            </Field>
+            <Field label={pmeta.label} htmlFor="postal" hint="We fill in the city and state from this." error={tried ? required(form.postalCode) : null}>
+              <Input
+                id="postal"
+                inputMode="numeric"
+                maxLength={12}
+                placeholder={pmeta.placeholder}
+                value={form.postalCode}
+                onChange={set("postalCode")}
+                onBlur={onPostalBlur}
+              />
+              {postalBusy ? <p className="mt-1 text-xs text-fg-muted">Looking it up…</p> : postalNote ? <p className="mt-1 text-xs text-fg-muted">{postalNote}</p> : null}
+            </Field>
+            <Field label="State" htmlFor="state" error={tried ? required(form.state) : null}>
+              <select
+                id="state"
+                value={form.state}
+                onChange={(e) => setForm((f) => ({ ...f, state: e.target.value }))}
+                className="h-10 w-full rounded-lg border border-line bg-white px-3 text-sm focus:border-accent focus:outline-none"
+              >
+                <option value="">Select…</option>
+                {statesFor(country).map((s) => (
+                  <option key={s.code} value={s.code}>
+                    {s.name}
+                  </option>
+                ))}
               </select>
             </Field>
             <Field label="City" htmlFor="city" error={errs.city ?? required(form.city)}>

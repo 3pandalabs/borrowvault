@@ -126,6 +126,8 @@ export type AdminRequestStatus =
 export type ProposedSociety = {
   name: string;
   country: Country;
+  state: string;
+  postalCode: string;
   city: string;
   address: string;
   centerLat: number;
@@ -180,6 +182,8 @@ export type NewSocietyRequestInput = {
   kind: "new_society";
   societyName: string;
   country: Country;
+  state: string;
+  postalCode: string;
   city: string;
   address: string;
   centerLat: number;

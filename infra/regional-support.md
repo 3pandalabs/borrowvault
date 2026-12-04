@@ -211,3 +211,15 @@ Terminology ("society"→"community" in the forms' copy) and per-country legal a
 
 ### 10.4 Also
 - Country read-only on the web platform-admin request review UI (deferred from Phase D).
+
+---
+
+## 11. Register address flow (free version + paid seam)
+
+**Status: in progress (2026-12-04).** User chose the free version (no paid provider) with a seam for Google Places later.
+
+- Schema: `state` + `postal_code` on `admin_requests` (new_society) and `societies`, migration `0014`. Carried through validation → insert → `newSocietyPlan` (onto the society) → `proposedSociety` view. ROUTES.md updated.
+- `web/src/lib/geoData.ts`: static `statesFor(country)` (50 US states+DC / 28 IN states + 8 UTs) and `postalMeta(country)` (ZIP 5-digit / PIN 6-digit label+regex). US state `code` = 2-letter abbr (matches the postal API); IN `code` = full name.
+- `web/src/lib/postal.ts` — **the provider seam**: `lookupPostal(country, code)` → `{city, state}` via free CORS APIs (Zippopotam US / India Post). A hit also proves the code is real (the "not fake at the postal level" check). Swap this one function for Google Places / a paid verifier later.
+- Register form: Country → **ZIP/PIN** text (onBlur → lookup → auto-fills city + state, flags an unknown code) → **State** dropdown (per country) → City (auto-filled, editable) → Address (text). The existing geo-pin (centerLat/Lng) still grounds it physically.
+- **Deferred (paid):** street-level "prefilled addresses" dropdown + true address verification (Google Places / Loqate) — slot into `lookupPostal`'s seam.

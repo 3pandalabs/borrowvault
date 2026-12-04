@@ -174,6 +174,10 @@ export const societies = pgTable("societies", {
   country: text("country", { enum: ["IN", "US"] }).notNull().default("IN"),
   // IANA zone for reminders/overdue timers. Null → RegionConfig.defaultTimezone for the country.
   timezone: text("timezone"),
+  // Postal address (dual-country register flow, infra/regional-support.md §11).
+  // state/UT + ZIP/PIN; null on pre-existing rows.
+  state: text("state"),
+  postalCode: text("postal_code"),
   // { depositMode?: "declared" | "p2p" }
   settings: jsonb("settings").$type<{ depositMode?: "declared" | "p2p" }>().notNull().default({}),
   // pilot: self-serve society with limits (lib/pilot.ts, ROUTES.md "Pilot societies")
@@ -295,6 +299,9 @@ export const adminRequests = pgTable(
     // new_society only; null (→ IN) on older rows and the other kinds.
     country: text("country", { enum: ["IN", "US"] }),
     city: text("city"),
+    // state/UT + ZIP/PIN (dual-country register flow, §11). new_society only.
+    state: text("state"),
+    postalCode: text("postal_code"),
     address: text("address"),
     centerLat: doublePrecision("center_lat"),
     centerLng: doublePrecision("center_lng"),

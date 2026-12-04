@@ -200,19 +200,20 @@ export default function ListingDetail() {
             label="From"
             value={start}
             minimumDate={new Date()}
+            timezone={l.timezone}
             onChange={(d) => {
               const len = end.getTime() - start.getTime();
               setStart(d);
               setEnd(new Date(d.getTime() + Math.max(len, HOUR)));
             }}
           />
-          <DateTimeField label="Until" value={end} minimumDate={start} onChange={setEnd} />
+          <DateTimeField label="Until" value={end} minimumDate={start} timezone={l.timezone} onChange={setEnd} />
           {busy.length ? (
             <View>
               <P muted>Already booked:</P>
               {busy.slice(0, 5).map((r) => (
                 <P key={r.startsAt} muted>
-                  • {formatDateTime(r.startsAt)} → {formatDateTime(r.endsAt)}
+                  • {formatDateTime(r.startsAt, l.timezone)} → {formatDateTime(r.endsAt, l.timezone)}
                 </P>
               ))}
             </View>

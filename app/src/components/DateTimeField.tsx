@@ -1,29 +1,32 @@
 import DateTimePicker, { type DateTimePickerEvent } from "@react-native-community/datetimepicker";
 import { useState } from "react";
 import { Platform, Pressable, StyleSheet, Text, View } from "react-native";
-import { formatDateTime, fromIst, istParts } from "../lib/format";
+import { formatDateTime, fromZoned, zonedParts } from "../lib/format";
 import { colors, radius } from "../lib/theme";
 import { Label } from "./ui";
 
 /**
- * Picks an IST wall-clock date + time. The native picker works in the device
- * zone, so we read back its local Y/M/D h:m and rebuild the instant in
- * Asia/Kolkata explicitly: a phone set to another zone still books IST times.
+ * Picks a wall-clock date + time in the society's timezone (defaults to IST). The
+ * native picker works in the device zone, so we read back its local Y/M/D h:m and
+ * rebuild the instant in the society zone explicitly: a phone set to another zone
+ * still books in the society's clock (DST-correct for a US society).
  */
 export function DateTimeField({
   label,
   value,
   onChange,
   minimumDate,
+  timezone = "Asia/Kolkata",
 }: {
   label: string;
   value: Date;
   onChange: (d: Date) => void;
   minimumDate?: Date;
+  timezone?: string;
 }) {
   const [mode, setMode] = useState<"date" | "time" | null>(null);
-  const p = istParts(value);
-  // A device-local Date that *displays* the IST wall-clock values in the picker.
+  const p = zonedParts(value, timezone);
+  // A device-local Date that *displays* the society wall-clock values in the picker.
   const pickerValue = new Date(p.year, p.month, p.day, p.hour, p.minute);
 
   function handle(e: DateTimePickerEvent, d?: Date) {
@@ -32,8 +35,8 @@ export function DateTimeField({
     if (e.type !== "set" || !d) return;
     const next =
       m === "date"
-        ? fromIst(d.getFullYear(), d.getMonth(), d.getDate(), p.hour, p.minute)
-        : fromIst(p.year, p.month, p.day, d.getHours(), d.getMinutes());
+        ? fromZoned(d.getFullYear(), d.getMonth(), d.getDate(), p.hour, p.minute, timezone)
+        : fromZoned(p.year, p.month, p.day, d.getHours(), d.getMinutes(), timezone);
     onChange(next);
   }
 
@@ -42,10 +45,10 @@ export function DateTimeField({
       <Label>{label}</Label>
       <View style={{ flexDirection: "row", gap: 8 }}>
         <Pressable style={s.box} onPress={() => setMode("date")}>
-          <Text style={s.text}>{formatDateTime(value.toISOString()).split(",")[0]}</Text>
+          <Text style={s.text}>{formatDateTime(value.toISOString(), timezone).split(",")[0]}</Text>
         </Pressable>
         <Pressable style={s.box} onPress={() => setMode("time")}>
-          <Text style={s.text}>{formatDateTime(value.toISOString()).split(", ")[1]}</Text>
+          <Text style={s.text}>{formatDateTime(value.toISOString(), timezone).split(", ")[1]}</Text>
         </Pressable>
       </View>
       {mode ? (

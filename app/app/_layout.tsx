@@ -1,3 +1,4 @@
+import "../src/lib/intl-polyfill"; // Intl tz data (Hermes lacks it) — must load first
 import { Stack, useRouter, useSegments } from "expo-router";
 import { StatusBar } from "expo-status-bar";
 import { useEffect } from "react";

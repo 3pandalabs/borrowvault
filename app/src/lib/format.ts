@@ -65,23 +65,69 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 
 export type IstParts = { year: number; month: number; day: number; hour: number; minute: number; weekday: number };
 
-/** Wall-clock parts of an instant in Asia/Kolkata (month is 0-based). */
-export function istParts(d: Date | string): IstParts {
-  const t = (typeof d === "string" ? new Date(d) : d).getTime() + IST_OFFSET_MS;
-  const x = new Date(t);
+const DEFAULT_TZ = "Asia/Kolkata";
+const WEEKDAY_IDX: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
+
+/**
+ * Wall-clock parts of an instant in the given IANA zone (month 0-based). Asia/Kolkata
+ * takes a fixed-offset fast path (no DST, no Intl dependency — keeps IST output
+ * byte-identical and the Node tests working). Other zones use Intl.DateTimeFormat,
+ * which the app polyfills with tz data at entry (lib/intl-polyfill), so a US society
+ * renders DST-correct (America/New_York −5 winter / −4 summer).
+ */
+export function zonedParts(d: Date | string, tz: string = DEFAULT_TZ): IstParts {
+  const date = typeof d === "string" ? new Date(d) : d;
+  if (tz === DEFAULT_TZ) {
+    const x = new Date(date.getTime() + IST_OFFSET_MS);
+    return { year: x.getUTCFullYear(), month: x.getUTCMonth(), day: x.getUTCDate(), hour: x.getUTCHours(), minute: x.getUTCMinutes(), weekday: x.getUTCDay() };
+  }
+  const parts: Record<string, string> = {};
+  for (const p of new Intl.DateTimeFormat("en-US", {
+    timeZone: tz,
+    hourCycle: "h23",
+    weekday: "short",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+  }).formatToParts(date)) {
+    if (p.type !== "literal") parts[p.type] = p.value;
+  }
   return {
-    year: x.getUTCFullYear(),
-    month: x.getUTCMonth(),
-    day: x.getUTCDate(),
-    hour: x.getUTCHours(),
-    minute: x.getUTCMinutes(),
-    weekday: x.getUTCDay(),
+    year: +parts.year,
+    month: +parts.month - 1,
+    day: +parts.day,
+    hour: +parts.hour % 24,
+    minute: +parts.minute,
+    weekday: WEEKDAY_IDX[parts.weekday] ?? 0,
   };
 }
 
-/** The UTC instant for an IST wall-clock time (month is 0-based). */
+/** @deprecated use zonedParts(d, tz). IST wrapper. */
+export function istParts(d: Date | string): IstParts {
+  return zonedParts(d, DEFAULT_TZ);
+}
+
+/** Zone offset in ms (wall − UTC) at an instant; DST-aware for non-IST zones. */
+function zoneOffsetMs(tz: string, date: Date): number {
+  if (tz === DEFAULT_TZ) return IST_OFFSET_MS;
+  const p = zonedParts(date, tz);
+  const asUTC = Date.UTC(p.year, p.month, p.day, p.hour, p.minute);
+  // zonedParts drops seconds; compare at minute resolution.
+  return asUTC - Math.floor(date.getTime() / 60000) * 60000;
+}
+
+/** The UTC instant for a wall-clock time in the given zone (month 0-based). DST-aware. */
+export function fromZoned(year: number, month: number, day: number, hour: number, minute: number, tz: string = DEFAULT_TZ): Date {
+  if (tz === DEFAULT_TZ) return new Date(Date.UTC(year, month, day, hour, minute) - IST_OFFSET_MS);
+  const asUTC = Date.UTC(year, month, day, hour, minute);
+  return new Date(asUTC - zoneOffsetMs(tz, new Date(asUTC)));
+}
+
+/** @deprecated use fromZoned(...). IST wrapper. */
 export function fromIst(year: number, month: number, day: number, hour: number, minute: number): Date {
-  return new Date(Date.UTC(year, month, day, hour, minute) - IST_OFFSET_MS);
+  return fromZoned(year, month, day, hour, minute, DEFAULT_TZ);
 }
 
 function time12(hour: number, minute: number): string {
@@ -89,22 +135,22 @@ function time12(hour: number, minute: number): string {
   return `${h}:${String(minute).padStart(2, "0")} ${hour < 12 ? "AM" : "PM"}`;
 }
 
-/** "Sun 3 Nov, 10:00 AM" in IST. */
-export function formatDateTime(iso: string | Date | null | undefined): string {
+/** "Sun 3 Nov, 10:00 AM" in the society's zone (defaults to IST). */
+export function formatDateTime(iso: string | Date | null | undefined, tz: string = DEFAULT_TZ): string {
   if (!iso) return "—";
-  const p = istParts(iso);
+  const p = zonedParts(iso, tz);
   return `${DAYS[p.weekday]} ${p.day} ${MONTHS[p.month]}, ${time12(p.hour, p.minute)}`;
 }
 
-/** "Sun 3 Nov 2026" in IST. */
-export function formatDate(iso: string | Date): string {
-  const p = istParts(iso);
+/** "Sun 3 Nov 2026" in the society's zone (defaults to IST). */
+export function formatDate(iso: string | Date, tz: string = DEFAULT_TZ): string {
+  const p = zonedParts(iso, tz);
   return `${DAYS[p.weekday]} ${p.day} ${MONTHS[p.month]} ${p.year}`;
 }
 
-/** "10:00 AM" in IST. */
-export function formatTime(iso: string | Date): string {
-  const p = istParts(iso);
+/** "10:00 AM" in the society's zone (defaults to IST). */
+export function formatTime(iso: string | Date, tz: string = DEFAULT_TZ): string {
+  const p = zonedParts(iso, tz);
   return time12(p.hour, p.minute);
 }
 
@@ -125,10 +171,10 @@ export function formatStateLabel(state: string): string {
   return state.charAt(0) + state.slice(1).toLowerCase().replace(/_/g, " ");
 }
 
-/** Compact list/chat timestamp in IST: "10:05 AM" today, "Mon 3 Nov" this year, else "3 Nov 2025". */
-export function formatWhen(iso: string | Date, now: Date = new Date()): string {
-  const p = istParts(iso);
-  const n = istParts(now);
+/** Compact list/chat timestamp in the society's zone: "10:05 AM" today, "Mon 3 Nov" this year, else "3 Nov 2025". */
+export function formatWhen(iso: string | Date, now: Date = new Date(), tz: string = DEFAULT_TZ): string {
+  const p = zonedParts(iso, tz);
+  const n = zonedParts(now, tz);
   if (p.year === n.year && p.month === n.month && p.day === n.day) return time12(p.hour, p.minute);
   if (p.year === n.year) return `${DAYS[p.weekday]} ${p.day} ${MONTHS[p.month]}`;
   return `${p.day} ${MONTHS[p.month]} ${p.year}`;

@@ -56,8 +56,8 @@ export default function BookingDetailScreen() {
           </P>
           <TrustBadge trust={other.trust} />
         </View>
-        <KV k="From" v={formatDateTime(b.startsAt)} />
-        <KV k="Return by" v={formatDateTime(b.endsAt)} />
+        <KV k="From" v={formatDateTime(b.startsAt, b.society.timezone)} />
+        <KV k="Return by" v={formatDateTime(b.endsAt, b.society.timezone)} />
         <KV k="Fee" v={feeLabel(b.feePaise, b.country)} />
         {b.depositPaise > 0 ? (
           <KV k={b.payment?.depositMode === "p2p" ? "Deposit (paid to lender)" : "Deposit (declared)"} v={money(b.depositPaise)} />

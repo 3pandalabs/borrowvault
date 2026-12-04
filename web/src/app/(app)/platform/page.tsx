@@ -9,7 +9,7 @@ import { AdminRequestsQueue, PlatformSocietyAdmins } from "@/components/platform
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { createSociety, errorMessage, listPlatformSocieties, tryGeo, verifySociety } from "@/lib/api";
+import { adminMemberships, createSociety, errorMessage, listPlatformSocieties, tryGeo, verifySociety } from "@/lib/api";
 import { useAction, useAsync } from "@/lib/hooks";
 import { useSession } from "@/lib/session";
 import type { Society } from "@/lib/types";
@@ -17,7 +17,7 @@ import { cn } from "@/lib/utils";
 
 const TABS = [
   { key: "requests", label: "Admin requests", icon: FileCheck2 },
-  { key: "societies", label: "Societies", icon: Building2 },
+  { key: "societies", label: "Communities", icon: Building2 },
 ] as const;
 type Tab = (typeof TABS)[number]["key"];
 
@@ -51,7 +51,7 @@ function Platform() {
 
   return (
     <>
-      <PageHeader title="Platform admin" subtitle="Verify society admins and manage societies." />
+      <PageHeader title="Platform admin" subtitle="Verify community admins and manage communities." />
       <div className="mb-5 flex gap-1 overflow-x-auto border-b border-line">
         {TABS.map(({ key, label, icon: Icon }) => (
           <button
@@ -102,11 +102,34 @@ function PilotRow({ s, onVerified }: { s: Society; onVerified: (s: Society) => v
   );
 }
 
+/** Platform-admin drill-down: every member of one community (names, unit, role, status). */
+function PlatformSocietyMembers({ societyId }: { societyId: string }) {
+  const members = useAsync(() => adminMemberships(societyId), `platform-members:${societyId}`);
+  if (members.error) return <LoadError error={members.error} onRetry={members.reload} />;
+  if (!members.data) return <Loading />;
+  if (members.data.length === 0) return <p className="py-1 text-sm text-fg-muted">No members yet.</p>;
+  return (
+    <ul className="divide-y divide-line text-sm">
+      {members.data.map((m) => (
+        <li key={m.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
+          <span className="min-w-0">
+            <span className="font-medium">{m.user?.displayName ?? "—"}</span>
+            {m.role === "society_admin" ? <Badge variant="muted">admin</Badge> : null}
+            <span className="text-fg-muted">{[m.towerName, m.flatNo].filter(Boolean).join(" · ")}</span>
+          </span>
+          <Badge variant={m.status === "approved" ? "good" : m.status === "pending" ? "warn" : "muted"}>{m.status}</Badge>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
 function Societies() {
   const [form, setForm] = useState({ name: "", city: "", lat: "", lng: "", radius: "300", email: "" });
   const societies = useAsync(listPlatformSocieties, "platform-societies");
   const action = useAction();
   const [openAdmins, setOpenAdmins] = useState<string | null>(null);
+  const [openMembers, setOpenMembers] = useState<string | null>(null);
   const set = (k: keyof typeof form) => (e: React.ChangeEvent<HTMLInputElement>) => setForm((f) => ({ ...f, [k]: e.target.value }));
 
   const lat = Number(form.lat);
@@ -130,15 +153,36 @@ function Societies() {
     setGeoNote(`Location captured (accurate to about ${g.accuracyM} m).`);
   }
 
-  const pilots = (societies.data ?? []).filter((s) => s.tier === "pilot");
+  const all = societies.data ?? [];
+  const pilots = all.filter((s) => s.tier === "pilot");
+  const verifiedCount = all.length - pilots.length;
+  const totalMembers = all.reduce((n, s) => n + s.memberCount, 0);
 
   return (
     <div className="mx-auto max-w-3xl">
+      {societies.data ? (
+        <Panel className="mb-4">
+          <PanelTitle>Overview</PanelTitle>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
+            {[
+              { label: "Communities", value: all.length },
+              { label: "Members", value: totalMembers },
+              { label: "Pilots", value: pilots.length },
+              { label: "Verified", value: verifiedCount },
+            ].map((t) => (
+              <div key={t.label} className="rounded-xl border border-line bg-zinc-50/60 p-3">
+                <p className="text-2xl font-semibold tabular-nums">{t.value}</p>
+                <p className="text-xs text-fg-muted">{t.label}</p>
+              </div>
+            ))}
+          </div>
+        </Panel>
+      ) : null}
       {pilots.length ? (
         <Panel className="mb-4">
-          <PanelTitle aside={<span className="text-xs text-fg-muted">{pilots.length} pilot</span>}>Pilot societies</PanelTitle>
+          <PanelTitle aside={<span className="text-xs text-fg-muted">{pilots.length} pilot</span>}>Pilot communities</PanelTitle>
           <p className="mb-3 text-sm text-fg-muted">
-            Pilots allow up to 50 members and values up to ₹5,000, and BorrowVault rules their disputes. Mark one verified when
+            Pilots allow up to 50 members and a capped per-listing deposit/replacement value, and BorrowVault rules their disputes. Mark one verified when
             you trust it. That lifts the limits.
           </p>
           <ul className="divide-y divide-line">
@@ -154,14 +198,14 @@ function Societies() {
       ) : null}
       <Panel>
         <PanelTitle aside={societies.data ? <span className="text-xs text-fg-muted">{societies.data.length} total</span> : null}>
-          All societies
+          All communities
         </PanelTitle>
         {societies.error ? (
           <LoadError error={societies.error} onRetry={societies.reload} />
         ) : !societies.data ? (
           <Loading />
         ) : societies.data.length === 0 ? (
-          <p className="text-sm text-fg-muted">No societies yet. They appear here once a registration request is approved.</p>
+          <p className="text-sm text-fg-muted">No communities yet. They appear here once a registration request is approved.</p>
         ) : (
           <ul className="divide-y divide-line">
             {societies.data.map((s) => (
@@ -179,8 +223,11 @@ function Societies() {
                     </span>
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
-                    <Button size="sm" variant="ghost" onClick={() => setOpenAdmins((o) => (o === s.id ? null : s.id))}>
+                    <Button size="sm" variant="ghost" onClick={() => { setOpenAdmins((o) => (o === s.id ? null : s.id)); setOpenMembers(null); }}>
                       {openAdmins === s.id ? <ChevronDown /> : <ChevronRight />} Admins
+                    </Button>
+                    <Button size="sm" variant="ghost" onClick={() => { setOpenMembers((o) => (o === s.id ? null : s.id)); setOpenAdmins(null); }}>
+                      {openMembers === s.id ? <ChevronDown /> : <ChevronRight />} Members
                     </Button>
                     <Link href={`/admin/${s.id}`} className="flex items-center gap-1 px-2 text-accent hover:underline">
                       Admin console <ChevronRight className="size-4" />
@@ -192,6 +239,11 @@ function Societies() {
                     <PlatformSocietyAdmins societyId={s.id} />
                   </div>
                 ) : null}
+                {openMembers === s.id ? (
+                  <div className="mt-2 rounded-xl border border-line bg-zinc-50/60 p-4">
+                    <PlatformSocietyMembers societyId={s.id} />
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>
@@ -199,9 +251,9 @@ function Societies() {
       </Panel>
 
       <Panel className="mt-4">
-        <PanelTitle>Create a society directly</PanelTitle>
+        <PanelTitle>Create a community directly</PanelTitle>
         <p className="mb-4 text-sm text-fg-muted">
-          For staff use only. It creates a verified society straight away. Societies normally register themselves through
+          For staff use only. It creates a verified community straight away. Communities normally register themselves through
           an admin request (the Admin requests tab) and start as pilots.
         </p>
         <form

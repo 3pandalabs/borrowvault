@@ -217,6 +217,9 @@ export function newSocietyPlan(r: AdminRequestRow, o: ApproveBody, reviewerId: s
       status: "approved" as const,
       occupancy: r.occupancy!,
       via: "admin_request",
+      // Founder's residence proof (uploaded on the request) → shown on their membership
+      // like any resident's join proof. idProofKey stays platform-only (not copied here).
+      proofKey: r.residenceProofKey,
       approvedBy: reviewerId,
       approvedAt: now,
       adminSince: now,

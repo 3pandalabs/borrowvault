@@ -100,6 +100,15 @@ export default function PrivacyPage() {
           <li>Titles, descriptions, categories, photos, prices, deposit, replacement value and condition checklists.</li>
         </UL>
 
+        <H3>Wanted requests and listing alerts</H3>
+        <UL>
+          <li>
+            “Wanted” requests you post (title, description, category, dates) and offers you make on neighbours’
+            requests. Approved members of the same society only can see them.
+          </li>
+          <li>Saved listing alerts (a category, kind or search word), so we can email you when a matching listing appears.</li>
+        </UL>
+
         <H3>Bookings and payments</H3>
         <UL>
           <li>Who booked what, when, at what price, and every change of booking status with its time.</li>
@@ -364,7 +373,7 @@ export default function PrivacyPage() {
           <strong>What happens when you delete your account.</strong> You can delete it once you have no booking in
           progress, no open dispute, no unpaid award and no refund still owed. Then, straight away: your name becomes
           “Deleted user”; your email, mobile number, UPI ID and password are removed; your listings are taken down and
-          their photos deleted; your society memberships end and your proof of residence is deleted; any admin
+          their photos deleted; your “wanted” requests are closed and blanked, and your offers and saved listing alerts are deleted; your society memberships end and your proof of residence is deleted; any admin
           application is closed and its documents deleted; and you are signed out everywhere. Your email address can be
           used to sign up again as a new account.
         </p>

@@ -11,6 +11,9 @@ import {
   sessions,
   userBlocks,
   users,
+  listingAlerts,
+  wantedOffers,
+  wantedRequests,
 } from "../db/schema.js";
 import { deleteObjectQuietly } from "../plugins/r2.js";
 import { deletionBlockers, type DeletionBlocker } from "./deletionRules.js";
@@ -147,6 +150,12 @@ export async function deleteAccount(userId: string, now = new Date()): Promise<D
     await tx.delete(sessions).where(eq(sessions.userId, userId));
     await tx.delete(passwordResetTokens).where(eq(passwordResetTokens.userId, userId));
     await tx.delete(pushTokens).where(eq(pushTokens.userId, userId));
+    await tx.delete(listingAlerts).where(eq(listingAlerts.userId, userId));
+    await tx.delete(wantedOffers).where(eq(wantedOffers.ownerId, userId));
+    await tx
+      .update(wantedRequests)
+      .set({ status: "closed", title: "Removed request", description: "", updatedAt: now })
+      .where(eq(wantedRequests.requesterId, userId));
     await tx.delete(userBlocks).where(or(eq(userBlocks.blockerId, userId), eq(userBlocks.blockedId, userId)));
 
     await tx.update(users).set(anonymisedUser(userId, now)).where(eq(users.id, userId));

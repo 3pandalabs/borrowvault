@@ -946,3 +946,73 @@ export const platformStatsDaily = pgTable(
   },
   (t) => [primaryKey({ name: "platform_stats_daily_pk", columns: [t.day, t.societyId] })],
 );
+
+// ---------------------------------------------------------------------------
+// Wanted board + listing alerts (api/ROUTES.md "Wanted requests", "Listing alerts")
+// ---------------------------------------------------------------------------
+
+export const WANTED_STATUSES = ["open", "fulfilled", "closed"] as const;
+
+// A resident asks the community for an item or skill; neighbours offer from their listings.
+export const wantedRequests = pgTable(
+  "wanted_requests",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    societyId: uuid("society_id")
+      .notNull()
+      .references(() => societies.id),
+    requesterId: uuid("requester_id")
+      .notNull()
+      .references(() => users.id),
+    kind: listingKind("kind").notNull(),
+    category: text("category").notNull(),
+    title: text("title").notNull(),
+    description: text("description").notNull().default(""),
+    neededFrom: ts("needed_from"),
+    neededUntil: ts("needed_until"),
+    status: text("status").notNull().default("open"), // open | fulfilled | closed
+    createdAt: ts("created_at").notNull().defaultNow(),
+    updatedAt: ts("updated_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("wanted_society_status").on(t.societyId, t.status, t.createdAt),
+    index("wanted_requester").on(t.requesterId),
+    check("wanted_status", sql`${t.status} in ('open', 'fulfilled', 'closed')`),
+  ],
+);
+
+export const wantedOffers = pgTable(
+  "wanted_offers",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    wantedId: uuid("wanted_id")
+      .notNull()
+      .references(() => wantedRequests.id, { onDelete: "cascade" }),
+    ownerId: uuid("owner_id")
+      .notNull()
+      .references(() => users.id),
+    listingId: uuid("listing_id").references(() => listings.id),
+    message: text("message").notNull().default(""),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [uniqueIndex("wanted_offers_one_per_owner").on(t.wantedId, t.ownerId), index("wanted_offers_owner").on(t.ownerId)],
+);
+
+// "Tell me when someone lists a ladder": at most LISTING_ALERT_MAX per user.
+export const listingAlerts = pgTable(
+  "listing_alerts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    societyId: uuid("society_id")
+      .notNull()
+      .references(() => societies.id),
+    category: text("category"),
+    q: text("q"),
+    kind: listingKind("kind"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("listing_alerts_society").on(t.societyId), index("listing_alerts_user").on(t.userId)],
+);

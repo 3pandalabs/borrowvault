@@ -132,3 +132,20 @@ export async function dismissListingReport(id: string, reviewerId: string, note:
     .set({ status: "dismissed", reviewedBy: reviewerId, reviewedAt: new Date(), reviewNote: note })
     .where(and(eq(listingReports.id, id), eq(listingReports.status, "open")));
 }
+
+// Prohibited-item guard (infra/blueprint.md): a coarse keyword screen on listing
+// and wanted text. It stops obvious cases only; reports and admin takedown remain
+// the real control.
+const PROHIBITED_TERMS = [
+  "firearm", "handgun", "shotgun", "rifle", "pistol", "ammunition", "explosive", "fireworks",
+  "weapon", "motorcycle", "motorbike", "scooter", "vehicle", "prescription", "medicine",
+  "medication", "drugs", "alcohol", "liquor", "tobacco", "cigarette", "passport", "driving licence", "driving license",
+  "underwear", "lingerie",
+];
+const PROHIBITED_RE = new RegExp("\\b(?:" + PROHIBITED_TERMS.map((t) => t.replace(/ /g, "\\s+")).join("|") + ")s?\\b", "i");
+
+/** First prohibited term found in the text, or null. */
+export function prohibitedTerm(...texts: (string | null | undefined)[]): string | null {
+  const m = PROHIBITED_RE.exec(texts.filter(Boolean).join(" \n "));
+  return m ? m[0].toLowerCase() : null;
+}

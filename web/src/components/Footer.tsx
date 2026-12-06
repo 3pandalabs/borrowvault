@@ -19,6 +19,15 @@ export function Footer() {
           <Link href="/delete-account" className="hover:text-fg hover:underline">
             Delete account
           </Link>
+          <a
+            href="https://www.facebook.com/borrowvault"
+            target="_blank"
+            rel="noopener noreferrer"
+            aria-label="BorrowVault on Facebook"
+            className="hover:text-fg hover:underline"
+          >
+            Facebook
+          </a>
         </nav>
         <span>All rights reserved.</span>
         <p className="mt-1 basis-full text-xs text-fg-muted">Built by pandas. Loved by people.</p>

@@ -36,6 +36,7 @@ const mails = vi.hoisted(() => ({ sent: [] as { to: string; subject: string; url
 vi.mock("../src/lib/mailer.js", () => ({
   sendMail: vi.fn(async () => ({ delivered: 1, failed: 0, skipped: 0 })),
   simpleMail: vi.fn(() => ({})),
+  mailerConfigured: vi.fn(() => true),
   actionMail: vi.fn((to: string, subject: string, _t: string, _b: string, url: string) => {
     mails.sent.push({ to, subject, url });
     return {};

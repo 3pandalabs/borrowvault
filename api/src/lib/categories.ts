@@ -112,10 +112,72 @@ export const CATEGORIES: CategoryPreset[] = [
     ],
     requiredPhotoSlots: ["front", "detail"],
   },
+  {
+    key: "garden",
+    label: "Garden tools",
+    kind: "item",
+    checklistTemplate: [
+      { id: "works", label: "Works as expected", type: "bool" },
+      { id: "blades_ok", label: "Blades/tines intact", type: "bool" },
+      { id: "clean", label: "Cleaned before return", type: "bool" },
+      { id: "scratches", label: "Dents or rust", type: "choice", options: CONDITION },
+    ],
+    requiredPhotoSlots: ["front", "back", "accessories"],
+  },
+  {
+    key: "cleaning",
+    label: "Cleaning equipment",
+    kind: "item",
+    checklistTemplate: [
+      { id: "powers_on", label: "Powers on and runs", type: "bool" },
+      { id: "attachments", label: "Attachments", type: "count" },
+      { id: "tank_empty", label: "Tank/bag emptied", type: "bool" },
+      { id: "scratches", label: "Scratches", type: "choice", options: CONDITION },
+    ],
+    requiredPhotoSlots: ["front", "back", "accessories"],
+  },
+  {
+    key: "moving_ladders",
+    label: "Ladders & moving gear",
+    kind: "item",
+    checklistTemplate: [
+      { id: "locks_ok", label: "Locks/hinges work", type: "bool" },
+      { id: "feet_ok", label: "Feet/wheels intact", type: "bool" },
+      { id: "straps", label: "Straps or ties included", type: "count" },
+      { id: "dents", label: "Dents or bends", type: "choice", options: CONDITION },
+    ],
+    requiredPhotoSlots: ["full", "joints_or_wheels", "accessories"],
+  },
+  {
+    key: "games_books",
+    label: "Games & books",
+    kind: "item",
+    checklistTemplate: [
+      { id: "complete", label: "All pieces/pages present", type: "bool" },
+      { id: "pieces", label: "Piece count", type: "count" },
+      { id: "wear", label: "Wear or marks", type: "choice", options: CONDITION },
+    ],
+    requiredPhotoSlots: ["cover", "contents"],
+  },
+  {
+    key: "fitness",
+    label: "Fitness gear",
+    kind: "item",
+    checklistTemplate: [
+      { id: "works", label: "Works as expected", type: "bool" },
+      { id: "parts", label: "Parts/weights count", type: "count" },
+      { id: "wipe", label: "Wiped clean", type: "bool" },
+      { id: "scratches", label: "Scratches", type: "choice", options: CONDITION },
+    ],
+    requiredPhotoSlots: ["front", "back", "accessories"],
+  },
   { key: "baking", label: "Home baking", kind: "skill", checklistTemplate: [], requiredPhotoSlots: [] },
   { key: "tutoring", label: "Tutoring", kind: "skill", checklistTemplate: [], requiredPhotoSlots: [] },
   { key: "pet_sitting", label: "Pet sitting", kind: "skill", checklistTemplate: [], requiredPhotoSlots: [] },
   { key: "home_assembly", label: "Home assembly & repairs", kind: "skill", checklistTemplate: [], requiredPhotoSlots: [] },
+  { key: "music_lessons", label: "Music lessons", kind: "skill", checklistTemplate: [], requiredPhotoSlots: [] },
+  { key: "tech_help", label: "Tech help", kind: "skill", checklistTemplate: [], requiredPhotoSlots: [] },
+  { key: "cooking_lessons", label: "Cooking lessons", kind: "skill", checklistTemplate: [], requiredPhotoSlots: [] },
 ];
 
 export const CATEGORY_BY_KEY = new Map(CATEGORIES.map((c) => [c.key, c]));

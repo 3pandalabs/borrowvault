@@ -16,6 +16,7 @@ import { payoutOf } from "../lib/paymentRail.js";
 import { type Country, regionFor, societyTimezone } from "../lib/region.js";
 import { regionOfSociety } from "../lib/societyRegion.js";
 import * as moderation from "../lib/moderation.js";
+import { notifyAlertMatches } from "../lib/listingAlerts.js";
 import { notifySocietyAdmins, notifyUsers } from "../lib/notify.js";
 import { clientKey, registerRateLimit } from "../plugins/rateLimit.js";
 import { assertPilotListingValues } from "../lib/pilot.js";
@@ -65,6 +66,7 @@ function normalise(l: ListingInput, ownerId: string): ListingInput {
   const preset = CATEGORY_BY_KEY.get(l.category);
   if (!preset) throw invalid(`unknown category; see GET /categories`);
   if (preset.kind !== l.kind) throw invalid(`category ${l.category} is for ${preset.kind} listings`);
+  if (moderation.prohibitedTerm(l.title, l.description)) throw invalid("prohibited_item");
   if (l.isFree) {
     // Free: any prices sent are ignored (a PATCH to free clears the stored ones).
     l = { ...l, hourlyPaise: null, dailyPaise: null, weekendPaise: null };
@@ -92,6 +94,19 @@ async function owners(rows: ListingRow[]) {
   const ownerIds = [...new Set(rows.map((r) => r.ownerId))];
   const us = ownerIds.length ? await db.select().from(users).where(inArray(users.id, ownerIds)) : [];
   const byId = new Map(us.map((u) => [u.id, u]));
+  // Lender stats: counts only, no amounts.
+  const stats = ownerIds.length
+    ? await db
+        .select({
+          lenderId: bookings.lenderId,
+          lentCount: sql<number>`count(*)::int`,
+          neighboursHelped: sql<number>`count(distinct ${bookings.borrowerId})::int`,
+        })
+        .from(bookings)
+        .where(and(inArray(bookings.lenderId, ownerIds), inArray(bookings.state, ["COMPLETED", "RESOLVED"])))
+        .groupBy(bookings.lenderId)
+    : [];
+  const statsById = new Map(stats.map((x) => [x.lenderId, x]));
   const labels = new Map<string, Awaited<ReturnType<typeof unitLabels>>>();
   for (const s of new Set(rows.map((r) => r.societyId))) {
     labels.set(s, await unitLabels(s, [...new Set(rows.filter((r) => r.societyId === s).map((r) => r.ownerId))]));
@@ -105,6 +120,8 @@ async function owners(rows: ListingRow[]) {
       towerName: l?.towerName ?? null,
       flatNo: l?.flatNo ?? null,
       trust: u ? trustOf(u) : { score: 0, completed: 0, disputesLost: 0 },
+      lentCount: statsById.get(r.ownerId)?.lentCount ?? 0,
+      neighboursHelped: statsById.get(r.ownerId)?.neighboursHelped ?? 0,
     };
   };
 }
@@ -313,6 +330,7 @@ export async function listingRoutes(fastify: FastifyInstance) {
         replacementValuePaise: l.replacementValuePaise ?? null,
       })
       .returning();
+    void notifyAlertMatches(row);
     return reply.code(201).send(await full(row));
   });
 

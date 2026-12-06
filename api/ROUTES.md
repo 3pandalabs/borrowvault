@@ -252,7 +252,7 @@ The requester can open their own documents with `GET /storage/url?key=` (keys ar
 | PATCH | `/listings/:id` | owner only (403 for other members); same fields (all optional; `isFree: true` clears the prices, `isFree: false` needs at least one price in the merged listing) + `status: "active"\|"paused"\|"archived"` → `Listing`. Existing bookings keep their frozen snapshots. Pilot value cap as for POST, checked when the patch sets `depositPaise` or `replacementValuePaise`. A listing an admin removed can't be edited or re-activated: 409 `{error: "listing_removed", code: "CONFLICT"}`. |
 | POST | `/listings/:id/report` | `{reason: "prohibited_item"\|"misleading"\|"offensive"\|"scam"\|"other", details?: string (trimmed, ≤1000)}` → **201** `{id, status: "open", createdAt}`. Anyone who can see the listing (404 otherwise). 403 `{error: "cannot_report_own_listing", code: "FORBIDDEN"}` for the owner. 409 `{error: "already_reported", code: "CONFLICT"}` while your earlier report on it is still open. Goes to the society's admins (emailed, best effort, link `/admin/<societyId>/reports`). Rate limited: 20 / hour per user. |
 | GET | `/listings/:id/availability?from=&to=` | → `[{startsAt, endsAt}]` busy ranges (default window: now → +90 days) |
-| GET | `/categories` | public → presets `[{key, label, kind, checklistTemplate, requiredPhotoSlots}]`: items `power_tools camera camping baby party kitchen sports`, skills `baking tutoring pet_sitting home_assembly` |
+| GET | `/categories` | public → presets `[{key, label, kind, checklistTemplate, requiredPhotoSlots}]`: items `power_tools camera camping baby party kitchen sports garden cleaning moving_ladders games_books fitness`, skills `baking tutoring pet_sitting home_assembly music_lessons tech_help cooking_lessons`. POST/PATCH `/listings` (and POST `/wanted`) return 400 `prohibited_item` when the title or description contains a prohibited term (firearms, explosives, vehicles, medicines, alcohol, tobacco, ID documents): a coarse keyword screen, reports and takedown remain the real control |
 
 `ChecklistItem = {id, label, type: "bool"|"percent"|"choice"|"count"|"text", options?: string[]}` (`id` matches `^[a-z0-9_]{1,40}$`; `choice` needs ≥2 options)
 
@@ -267,6 +267,36 @@ A society admin of the listing's society, or a platform admin, can take a listin
 | Method | Path | Notes |
 |---|---|---|
 | POST | `/admin/listings/:id/remove` | `{note: string (trimmed, 5–1000)}` → `Listing` (status `removed`). 404 for non-members of the listing's society, 403 `society_admin_required` for a resident. Repeating it on a removed listing returns it unchanged (200). Every open report on the listing becomes `actioned`. |
+
+`PartyInfo` on a listing owner also carries `lentCount` (their bookings that ended COMPLETED or RESOLVED) and `neighboursHelped` (distinct borrowers among them). Counts only, no amounts.
+
+## Wanted requests
+
+A resident asks the society for an item or skill; neighbours offer, optionally pointing at one of their listings. No payment logic: an offer leads to the normal listing/booking flow.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/wanted?societyId=&kind=&category=&status=open&mine=1` | approved members only (404 outside). Hides requests by anyone blocked either way. Default `status=open`. Returns `Wanted[]` |
+| GET | `/wanted/:id` | approved member of its society, not blocked with the requester (404 otherwise). Returns `Wanted & {offers}`; the requester sees all offers, others only their own. |
+| POST | `/wanted` | `{societyId, kind, category, title (3-120), description? (<=2000), neededFrom?, neededUntil?}` returns 201 `Wanted`. 400 on unknown category, kind/category mismatch, `neededUntil` before `neededFrom`, `prohibited_item`. Emails residents with an active listing in that category (best effort). Rate limited 10/hour. |
+| PATCH | `/wanted/:id` | requester only (403): `{status: "open"\|"fulfilled"\|"closed"}` |
+| POST | `/wanted/:id/offer` | `{listingId?, message? (<=500)}` returns 201. 400 on own request or a listingId that is not your active listing in that society; 409 `request_not_open`, 409 `already_offered` (one offer per owner). Emails the requester. |
+
+`Wanted = {id, societyId, kind, category, title, description, neededFrom, neededUntil, status, requester: {id, displayName, towerName, flatNo}, offerCount, iOffered, createdAt, updatedAt}`. Account deletion deletes the user's offers and saved alerts and closes their requests (title and description blanked).
+
+## Listing alerts
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/listing-alerts` | my alerts |
+| POST | `/listing-alerts` | `{societyId, category?, q? (2-60), kind?}` (at least one filter) returns 201. Approved members only. 409 `alert_limit_reached` at 10 per user. |
+| DELETE | `/listing-alerts/:id` | own only, 404 otherwise; 204 |
+
+On `POST /listings`, residents of that society whose alert matches (category, kind, case-insensitive substring of title or description) get an email (best effort). Never the owner, never a blocked pair, only still-approved members.
+
+## Invite landing
+
+`GET /societies/invite/:code` (public) returns `{societyId, name, city, country, towerId, towers: [{id, name}]}` for a valid, unexpired code of a live society; 404 otherwise. No resident data. The web page `/join/<code>` uses it.
 
 ## Users: blocking and reporting
 

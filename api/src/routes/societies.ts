@@ -93,6 +93,25 @@ export async function societyRoutes(fastify: FastifyInstance) {
     return rows.map((r) => ({ id: r.id, name: r.name, city: r.city, country: regionFor(r.country).country, tier: r.tier, full: pilotFull(r.tier, Number(r.memberCount)) }));
   });
 
+  // Public invite landing (api/ROUTES.md "Invite landing"): society name + tower list only, no residents.
+  app.get(
+    "/societies/invite/:code",
+    {
+      schema: { params: z.object({ code: z.string().trim().toUpperCase().regex(/^[A-Z0-9]{6,12}$/) }) },
+    },
+    async (req) => {
+      const [row] = await db
+        .select({ societyId: inviteCodes.societyId, towerId: inviteCodes.towerId, expiresAt: inviteCodes.expiresAt, name: societies.name, city: societies.city, country: societies.country })
+        .from(inviteCodes)
+        .innerJoin(societies, eq(societies.id, inviteCodes.societyId))
+        .where(and(eq(inviteCodes.code, req.params.code), eq(societies.status, "live")))
+        .limit(1);
+      if (!row || row.expiresAt.getTime() <= Date.now()) throw notFound();
+      const ts = await db.select({ id: towers.id, name: towers.name }).from(towers).where(eq(towers.societyId, row.societyId)).orderBy(asc(towers.name));
+      return { societyId: row.societyId, name: row.name, city: row.city, country: regionFor(row.country).country, towerId: row.towerId, towers: ts };
+    },
+  );
+
   app.get("/societies/:id/towers", { schema: { params: z.object({ id: uuid }) } }, async (req) => {
     const [s] = await db.select({ id: societies.id }).from(societies).where(and(eq(societies.id, req.params.id), eq(societies.status, "live")));
     if (!s) throw notFound();

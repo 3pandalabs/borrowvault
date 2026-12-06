@@ -28,6 +28,7 @@ vi.hoisted(() => {
 vi.mock("../src/lib/mailer.js", () => ({
   sendMail: vi.fn(async () => {}),
   simpleMail: vi.fn(() => ({})),
+  mailerConfigured: vi.fn(() => true),
   actionMail: vi.fn(() => ({})),
 }));
 

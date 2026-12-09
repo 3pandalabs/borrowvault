@@ -14,6 +14,9 @@ export function Footer() {
           <Link href="/terms" className="hover:text-fg hover:underline">
             Terms
           </Link>
+          <Link href="/contact" className="hover:text-fg hover:underline">
+            Contact us
+          </Link>
           <Link href="/delete-account" className="hover:text-fg hover:underline">
             Delete account
           </Link>

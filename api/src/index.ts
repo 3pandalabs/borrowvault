@@ -12,6 +12,7 @@ import { removalRoutes } from "./routes/removalRequests.js";
 import { authRoutes } from "./routes/auth.js";
 import { bookingRoutes } from "./routes/bookings.js";
 import { chatRoutes } from "./routes/chat.js";
+import { contactRoutes } from "./routes/contact.js";
 import { listingRoutes } from "./routes/listings.js";
 import { metricsRoutes } from "./routes/metrics.js";
 import { moderationRoutes } from "./routes/moderation.js";
@@ -74,6 +75,7 @@ await app.register(pushRoutes);
 await app.register(userRoutes);
 await app.register(moderationRoutes);
 await app.register(metricsRoutes);
+await app.register(contactRoutes);
 
 app.listen({ port: env.PORT, host: "0.0.0.0" }).catch((err) => {
   app.log.error(err);

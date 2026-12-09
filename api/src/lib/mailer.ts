@@ -9,7 +9,7 @@ import { env } from "../env.js";
 // EVERY send fails soft: logged and counted, never thrown.
 // No booking action may fail because an email didn't go out.
 
-export type Mail = { to: string; subject: string; html: string; text: string };
+export type Mail = { to: string; subject: string; html: string; text: string; replyTo?: string };
 
 export type SendResult = { delivered: number; failed: number; skipped: number };
 
@@ -43,7 +43,7 @@ async function sendViaSmtp(messages: Mail[], log: (msg: string) => void): Promis
   let failed = 0;
   for (const m of messages) {
     try {
-      const info = await smtp().sendMail({ from, to: m.to, subject: m.subject, html: m.html, text: m.text });
+      const info = await smtp().sendMail({ from, to: m.to, subject: m.subject, html: m.html, text: m.text, ...(m.replyTo ? { replyTo: m.replyTo } : {}) });
       log(`smtp sent: ${info.response}`);
       delivered++;
     } catch (err) {
@@ -80,6 +80,7 @@ export async function sendMail(messages: Mail[], log: (msg: string) => void): Pr
             subject: m.subject,
             html: m.html,
             text: m.text,
+            ...(m.replyTo ? { replyTo: m.replyTo } : {}),
           })),
         }),
         signal: AbortSignal.timeout(10_000),

@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import "./globals.css";
 import { Footer } from "@/components/Footer";
+import { PandaHelper } from "@/components/PandaHelper";
 import { geistSans } from "@/lib/fonts";
 import { SITE_URL } from "@/lib/site";
 
@@ -34,6 +35,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <body className={`flex min-h-screen flex-col antialiased ${geistSans.variable}`}>
         <div className="flex-1">{children}</div>
         <Footer />
+        <PandaHelper />
       </body>
     </html>
   );

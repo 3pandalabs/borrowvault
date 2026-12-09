@@ -41,6 +41,9 @@ const schema = z.object({
   SMTP_PASS: optional,
   EMAIL_FROM_NAME: z.string().default("BorrowVault"),
 
+  // Where the web /contact form relays messages (Reply-To = the sender).
+  OPS_EMAIL: z.string().default("support@3pandalabs.com"),
+
   // Shared with the web Worker (sent as X-Internal-Secret on api-internal calls).
   // Only with it is X-Client-IP trusted for rate-limit keys. Optional.
   INTERNAL_SHARED_SECRET: optional,

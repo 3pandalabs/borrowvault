@@ -299,6 +299,15 @@ export const verifyEmail = (token: string) =>
 /** → 204; 409 `email_already_verified`; 429 after 3 / hour. */
 export const resendVerificationEmail = () => call<void>("/auth/verify-email/resend", { method: "POST" });
 
+// ---- contact ----
+
+export type ContactTopic = "general" | "safety" | "payments" | "delete_data" | "other";
+
+/** The web /contact form → 204; 429 `rate_limited`; 503 `mailer_unavailable`. A
+ *  bearer token, when present, adds the user id to the email (auth stays optional). */
+export const sendContact = (b: { name: string; email: string; topic: ContactTopic; message: string; website?: string }) =>
+  call<void>("/contact", { method: "POST", body: b });
+
 export const getMe = () => call<Me>("/me");
 export const updateMe = (b: {
   displayName?: string;

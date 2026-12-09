@@ -517,6 +517,18 @@ A report doesn't give the admin access to the rest of the conversation; only a D
 - DISPUTED: 72 h → escalated (platform admin notified). In a pilot society the platform admins are also emailed when the dispute is raised, since only they can rule.
 - Refund owed (p2p deposit after COMPLETED, or fee/+deposit after a paid CANCELLED): 24 h without `refund-confirm` → auto dispute (`category: "late"`, `raisedBy: "system"` on behalf of the borrower; COMPLETED/CANCELLED → DISPUTED is a system-only move). Its ruling's `awardPaise` = the amount the lender must still refund.
 
+## Contact
+
+| Method | Path | Auth | Body | Result |
+|---|---|---|---|---|
+| POST | `/contact` | — (a bearer token, if sent, adds the user id to the email) | `{ name (1–120), email, topic: "general"\|"safety"\|"payments"\|"delete_data"\|"other", message (1–4000), website? }` | 204; 429 `rate_limited`; 503 `mailer_unavailable` |
+
+The web's `/contact` form. Relays the message to `OPS_EMAIL` (default `support@3pandalabs.com`) through the normal mailer, with **Reply-To = the sender's email**, so ops answers straight from the inbox. Nothing is stored: the email is the record. Same shape as TransitVault's.
+
+- `website` is a honeypot (hidden on the form). When it's non-empty the API answers 204 and sends nothing.
+- Unlike every other send, a failure here is **not** silent: if the mailer is off or the send failed, the API answers 503 `mailer_unavailable` and the web shows the support address to write to directly.
+- 5 per hour per IP and 40 per hour across all callers (caps a flood of the one inbox).
+
 ## Ops
 
 **Request logs.** Fastify request logs keep the method and **path only**: any query string is replaced by `?[redacted]`, so search terms (`GET /listings?q=`), storage keys (`/storage/url?key=`) and the like never reach the 30-day logs.

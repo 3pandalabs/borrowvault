@@ -26,9 +26,10 @@ import {
 } from "../lib/adminRequests.js";
 import { approvedMembership, isPlatformAdmin, requireSocietyAdmin } from "../lib/authz.js";
 import { DomainError, forbidden, invalid, notFound } from "../lib/errors.js";
+import { findSocietyDuplicates } from "../lib/societyDuplicates.js";
 import { assertEmailVerified } from "../lib/emailVerification.js";
 import { notifyNominee, notifyPlatformAdmins, notifyUsers } from "../lib/notify.js";
-import { PILOT_MAX_MEMBERS, PILOT_MAX_VALUE_PAISE } from "../lib/pilot.js";
+import { PILOT_MAX_MEMBERS } from "../lib/pilot.js";
 import { formatMinor, regionFor } from "../lib/region.js";
 import { regionOfSociety } from "../lib/societyRegion.js";
 import { memberCountSql } from "../lib/societyTier.js";
@@ -216,6 +217,21 @@ export async function adminRequestRoutes(fastify: FastifyInstance) {
           .where(and(eq(adminRequests.requesterId, me), eq(adminRequests.kind, "new_society"), eq(adminRequests.status, "pending")))
           .limit(1);
         if (pending) throw conflictCode("request_pending");
+        // Soft duplicate block: a society like this (same name in the same area,
+        // or sitting on the same spot) already exists or is already being
+        // registered. The requester can override with confirmDuplicate after
+        // seeing the matches — two genuinely different societies can share a name.
+        if (!b.confirmDuplicate) {
+          const matches = await findSocietyDuplicates({
+            name: b.societyName,
+            country: b.country,
+            city: b.city,
+            postalCode: b.postalCode,
+            centerLat: b.centerLat,
+            centerLng: b.centerLng,
+          });
+          if (matches.length) throw new DomainError("CONFLICT", "duplicate_society", { matches });
+        }
       }
 
       let row: AdminRequestRow;
@@ -429,6 +445,25 @@ export async function adminRequestRoutes(fastify: FastifyInstance) {
     return platformViews(rows);
   });
 
+  // Likely duplicates of a pending new_society registration, for the reviewer.
+  // Same matcher as the request-time soft block, minus this request itself.
+  app.get("/platform/admin-requests/:id/duplicates", { preHandler: requireAuth, schema: { params: idParams } }, async (req) => {
+    await requirePlatformAdmin(req.userId!);
+    const r = await requestOr404(req.params.id);
+    if (r.kind !== "new_society") return [];
+    return findSocietyDuplicates(
+      {
+        name: r.societyName!,
+        country: r.country ?? "IN",
+        city: r.city!,
+        postalCode: r.postalCode!,
+        centerLat: r.centerLat!,
+        centerLng: r.centerLng!,
+      },
+      r.id,
+    );
+  });
+
   app.post(
     "/platform/admin-requests/:id/approve",
     { preHandler: requireAuth, schema: { params: idParams, body: approveBody } },
@@ -451,7 +486,7 @@ export async function adminRequestRoutes(fastify: FastifyInstance) {
       const cfg = regionFor(soc?.country);
       const pilot =
         done.kind === "new_society"
-          ? `\n\nIt starts as a pilot ${cfg.communityTerm}: up to ${PILOT_MAX_MEMBERS} members, deposits and replacement values up to ${formatMinor(PILOT_MAX_VALUE_PAISE, cfg.country)}, and the BorrowVault team rules disputes. We lift these limits once we verify the ${cfg.communityTerm}.`
+          ? `\n\nIt starts as a pilot ${cfg.communityTerm}: up to ${PILOT_MAX_MEMBERS} members, deposits and replacement values up to ${formatMinor(cfg.pilotMaxValueMinor, cfg.country)}, and the BorrowVault team rules disputes. We lift these limits once we verify the ${cfg.communityTerm}.`
           : "";
       await notifyUsers(
         [done.requesterId],

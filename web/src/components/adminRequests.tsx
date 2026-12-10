@@ -32,14 +32,21 @@ export const DOC_GUIDE: Record<DocKind, { label: string; hint: string }> = {
   },
 };
 
-export const PILOT_VALUE_CAP_PAISE = 500_000;
+/**
+ * Cap on a pilot listing's deposit and replacement value, in minor units
+ * (paise/cents), by the society's country: ₹5,000 (IN) or $2,000 (US).
+ * Mirrors the API's RegionConfig.pilotMaxValueMinor.
+ */
+export function pilotValueCapMinor(country: Country = "IN"): number {
+  return country === "US" ? 200_000 : 500_000;
+}
 
 /** The pilot rules (api/ROUTES.md "Pilot societies"), worded for the society's country. */
 export function pilotLimits(country: Country = "IN"): string[] {
   const t = terms(country);
   return [
     "Up to 50 members, admins included.",
-    `Deposits and replacement values up to ${formatMoney(PILOT_VALUE_CAP_PAISE, country)} per listing.`,
+    `Deposits and replacement values up to ${formatMoney(pilotValueCapMinor(country), country)} per listing.`,
     `The BorrowVault team rules disputes, not the ${t.community} admins.`,
   ];
 }

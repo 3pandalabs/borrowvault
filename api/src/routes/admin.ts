@@ -11,7 +11,7 @@ import { isPlatformAdmin, requireSocietyAdmin } from "../lib/authz.js";
 import { conflict, DomainError, forbidden, invalid, notFound } from "../lib/errors.js";
 import { societyAdminMayReview } from "../lib/adminRequests.js";
 import { notifySocietyAdmins, notifyUsers } from "../lib/notify.js";
-import { assertRoomForMember, isPilot, PILOT_MAX_VALUE_PAISE } from "../lib/pilot.js";
+import { assertRoomForMember, isPilot } from "../lib/pilot.js";
 import { COUNTRIES, formatMinor, regionFor, societyTimezone } from "../lib/region.js";
 import { regionOfSociety } from "../lib/societyRegion.js";
 import { approvedMemberCount, lockSocietyTier, memberCountSql } from "../lib/societyTier.js";
@@ -294,7 +294,7 @@ export async function adminRoutes(fastify: FastifyInstance) {
     await notifySocietyAdmins(
       s.id,
       `Your ${cfg.communityTerm} is now verified on BorrowVault`,
-      `"${s.name}" is now a verified ${cfg.communityTerm}. The pilot limits no longer apply: no member cap, no ${formatMinor(PILOT_MAX_VALUE_PAISE, cfg.country)} value cap, and ${cfg.communityTerm} admins can rule disputes.`,
+      `"${s.name}" is now a verified ${cfg.communityTerm}. The pilot limits no longer apply: no member cap, no ${formatMinor(cfg.pilotMaxValueMinor, cfg.country)} value cap, and ${cfg.communityTerm} admins can rule disputes.`,
       `/admin/${s.id}`,
     );
     return societyView({ ...u, memberCount: s.memberCount });

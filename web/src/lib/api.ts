@@ -59,6 +59,7 @@ import type {
   RatingInput,
   Society,
   SocietyAdmin,
+  SocietyMatch,
   SocietyPatch,
   SocietySearchResult,
   Tower,
@@ -129,7 +130,7 @@ const MESSAGE_COPY: Record<string, string> = {
   // Pilot societies and co-admin nominations (ROUTES.md).
   society_full:
     "This pilot society is full. Pilot societies can have up to 50 members, admins included, until BorrowVault verifies them.",
-  // Currency-neutral: the exact cap (₹5,000 / $5,000) is shown on the listing form itself.
+  // Currency-neutral: the exact cap (₹5,000 IN / $2,000 US) is shown on the listing form itself.
   pilot_value_cap: "In a pilot, a listing's deposit and replacement value are capped until it's verified.",
   pilot_platform_rules:
     "In a pilot society, the BorrowVault team rules disputes. Society admins can't rule until the society is verified.",
@@ -425,6 +426,9 @@ export const verifySociety = (societyId: string) =>
 /** Default `pending` (oldest first); other statuses newest first. docUrls last 10 min. */
 export const listPlatformAdminRequests = (status?: AdminRequestStatus) =>
   call<PlatformAdminRequest[]>(`/platform/admin-requests${qs({ status })}`);
+/** Likely duplicates of a pending new_society registration (empty for other kinds). */
+export const adminRequestDuplicates = (id: string) =>
+  call<SocietyMatch[]>(`/platform/admin-requests/${enc(id)}/duplicates`);
 export const approveAdminRequest = (id: string, b: ApproveAdminRequestInput) =>
   call<PlatformAdminRequest>(`/platform/admin-requests/${enc(id)}/approve`, { method: "POST", body: b });
 /** `note` is required (5–1000) and emailed to the requester. */

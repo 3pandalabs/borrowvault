@@ -20,7 +20,7 @@ import { notifyAlertMatches } from "../lib/listingAlerts.js";
 import { notifySocietyAdmins, notifyUsers } from "../lib/notify.js";
 import { clientKey, registerRateLimit } from "../plugins/rateLimit.js";
 import { assertPilotListingValues } from "../lib/pilot.js";
-import { societyTierOf } from "../lib/societyTier.js";
+import { societyTierAndCountry } from "../lib/societyTier.js";
 import { parseKey, presignDownload } from "../plugins/r2.js";
 
 const uuid = z.string().uuid();
@@ -305,18 +305,19 @@ export async function listingRoutes(fastify: FastifyInstance) {
     const { societyId, ...input } = req.body;
     await requireApprovedMember(me, societyId);
     const l = normalise(input, me);
+    const { tier, country: rawCountry } = await societyTierAndCountry(societyId);
+    const country = regionFor(rawCountry).country;
     // A free listing with no deposit never receives money, so it needs no payout handle.
     if (!(l.isFree && l.depositPaise === 0)) {
-      const [[u], [soc]] = await Promise.all([
-        db.select({ upiVpa: users.upiVpa, payRail: users.payRail, payHandle: users.payHandle }).from(users).where(eq(users.id, me)),
-        db.select({ country: societies.country }).from(societies).where(eq(societies.id, societyId)),
-      ]);
-      const country = regionFor(soc?.country).country;
+      const [u] = await db
+        .select({ upiVpa: users.upiVpa, payRail: users.payRail, payHandle: users.payHandle })
+        .from(users)
+        .where(eq(users.id, me));
       if (!u || !payoutOf(u, country)) {
         throw invalid(country === "US" ? "add your payout handle to your profile before lending" : "add your UPI ID to your profile before lending");
       }
     }
-    assertPilotListingValues(await societyTierOf(societyId), l);
+    assertPilotListingValues(tier, country, l);
     const [row] = await db
       .insert(listings)
       .values({
@@ -363,7 +364,8 @@ export async function listingRoutes(fastify: FastifyInstance) {
     );
     // Only when the patch touches a capped value, so pausing/archiving always works.
     if (patch.depositPaise !== undefined || patch.replacementValuePaise !== undefined) {
-      assertPilotListingValues(await societyTierOf(current.societyId), merged);
+      const { tier, country } = await societyTierAndCountry(current.societyId);
+      assertPilotListingValues(tier, country, merged);
     }
     // Existing bookings keep their frozen checklist/slot snapshots.
     const [row] = await db

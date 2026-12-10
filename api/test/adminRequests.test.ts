@@ -36,6 +36,8 @@ function newSociety(overrides: Record<string, unknown> = {}) {
   return {
     kind: "new_society",
     societyName: "Green Meadows",
+    state: "MH",
+    postalCode: "411045",
     city: "Pune",
     address: "Baner Road, Pune 411045",
     centerLat: 18.56,
@@ -233,6 +235,9 @@ describe("approving a new_society request", () => {
     const plan = newSocietyPlan(row, undefined, OTHER, now);
     expect(plan.society).toEqual({
       name: "Green Meadows",
+      country: "IN",
+      state: "MH",
+      postalCode: "411045",
       city: "Pune",
       centerLat: 18.56,
       centerLng: 73.78,
@@ -249,6 +254,7 @@ describe("approving a new_society request", () => {
       status: "approved",
       occupancy: "owner",
       via: "admin_request",
+      proofKey: row.residenceProofKey,
       approvedBy: OTHER,
       approvedAt: now,
       adminSince: now,

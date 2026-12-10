@@ -1,6 +1,6 @@
 "use client";
 
-import { Clock, Crosshair, Loader2, MapPin } from "lucide-react";
+import { AlertTriangle, Clock, Crosshair, Loader2, MapPin } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
@@ -16,12 +16,20 @@ import {
 import { ErrorText, Field, Loading, PageHeader, Panel } from "@/components/common";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
-import { createAdminRequest, errorMessage, myAdminRequests, tryGeo } from "@/lib/api";
+import { ApiError, createAdminRequest, errorMessage, myAdminRequests, tryGeo } from "@/lib/api";
 import { postalMeta, statesFor } from "@/lib/geoData";
 import { useAsync } from "@/lib/hooks";
 import { lookupPostal } from "@/lib/postal";
 import { terms } from "@/lib/terms";
-import type { Country, Occupancy } from "@/lib/types";
+import type { Country, Occupancy, SocietyMatch } from "@/lib/types";
+
+/** The duplicate-society soft block (api lib/societyDuplicates.ts): matches ride on the 409 body. */
+function duplicateMatches(err: unknown): SocietyMatch[] | null {
+  if (err instanceof ApiError && err.message === "duplicate_society" && Array.isArray(err.body?.matches)) {
+    return err.body!.matches as SocietyMatch[];
+  }
+  return null;
+}
 
 type Docs = { idProofKey: DocSlot; residenceProofKey: DocSlot };
 
@@ -51,6 +59,8 @@ export default function RegisterSocietyPage() {
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState<"upload" | "send" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  // Set when the server flags a likely-duplicate society; the user then joins it or registers anyway.
+  const [dupMatches, setDupMatches] = useState<SocietyMatch[] | null>(null);
   const [geoBusy, setGeoBusy] = useState(false);
   const [geoNote, setGeoNote] = useState<string | null>(null);
   const [postalBusy, setPostalBusy] = useState(false);
@@ -122,6 +132,7 @@ export default function RegisterSocietyPage() {
     e.preventDefault();
     setTried(true);
     setError(null);
+    setDupMatches(null);
     const missingText = (
       ["societyName", "state", "postalCode", "city", "address", "lat", "lng", "radius", "towerName", "flatNo", "committeeRole"] as const
     ).some((k) => !form[k].trim());
@@ -135,6 +146,14 @@ export default function RegisterSocietyPage() {
       setError("Fix the highlighted fields first.");
       return;
     }
+    await send(false);
+  }
+
+  // `confirmDuplicate` is set once the user has seen the duplicate warning and
+  // chosen to register anyway. The uploaded docs are reused across both passes.
+  async function send(confirmDuplicate: boolean) {
+    setError(null);
+    setDupMatches(null);
     try {
       setBusy("upload");
       const keys = await uploadDocs(docs, (k, key) => setDocs((d) => ({ ...d, [k]: { ...d[k], key } })));
@@ -156,11 +175,14 @@ export default function RegisterSocietyPage() {
         occupancy,
         committeeRole: form.committeeRole.trim(),
         ...(statement ? { statement } : {}),
+        ...(confirmDuplicate ? { confirmDuplicate: true } : {}),
         docs: keys,
       });
       router.push("/admin-requests?submitted=1");
     } catch (err) {
-      setError(errorMessage(err));
+      const matches = duplicateMatches(err);
+      if (matches) setDupMatches(matches);
+      else setError(errorMessage(err));
       setBusy(null);
     }
   }
@@ -336,9 +358,18 @@ export default function RegisterSocietyPage() {
           <DocPicker kind="residenceProof" slot={docs.residenceProofKey} onPick={setDoc("residenceProofKey")} showMissing={tried} />
         </Panel>
 
+        {dupMatches?.length ? (
+          <DuplicateNotice
+            matches={dupMatches}
+            community={t.community}
+            busy={!!busy}
+            onRegisterAnyway={() => send(true)}
+          />
+        ) : null}
+
         <ErrorText>{error}</ErrorText>
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={!!busy}>
+          <Button type="submit" disabled={!!busy || !!dupMatches?.length}>
             {busy ? <Loader2 className="animate-spin" /> : null}
             {busy === "upload" ? "Uploading documents…" : busy === "send" ? "Sending…" : "Send for verification"}
           </Button>
@@ -347,6 +378,68 @@ export default function RegisterSocietyPage() {
           </Link>
         </div>
       </form>
+    </div>
+  );
+}
+
+/** One line describing where/what a matched society is. */
+function matchDescription(m: SocietyMatch): string {
+  const parts: string[] = [];
+  if (m.distanceM != null) parts.push(m.distanceM < 1000 ? `${m.distanceM} m away` : `${(m.distanceM / 1000).toFixed(1)} km away`);
+  if (m.city) parts.push(m.city);
+  if (m.source === "society") parts.push(`live · ${m.memberCount ?? 0} member${m.memberCount === 1 ? "" : "s"}`);
+  else parts.push("already being registered by another resident");
+  return parts.join(" · ");
+}
+
+/**
+ * The duplicate-society soft block. We think this community already exists (or
+ * is already being registered), so steer the user to join it; but let them
+ * register anyway, because two real societies can share a name.
+ */
+function DuplicateNotice({
+  matches,
+  community,
+  busy,
+  onRegisterAnyway,
+}: {
+  matches: SocietyMatch[];
+  community: string;
+  busy: boolean;
+  onRegisterAnyway: () => void;
+}) {
+  return (
+    <div className="rounded-xl border border-amber-300 bg-amber-50 p-4">
+      <p className="flex items-center gap-2 font-medium text-amber-950">
+        <AlertTriangle className="size-4 shrink-0" /> This {community} may already be on BorrowVault
+      </p>
+      <p className="mt-1 text-sm text-amber-900">
+        If it&apos;s one of these, don&apos;t register it again — ask the admin for an invite or send a join request instead.
+        Each {community} should exist once so neighbours all land in the same place.
+      </p>
+      <ul className="mt-3 space-y-2">
+        {matches.map((m) => (
+          <li key={`${m.source}:${m.id}`} className="rounded-lg border border-amber-200 bg-white px-3 py-2">
+            <span className="block font-medium">{m.name}</span>
+            <span className="block text-sm text-fg-muted">{matchDescription(m)}</span>
+          </li>
+        ))}
+      </ul>
+      <div className="mt-3 flex flex-wrap items-center gap-3">
+        <Link href="/onboarding">
+          <Button type="button" size="sm">
+            Find and join it
+          </Button>
+        </Link>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={onRegisterAnyway}
+          className="text-sm text-amber-900 underline hover:text-amber-950 disabled:opacity-50"
+        >
+          {busy ? "Sending…" : "This is a different community — register it anyway"}
+        </button>
+      </div>
     </div>
   );
 }

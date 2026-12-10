@@ -47,7 +47,7 @@ app.addHook("onResponse", async (req) => {
 
 app.setErrorHandler((err: FastifyError & { code?: string; publicCode?: string }, req, reply) => {
   if (err instanceof DomainError) {
-    return reply.code(err.status).send({ error: err.message, code: err.code });
+    return reply.code(err.status).send({ error: err.message, code: err.code, ...(err.details ?? {}) });
   }
   if (err.validation) {
     return reply.code(400).send({ error: err.message || "invalid_request", code: "VALIDATION" });

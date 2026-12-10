@@ -27,6 +27,11 @@ export interface RegionConfig {
   unitTerm: string;
   /** Fallback IANA zone when a society has no explicit `timezone`. */
   defaultTimezone: string;
+  /**
+   * Cap on a pilot listing's deposit and replacement value, in minor units
+   * (paise for INR, cents for USD — both 1/100). IN ₹5,000, US $2,000.
+   */
+  pilotMaxValueMinor: number;
 }
 
 const CONFIGS: Record<Country, RegionConfig> = {
@@ -41,6 +46,7 @@ const CONFIGS: Record<Country, RegionConfig> = {
     communityTerm: "society",
     unitTerm: "flat",
     defaultTimezone: "Asia/Kolkata",
+    pilotMaxValueMinor: 500_000, // ₹5,000
   },
   US: {
     country: "US",
@@ -53,6 +59,7 @@ const CONFIGS: Record<Country, RegionConfig> = {
     communityTerm: "community",
     unitTerm: "unit",
     defaultTimezone: "America/New_York",
+    pilotMaxValueMinor: 200_000, // $2,000
   },
 };
 

@@ -1,14 +1,15 @@
 "use client";
 
-import { Check, FileCheck2, Loader2, MapPin, X } from "lucide-react";
+import { AlertTriangle, Check, FileCheck2, Loader2, MapPin, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import * as api from "@/lib/api";
-import { formatIST } from "@/lib/format";
+import { formatIST, formatMoney } from "@/lib/format";
 import { useAction, useAsync } from "@/lib/hooks";
-import type { AdminRequestStatus, PlatformAdminRequest } from "@/lib/types";
+import { terms } from "@/lib/terms";
+import type { AdminRequestStatus, PlatformAdminRequest, SocietyMatch } from "@/lib/types";
 import { cn } from "@/lib/utils";
-import { DocLink, KIND_LABEL, lengthError, mapsUrl, RequestStatusBadge, SocietyAdminsList } from "./adminRequests";
+import { DocLink, KIND_LABEL, lengthError, mapsUrl, pilotValueCapMinor, RequestStatusBadge, SocietyAdminsList } from "./adminRequests";
 import { EmptyState, ErrorText, LoadError, Loading, Panel, PanelTitle } from "./common";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/input";
@@ -18,6 +19,15 @@ const STATUS_TABS: AdminRequestStatus[] = ["pending", "nominated", "approved", "
 const DOC_URL_TTL_MS = 8 * 60 * 1000;
 
 type Loaded = { at: number; rows: PlatformAdminRequest[] };
+
+/** One line placing a matched society: distance, city, and whether it's live or still a pending registration. */
+function matchDescription(m: SocietyMatch): string {
+  const parts: string[] = [];
+  if (m.distanceM != null) parts.push(m.distanceM < 1000 ? `${m.distanceM} m away` : `${(m.distanceM / 1000).toFixed(1)} km away`);
+  if (m.city) parts.push(m.city);
+  parts.push(m.source === "society" ? `live · ${m.memberCount ?? 0} member${m.memberCount === 1 ? "" : "s"}` : "pending registration");
+  return parts.join(" · ");
+}
 
 export function AdminRequestsQueue() {
   const [status, setStatus] = useState<AdminRequestStatus>("pending");
@@ -140,6 +150,12 @@ function RequestReview({
   const [rejectNote, setRejectNote] = useState("");
   const approve = useAction();
   const reject = useAction();
+  // Likely duplicates of this proposed society (new_society only). Advisory —
+  // the reviewer decides; approving is never blocked.
+  const dups = useAsync<SocietyMatch[]>(
+    () => (r.kind === "new_society" ? api.adminRequestDuplicates(r.id) : Promise.resolve([])),
+    `req-dups:${r.id}`,
+  );
 
   const noteErr = lengthError("Note", note, 0, 1000);
   const rejectErr = lengthError("Reason", rejectNote, 5, 1000);
@@ -172,8 +188,9 @@ function RequestReview({
       </p>
       {r.resultingTier === "pilot" ? (
         <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
-          Approving creates a pilot society: up to 50 members, values up to ₹5,000, and disputes ruled by BorrowVault. Mark
-          it verified later from the societies list.
+          Approving creates a pilot {terms(p?.country ?? "IN").community}: up to 50 members, values up to{" "}
+          {formatMoney(pilotValueCapMinor(p?.country ?? "IN"), p?.country ?? "IN")}, and disputes ruled by BorrowVault. Mark it
+          verified later from the societies list.
         </p>
       ) : null}
       {r.kind === "nominate_admin" ? (
@@ -248,6 +265,34 @@ function RequestReview({
             {r.society.name}
           </Link>
         </p>
+      ) : null}
+
+      {p && dups.data?.length ? (
+        <div className="mb-4 rounded-lg border border-amber-300 bg-amber-50 p-3">
+          <p className="flex items-center gap-2 text-sm font-medium text-amber-950">
+            <AlertTriangle className="size-4 shrink-0" /> Possible duplicate{dups.data.length > 1 ? "s" : ""}
+          </p>
+          <p className="mt-1 text-xs text-amber-900">
+            A society like this already exists or is already being registered. Check before approving — approving creates a
+            second one.
+          </p>
+          <ul className="mt-2 space-y-1.5">
+            {dups.data.map((m) => (
+              <li key={`${m.source}:${m.id}`} className="text-sm">
+                <span className="font-medium">{m.name}</span>
+                <span className="text-fg-muted"> — {matchDescription(m)}</span>
+                {m.societyId ? (
+                  <>
+                    {" · "}
+                    <Link href={`/admin/${m.societyId}?tab=admins`} className="text-accent hover:underline">
+                      Open
+                    </Link>
+                  </>
+                ) : null}
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
 
       {r.statement ? (

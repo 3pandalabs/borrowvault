@@ -11,6 +11,13 @@ export async function societyTierOf(societyId: string, q: DbOrTx = db): Promise<
   return s.tier;
 }
 
+/** Tier + country for a society (the country drives the pilot value cap). 404 if unknown. */
+export async function societyTierAndCountry(societyId: string, q: DbOrTx = db): Promise<{ tier: string; country: string }> {
+  const [s] = await q.select({ tier: societies.tier, country: societies.country }).from(societies).where(eq(societies.id, societyId)).limit(1);
+  if (!s) throw notFound();
+  return s;
+}
+
 export async function approvedMemberCount(societyId: string, q: DbOrTx = db): Promise<number> {
   const [r] = await q
     .select({ n: sql<number>`count(*)::int` })

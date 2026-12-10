@@ -19,6 +19,8 @@ export class DomainError extends Error {
   constructor(
     public readonly code: ErrorCode,
     message: string,
+    /** Optional structured payload merged into the response body (e.g. duplicate-society matches). */
+    public readonly details?: Record<string, unknown>,
   ) {
     super(message);
     this.name = code;

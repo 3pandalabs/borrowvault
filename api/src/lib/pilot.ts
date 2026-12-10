@@ -1,4 +1,5 @@
 import { DomainError, forbidden, invalid } from "./errors.js";
+import { regionFor } from "./region.js";
 
 // Pilot societies (api/ROUTES.md "Pilot societies"). A society approved from a
 // self-serve new_society request starts as a pilot and stays one until a
@@ -8,8 +9,14 @@ export type SocietyTier = "pilot" | "verified";
 
 /** Approved memberships allowed in a pilot society, admins included. */
 export const PILOT_MAX_MEMBERS = 50;
-/** Cap on a listing's depositPaise and replacementValuePaise in a pilot (₹5,000). */
-export const PILOT_MAX_VALUE_PAISE = 500_000;
+
+/**
+ * Cap on a listing's deposit and replacement value in a pilot, in minor units
+ * (paise/cents), by the society's country: ₹5,000 (IN) or $2,000 (US).
+ */
+export function pilotMaxValueMinor(country: string | null | undefined): number {
+  return regionFor(country).pilotMaxValueMinor;
+}
 
 export const isPilot = (tier: string | null | undefined): boolean => tier === "pilot";
 
@@ -23,13 +30,18 @@ export function assertRoomForMember(tier: string, approvedCount: number): void {
   if (pilotFull(tier, approvedCount)) throw new DomainError("CONFLICT", "society_full");
 }
 
-/** 400 pilot_value_cap when a pilot listing's deposit or replacement value is over ₹5,000. */
+/**
+ * 400 pilot_value_cap when a pilot listing's deposit or replacement value is
+ * over the region cap (₹5,000 in IN, $2,000 in US).
+ */
 export function assertPilotListingValues(
   tier: string,
+  country: string | null | undefined,
   l: { depositPaise: number; replacementValuePaise?: number | null },
 ): void {
   if (!isPilot(tier)) return;
-  if (l.depositPaise > PILOT_MAX_VALUE_PAISE || (l.replacementValuePaise ?? 0) > PILOT_MAX_VALUE_PAISE) {
+  const cap = pilotMaxValueMinor(country);
+  if (l.depositPaise > cap || (l.replacementValuePaise ?? 0) > cap) {
     throw invalid("pilot_value_cap");
   }
 }

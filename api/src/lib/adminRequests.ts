@@ -38,6 +38,9 @@ export const newSocietyRequestBody = z.object({
   occupancy: z.enum(["owner", "tenant", "family"]),
   committeeRole,
   statement,
+  // Set after the requester sees the "a society like this already exists" warning
+  // and chooses to register anyway (lib/societyDuplicates.ts). Skips the soft block.
+  confirmDuplicate: z.boolean().optional(),
   // .strict(): RWA certificates and authorisation letters are no longer accepted.
   docs: z.object({ idProofKey: docKey, residenceProofKey: docKey }).strict(),
 });

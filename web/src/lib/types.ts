@@ -196,9 +196,27 @@ export type PlatformAdminRequest = AdminRequest & {
   docUrls: { idProof?: string; residenceProof?: string; rwaRegistration?: string; authorization?: string };
 };
 
+/** A society that looks like a duplicate of a proposed one (api lib/societyDuplicates.ts). */
+export type SocietyMatch = {
+  source: "society" | "pending_request";
+  id: string;
+  name: string;
+  city: string | null;
+  postalCode: string | null;
+  /** Metres from the proposed centre, or null if unknown. */
+  distanceM: number | null;
+  reason: "name" | "location" | "name_and_location";
+  /** source === "society" only. */
+  societyId?: string;
+  tier?: SocietyTier;
+  memberCount?: number;
+};
+
 export type NewSocietyRequestInput = {
   kind: "new_society";
   societyName: string;
+  /** Set to register anyway after being shown likely duplicates. */
+  confirmDuplicate?: boolean;
   country: Country;
   state: string;
   postalCode: string;

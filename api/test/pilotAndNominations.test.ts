@@ -218,23 +218,49 @@ describe("pilot listing value cap", () => {
   });
   const post = (body: object) => app.inject({ method: "POST", url: "/listings", headers: auth, payload: body });
 
+  // authz (requireApprovedMember) is mocked, so it consumes no fake.selects. The
+  // route's real selects, in order: society tier+country, then the payout handle.
+  const inIN = (tier: string) => [[{ tier, country: "IN" }], [{ upiVpa: "me@upi" }]];
+  const inUS = (tier: string) => [[{ tier, country: "US" }], [{ payRail: "venmo", payHandle: "@me" }]];
+
   it.each([
     ["deposit", { depositPaise: 500_001, replacementValuePaise: null }],
     ["replacement value", { replacementValuePaise: 500_001 }],
-  ])("%s over ₹5,000 in a pilot → 400 pilot_value_cap", async (_label, o) => {
-    fake.selects = [[{ upiVpa: "me@upi" }], [{ tier: "pilot" }]];
+  ])("%s over ₹5,000 in an India pilot → 400 pilot_value_cap", async (_label, o) => {
+    fake.selects = inIN("pilot");
     const res = await post(listing(o));
     expect(res.statusCode).toBe(400);
     expect(res.json()).toEqual({ error: "pilot_value_cap", code: "VALIDATION" });
     expect(fake.writes).toHaveLength(0);
   });
-  it("exactly ₹5,000 is allowed (reaches the insert)", async () => {
-    fake.selects = [[{ upiVpa: "me@upi" }], [{ tier: "pilot" }]];
+  it("exactly ₹5,000 is allowed in an India pilot (reaches the insert)", async () => {
+    fake.selects = inIN("pilot");
     await post(listing());
     expect(fake.writes[0]?.op).toBe("insert");
   });
+  it.each([
+    ["deposit", { depositPaise: 200_001, replacementValuePaise: null }],
+    ["replacement value", { depositPaise: 100_000, replacementValuePaise: 200_001 }],
+  ])("%s over $2,000 in a US pilot → 400 pilot_value_cap", async (_label, o) => {
+    fake.selects = inUS("pilot");
+    const res = await post(listing(o));
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({ error: "pilot_value_cap", code: "VALIDATION" });
+    expect(fake.writes).toHaveLength(0);
+  });
+  it("exactly $2,000 is allowed in a US pilot (reaches the insert)", async () => {
+    fake.selects = inUS("pilot");
+    await post(listing({ depositPaise: 200_000, replacementValuePaise: 200_000 }));
+    expect(fake.writes[0]?.op).toBe("insert");
+  });
+  it("₹5,000 would exceed the US cap: the same amount that passes in IN fails in a US pilot", async () => {
+    fake.selects = inUS("pilot");
+    const res = await post(listing({ depositPaise: 500_000, replacementValuePaise: null }));
+    expect(res.statusCode).toBe(400);
+    expect(res.json()).toEqual({ error: "pilot_value_cap", code: "VALIDATION" });
+  });
   it("a verified society isn't capped", async () => {
-    fake.selects = [[{ upiVpa: "me@upi" }], [{ tier: "verified" }]];
+    fake.selects = inIN("verified");
     await post(listing({ depositPaise: 2_000_000, replacementValuePaise: 3_000_000 }));
     expect(fake.writes[0]?.op).toBe("insert");
   });

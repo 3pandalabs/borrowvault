@@ -4,8 +4,8 @@ import {
   assertPilotListingValues,
   assertRoomForMember,
   PILOT_MAX_MEMBERS,
-  PILOT_MAX_VALUE_PAISE,
   pilotFull,
+  pilotMaxValueMinor,
 } from "../src/lib/pilot.js";
 
 // Pure pilot-society rules (api/ROUTES.md "Pilot societies").
@@ -26,21 +26,33 @@ describe("pilot member cap", () => {
   });
 });
 
-describe("pilot listing value cap (₹5,000)", () => {
-  it("allows up to 500000 paise for deposit and replacement value", () => {
-    expect(PILOT_MAX_VALUE_PAISE).toBe(500_000);
-    expect(() => assertPilotListingValues("pilot", { depositPaise: 500_000, replacementValuePaise: 500_000 })).not.toThrow();
-    expect(() => assertPilotListingValues("pilot", { depositPaise: 0, replacementValuePaise: null })).not.toThrow();
+describe("pilot listing value cap", () => {
+  it("caps at ₹5,000 (500000 paise) for India", () => {
+    expect(pilotMaxValueMinor("IN")).toBe(500_000);
+    expect(() => assertPilotListingValues("pilot", "IN", { depositPaise: 500_000, replacementValuePaise: 500_000 })).not.toThrow();
+    expect(() => assertPilotListingValues("pilot", "IN", { depositPaise: 0, replacementValuePaise: null })).not.toThrow();
+    expect(() => assertPilotListingValues("pilot", "IN", { depositPaise: 500_001 })).toThrow(
+      expect.objectContaining({ code: "VALIDATION", message: "pilot_value_cap", status: 400 }),
+    );
   });
-  it("rejects either value above it with 400 pilot_value_cap", () => {
-    for (const l of [{ depositPaise: 500_001 }, { depositPaise: 0, replacementValuePaise: 500_001 }]) {
-      expect(() => assertPilotListingValues("pilot", l)).toThrow(
-        expect.objectContaining({ code: "VALIDATION", message: "pilot_value_cap", status: 400 }),
-      );
-    }
+  it("caps at $2,000 (200000 cents) for the US", () => {
+    expect(pilotMaxValueMinor("US")).toBe(200_000);
+    expect(() => assertPilotListingValues("pilot", "US", { depositPaise: 200_000, replacementValuePaise: 200_000 })).not.toThrow();
+    // Over the US cap but under the IN cap: must still fail for a US society.
+    expect(() => assertPilotListingValues("pilot", "US", { depositPaise: 200_001 })).toThrow(
+      expect.objectContaining({ code: "VALIDATION", message: "pilot_value_cap", status: 400 }),
+    );
+    expect(() => assertPilotListingValues("pilot", "US", { depositPaise: 0, replacementValuePaise: 400_000 })).toThrow(
+      expect.objectContaining({ message: "pilot_value_cap" }),
+    );
   });
-  it("verified societies aren't capped", () => {
-    expect(() => assertPilotListingValues("verified", { depositPaise: 5_000_000, replacementValuePaise: 9_000_000 })).not.toThrow();
+  it("defaults an unknown/legacy country to the India cap", () => {
+    expect(pilotMaxValueMinor(null)).toBe(500_000);
+    expect(() => assertPilotListingValues("pilot", null, { depositPaise: 500_000 })).not.toThrow();
+  });
+  it("verified societies aren't capped, in either country", () => {
+    expect(() => assertPilotListingValues("verified", "IN", { depositPaise: 5_000_000, replacementValuePaise: 9_000_000 })).not.toThrow();
+    expect(() => assertPilotListingValues("verified", "US", { depositPaise: 5_000_000, replacementValuePaise: 9_000_000 })).not.toThrow();
   });
 });
 

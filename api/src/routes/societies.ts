@@ -4,8 +4,11 @@ import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
 import { requireAuth } from "../auth/plugin.js";
 import { db } from "../db/index.js";
+import { env } from "../env.js";
 import { bookings, inviteCodes, listings, memberships, societies, towers, units, users } from "../db/schema.js";
 import { approvedSocietyIds, isPlatformAdmin, isSocietyAdmin } from "../lib/authz.js";
+import { selectClientKey } from "../lib/clientKey.js";
+import { verifyTurnstile } from "../lib/turnstile.js";
 import { conflict, invalid, notFound } from "../lib/errors.js";
 import { sweepDueNominations } from "../lib/adminApproval.js";
 import { notifyJoinRequest } from "../lib/notify.js";
@@ -130,6 +133,8 @@ export async function societyRoutes(fastify: FastifyInstance) {
           flatNo: z.string().trim().min(1).max(20),
           occupancy: z.enum(["owner", "tenant", "family"]),
           proofKey: z.string().max(300).optional(),
+          // Cloudflare Turnstile token (lib/turnstile.ts). Ignored when disabled.
+          turnstileToken: z.string().max(2048).optional(),
         }),
       },
     },
@@ -137,6 +142,9 @@ export async function societyRoutes(fastify: FastifyInstance) {
       await assertEmailVerified(req.userId!);
       const societyId = req.params.id;
       const b = req.body;
+      if (!(await verifyTurnstile(b.turnstileToken, selectClientKey(req, env.INTERNAL_SHARED_SECRET), "join_society", (m) => req.log.warn(m)))) {
+        return reply.code(403).send({ error: "bot_check_failed", code: "FORBIDDEN" });
+      }
       const [s] = await db.select().from(societies).where(and(eq(societies.id, societyId), eq(societies.status, "live")));
       if (!s) throw notFound();
       // A full pilot can't approve anyone, so don't queue a request it can't grant.

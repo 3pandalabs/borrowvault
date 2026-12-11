@@ -27,6 +27,9 @@ import {
 import { approvedMembership, isPlatformAdmin, requireSocietyAdmin } from "../lib/authz.js";
 import { DomainError, forbidden, invalid, notFound } from "../lib/errors.js";
 import { findSocietyDuplicates } from "../lib/societyDuplicates.js";
+import { env } from "../env.js";
+import { selectClientKey } from "../lib/clientKey.js";
+import { verifyTurnstile } from "../lib/turnstile.js";
 import { assertEmailVerified } from "../lib/emailVerification.js";
 import { notifyNominee, notifyPlatformAdmins, notifyUsers } from "../lib/notify.js";
 import { PILOT_MAX_MEMBERS } from "../lib/pilot.js";
@@ -193,6 +196,9 @@ export async function adminRequestRoutes(fastify: FastifyInstance) {
       const me = req.userId!;
       await assertEmailVerified(me);
       const b = req.body;
+      if (!(await verifyTurnstile(b.turnstileToken, selectClientKey(req, env.INTERNAL_SHARED_SECRET), "admin_request", (m) => req.log.warn(m)))) {
+        return reply.code(403).send({ error: "bot_check_failed", code: "FORBIDDEN" });
+      }
       const problem = docKeyProblem(me, b);
       if (problem) throw invalid(problem);
 

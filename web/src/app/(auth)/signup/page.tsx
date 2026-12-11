@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { ErrorText, Field } from "@/components/common";
+import { Turnstile, turnstileEnabled } from "@/components/Turnstile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { ApiError, errorMessage, setTokens, signup } from "@/lib/api";
@@ -19,6 +20,9 @@ export default function SignupPage() {
   const [dial, setDial] = useState<DialCode>("+91");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  const [token, setToken] = useState<string | null>(null);
+  // Bump to re-render a fresh Turnstile widget after a failed submit (tokens are single-use).
+  const [widgetKey, setWidgetKey] = useState(0);
   // DPDP-style explicit consent. Client-side only: the signup API is unchanged.
   const [agreed, setAgreed] = useState(false);
   // Non-blocking typo guard (gmail.coma, gmial.com ...): a tap-to-fix hint only.
@@ -33,10 +37,14 @@ export default function SignupPage() {
       setError("Enter a valid mobile number for the selected country.");
       return;
     }
+    if (turnstileEnabled && !token) {
+      setError("Please complete the bot check below.");
+      return;
+    }
     setBusy(true);
     setError(null);
     try {
-      const res = await signup({ ...form, phone: toE164(dial, national) });
+      const res = await signup({ ...form, phone: toE164(dial, national), turnstileToken: token ?? undefined });
       setTokens(res.accessToken, res.refreshToken);
       router.push(next ?? "/onboarding");
     } catch (err) {
@@ -45,6 +53,9 @@ export default function SignupPage() {
           ? "Couldn't create that account. Try signing in instead."
           : errorMessage(err),
       );
+      // The token was spent; reset the widget for another try.
+      setToken(null);
+      setWidgetKey((k) => k + 1);
     } finally {
       setBusy(false);
     }
@@ -122,8 +133,9 @@ export default function SignupPage() {
             , including the use of my data as described there.
           </span>
         </label>
+        <Turnstile key={widgetKey} action="signup" onToken={setToken} />
         <ErrorText>{error}</ErrorText>
-        <Button type="submit" className="w-full" disabled={busy}>
+        <Button type="submit" className="w-full" disabled={busy || (turnstileEnabled && !token)}>
           {busy ? <Loader2 className="animate-spin" /> : null} Create account
         </Button>
       </form>

@@ -409,6 +409,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
             <PanelTitle>Raise a dispute</PanelTitle>
             <RaiseDisputeForm
               bookingId={b.id}
+              country={b.country}
               onCancel={() => setDisputing(false)}
               onDone={(fresh) => {
                 setDisputing(false);

@@ -14,6 +14,7 @@ import {
   uploadDocs,
 } from "@/components/adminRequests";
 import { ErrorText, Field, Loading, PageHeader, Panel } from "@/components/common";
+import { Turnstile, turnstileEnabled } from "@/components/Turnstile";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { ApiError, createAdminRequest, errorMessage, myAdminRequests, tryGeo } from "@/lib/api";
@@ -61,6 +62,8 @@ export default function RegisterSocietyPage() {
   const [error, setError] = useState<string | null>(null);
   // Set when the server flags a likely-duplicate society; the user then joins it or registers anyway.
   const [dupMatches, setDupMatches] = useState<SocietyMatch[] | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [widgetKey, setWidgetKey] = useState(0);
   const [geoBusy, setGeoBusy] = useState(false);
   const [geoNote, setGeoNote] = useState<string | null>(null);
   const [postalBusy, setPostalBusy] = useState(false);
@@ -146,6 +149,10 @@ export default function RegisterSocietyPage() {
       setError("Fix the highlighted fields first.");
       return;
     }
+    if (turnstileEnabled && !token) {
+      setError("Please complete the bot check below.");
+      return;
+    }
     await send(false);
   }
 
@@ -176,6 +183,7 @@ export default function RegisterSocietyPage() {
         committeeRole: form.committeeRole.trim(),
         ...(statement ? { statement } : {}),
         ...(confirmDuplicate ? { confirmDuplicate: true } : {}),
+        ...(token ? { turnstileToken: token } : {}),
         docs: keys,
       });
       router.push("/admin-requests?submitted=1");
@@ -183,6 +191,9 @@ export default function RegisterSocietyPage() {
       const matches = duplicateMatches(err);
       if (matches) setDupMatches(matches);
       else setError(errorMessage(err));
+      // The token was spent; reset the widget for another try.
+      setToken(null);
+      setWidgetKey((k) => k + 1);
       setBusy(null);
     }
   }
@@ -363,13 +374,15 @@ export default function RegisterSocietyPage() {
             matches={dupMatches}
             community={t.community}
             busy={!!busy}
+            disabled={turnstileEnabled && !token}
             onRegisterAnyway={() => send(true)}
           />
         ) : null}
 
+        <Turnstile key={widgetKey} action="admin_request" onToken={setToken} />
         <ErrorText>{error}</ErrorText>
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={!!busy || !!dupMatches?.length}>
+          <Button type="submit" disabled={!!busy || !!dupMatches?.length || (turnstileEnabled && !token)}>
             {busy ? <Loader2 className="animate-spin" /> : null}
             {busy === "upload" ? "Uploading documents…" : busy === "send" ? "Sending…" : "Send for verification"}
           </Button>
@@ -401,11 +414,13 @@ function DuplicateNotice({
   matches,
   community,
   busy,
+  disabled,
   onRegisterAnyway,
 }: {
   matches: SocietyMatch[];
   community: string;
   busy: boolean;
+  disabled?: boolean;
   onRegisterAnyway: () => void;
 }) {
   return (
@@ -433,7 +448,7 @@ function DuplicateNotice({
         </Link>
         <button
           type="button"
-          disabled={busy}
+          disabled={busy || disabled}
           onClick={onRegisterAnyway}
           className="text-sm text-amber-900 underline hover:text-amber-950 disabled:opacity-50"
         >

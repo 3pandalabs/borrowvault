@@ -41,6 +41,8 @@ export const newSocietyRequestBody = z.object({
   // Set after the requester sees the "a society like this already exists" warning
   // and chooses to register anyway (lib/societyDuplicates.ts). Skips the soft block.
   confirmDuplicate: z.boolean().optional(),
+  // Cloudflare Turnstile token (lib/turnstile.ts). Ignored when the check is disabled.
+  turnstileToken: z.string().max(2048).optional(),
   // .strict(): RWA certificates and authorisation letters are no longer accepted.
   docs: z.object({ idProofKey: docKey, residenceProofKey: docKey }).strict(),
 });
@@ -50,6 +52,8 @@ export const joinAdminRequestBody = z.object({
   societyId: z.string().uuid(),
   committeeRole,
   statement,
+  // Cloudflare Turnstile token (lib/turnstile.ts). Ignored when the check is disabled.
+  turnstileToken: z.string().max(2048).optional(),
   docs: z.object({ idProofKey: docKey }).strict(),
 });
 

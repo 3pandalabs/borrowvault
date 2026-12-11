@@ -217,6 +217,8 @@ export type NewSocietyRequestInput = {
   societyName: string;
   /** Set to register anyway after being shown likely duplicates. */
   confirmDuplicate?: boolean;
+  /** Cloudflare Turnstile token (ignored when the check is disabled). */
+  turnstileToken?: string;
   country: Country;
   state: string;
   postalCode: string;
@@ -238,6 +240,8 @@ export type JoinAdminRequestInput = {
   societyId: string;
   committeeRole: string;
   statement?: string;
+  /** Cloudflare Turnstile token (ignored when the check is disabled). */
+  turnstileToken?: string;
   docs: { idProofKey: string };
 };
 

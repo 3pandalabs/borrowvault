@@ -325,8 +325,9 @@ export default function TermsPage() {
           </li>
           <li>
             A newly registered society starts as a <strong>pilot</strong> until 3PandaLabs verifies it. A pilot society
-            has at most 50 members, and each listing’s deposit and replacement value can be at most ₹5,000. In a pilot
-            society, 3PandaLabs platform admins rule on disputes instead of society admins.
+            has at most 50 members, and each listing’s deposit and replacement value can be at most ₹5,000 (for communities
+            in India) or $2,000 (for communities in the United States). In a pilot society, 3PandaLabs platform admins rule
+            on disputes instead of society admins.
           </li>
           <li>
             Admins must act fairly and use residents’ data only for these tasks. If you think an admin acted unfairly,

@@ -15,7 +15,8 @@ import { deleteTokensOf } from "../lib/pushTokens.js";
 import { userView } from "../lib/users.js";
 import { sendVerificationEmail, verifyEmailToken } from "../lib/emailVerification.js";
 import { DomainError } from "../lib/errors.js";
-import { keyedLimiter } from "../lib/clientKey.js";
+import { keyedLimiter, selectClientKey } from "../lib/clientKey.js";
+import { verifyTurnstile } from "../lib/turnstile.js";
 import { globalLimiter, registerRateLimit } from "../plugins/rateLimit.js";
 
 // Auth, same scheme as RsvpVault: 15-min JWT access token + rotating opaque
@@ -74,11 +75,17 @@ export async function authRoutes(fastify: FastifyInstance) {
           password,
           displayName: z.string().trim().min(1).max(120),
           phone: phoneSchema,
+          // Cloudflare Turnstile token (lib/turnstile.ts). Ignored when the
+          // check is disabled (no TURNSTILE_SECRET).
+          turnstileToken: z.string().max(2048).optional(),
         }),
       },
     },
     async (req, reply) => {
       const b = req.body;
+      if (!(await verifyTurnstile(b.turnstileToken, selectClientKey(req, env.INTERNAL_SHARED_SECRET), "signup", (m) => req.log.warn(m)))) {
+        return reply.code(403).send({ error: "bot_check_failed", code: "FORBIDDEN" });
+      }
       const [user] = await db
         .insert(users)
         .values({

@@ -275,7 +275,7 @@ const enc = encodeURIComponent;
 
 // ---- auth / profile ----
 
-export const signup = (b: { email: string; password: string; displayName: string; phone: string }) =>
+export const signup = (b: { email: string; password: string; displayName: string; phone: string; turnstileToken?: string }) =>
   call<AuthResponse>("/auth/signup", { method: "POST", body: b, auth: false });
 export const login = (b: { email: string; password: string }) =>
   call<AuthResponse>("/auth/login", { method: "POST", body: b, auth: false });
@@ -326,7 +326,7 @@ export const getTowers = (societyId: string) =>
   call<Tower[]>(`/societies/${enc(societyId)}/towers`, { auth: false });
 export const joinSociety = (
   societyId: string,
-  b: { inviteCode?: string; towerId: string; flatNo: string; occupancy: Occupancy; proofKey?: string },
+  b: { inviteCode?: string; towerId: string; flatNo: string; occupancy: Occupancy; proofKey?: string; turnstileToken?: string },
 ) => call<Membership>(`/societies/${enc(societyId)}/join`, { method: "POST", body: b });
 
 export const presignStorage = (b: { purpose: PresignPurpose; mime: string; bytes: number }) =>

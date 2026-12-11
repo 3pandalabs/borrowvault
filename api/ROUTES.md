@@ -15,6 +15,10 @@ Phase 1 has **no payment gateway**. Rental fees (and optional P2P deposits) are 
 
 **Free listings.** A lender can offer any item or skill for free (`isFree: true`). A free listing stores no prices (all three are `null`) and every booking of it has `feePaise: 0`. It may still carry a refundable `depositPaise` (items only), handled exactly as for a paid listing under the society's deposit mode. When nothing has to move over UPI (fee 0, and the deposit is 0 or the society is in `declared` mode), **accepting skips the payment step**: the booking goes REQUESTED → ACCEPTED → DEPOSIT_HELD in one call (the second move is a system event, reason `no_payment_due`), `payment.confirmedAt` is set at once, and there is no `pay`/`confirm_payment` step and no 2 h payment timer. With fee 0 and a p2p deposit > 0 the payment step stays but covers only the deposit (`feePayment` is `null`, `depositPayment` is set). Clients show "Free" instead of a 0 amount.
 
+## Bot protection (Cloudflare Turnstile)
+
+Three public-write endpoints carry an optional Turnstile bot check (`api/src/lib/turnstile.ts`): `POST /auth/signup` (action `signup`), `POST /societies/:id/join` (action `join_society`), and `POST /admin-requests` (action `admin_request`, both `new_society` and `join_admin`). Each accepts an optional `turnstileToken` in its body. The check is **off** unless `TURNSTILE_SECRET` is set (like the mailer), so the app boots and the endpoints behave exactly as before until it's turned on. When enabled, the token must pass `siteverify` for that endpoint's action from a hostname in `TURNSTILE_HOSTNAMES`, else 403 `{error: "bot_check_failed", code: "FORBIDDEN"}`; a missing/invalid token or a siteverify error fails **closed**. The web embeds the widget only when `NEXT_PUBLIC_TURNSTILE_SITE_KEY` is baked in. To turn it on: create a managed widget for `borrowvault.3pandalabs.com` (+ `localhost`), set the sitekey in `web/.env.production` and redeploy the web, and set `TURNSTILE_SECRET` on the API.
+
 ## Auth / profile
 
 | Method | Path | Auth | Body → Response |

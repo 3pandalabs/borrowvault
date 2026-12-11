@@ -4,6 +4,7 @@ import { CheckCircle2, Clock, FileUp, Loader2, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { EmptyState, ErrorText, Field, PageHeader, Panel, selectClass } from "@/components/common";
+import { Turnstile, turnstileEnabled } from "@/components/Turnstile";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { errorMessage, getTowers, joinSociety, searchSocieties, uploadFile } from "@/lib/api";
@@ -32,6 +33,8 @@ export default function OnboardingPage() {
   const [busy, setBusy] = useState<"upload" | "join" | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [done, setDone] = useState<Membership | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [widgetKey, setWidgetKey] = useState(0);
 
   function pickFile(f: File | null) {
     setFileError(null);
@@ -48,6 +51,10 @@ export default function OnboardingPage() {
       setError("Upload a proof of residence, or enter the invite code your society admin shared.");
       return;
     }
+    if (turnstileEnabled && !token) {
+      setError("Please complete the bot check below.");
+      return;
+    }
     setError(null);
     try {
       let proofKey: string | undefined;
@@ -62,11 +69,15 @@ export default function OnboardingPage() {
         occupancy,
         inviteCode: inviteCode.trim() || undefined,
         proofKey,
+        turnstileToken: token ?? undefined,
       });
       setDone(m);
       refresh();
     } catch (err) {
       setError(errorMessage(err));
+      // The token was spent; reset the widget for another try.
+      setToken(null);
+      setWidgetKey((k) => k + 1);
     } finally {
       setBusy(null);
     }
@@ -243,8 +254,9 @@ export default function OnboardingPage() {
               </label>
             </Field>
 
+            <Turnstile key={widgetKey} action="join_society" onToken={setToken} />
             <ErrorText>{error}</ErrorText>
-            <Button type="submit" className="w-full sm:w-auto" disabled={!!busy || !towerId || !flatNo.trim()}>
+            <Button type="submit" className="w-full sm:w-auto" disabled={!!busy || !towerId || !flatNo.trim() || (turnstileEnabled && !token)}>
               {busy ? <Loader2 className="animate-spin" /> : null}
               {busy === "upload" ? "Uploading proof…" : busy === "join" ? "Sending…" : "Request to join"}
             </Button>

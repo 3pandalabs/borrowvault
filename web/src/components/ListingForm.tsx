@@ -4,7 +4,7 @@ import { ImagePlus, Loader2, Plus, Trash2, Wallet, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { errorMessage, getCategories, uploadFile } from "@/lib/api";
-import { formatMoney, paiseToRupeesInput, rupeesToPaise } from "@/lib/format";
+import { currencySymbol, formatMoney, paiseToRupeesInput, rupeesToPaise } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
 import { useSession } from "@/lib/session";
 import { terms } from "@/lib/terms";
@@ -48,6 +48,7 @@ export function ListingForm({
   const listingMembership = memberships.find((m) => m.societyId === listingSocietyId);
   const pilot = listingMembership?.societyTier === "pilot";
   const country = listingMembership?.country ?? "IN";
+  const sym = currencySymbol(country);
   const valueCap = pilotValueCapMinor(country);
   const valueCapLabel = formatMoney(valueCap, country);
 
@@ -121,9 +122,9 @@ export function ListingForm({
       ["Weekend price", weekend, weekendPaise],
       ["Replacement value", replacement, replacementValuePaise],
     ] as const) {
-      if (raw.trim() && val === null) return setError(`${label}: enter an amount in rupees, like 350 or 350.50.`);
+      if (raw.trim() && val === null) return setError(`${label}: enter an amount, like 350 or 350.50.`);
     }
-    if (kind === "item" && deposit.trim() && rupeesToPaise(deposit) === null) return setError("Deposit: enter an amount in rupees.");
+    if (kind === "item" && deposit.trim() && rupeesToPaise(deposit) === null) return setError("Deposit: enter an amount.");
     if (pilot && kind === "item" && (depositPaise > valueCap || (replacementValuePaise ?? 0) > valueCap)) {
       return setError(`Your ${terms(country).community} is a pilot. The deposit and replacement value can be at most ${valueCapLabel} each.`);
     }
@@ -253,13 +254,13 @@ export function ListingForm({
               Set at least one.{user.upiVpa ? ` Paid to your UPI ID: ${user.upiVpa}` : user.payHandle ? ` Paid to your ${user.payRail}: ${user.payHandle}` : ""}
             </p>
             <div className="grid gap-4 sm:grid-cols-3">
-              <Field label="Per hour (₹)" htmlFor="hr">
+              <Field label={`Per hour (${sym})`} htmlFor="hr">
                 <Input id="hr" inputMode="decimal" value={hourly} onChange={(e) => setHourly(e.target.value)} />
               </Field>
-              <Field label="Per day (₹)" htmlFor="day">
+              <Field label={`Per day (${sym})`} htmlFor="day">
                 <Input id="day" inputMode="decimal" value={daily} onChange={(e) => setDaily(e.target.value)} />
               </Field>
-              <Field label="Per weekend (₹)" htmlFor="wk">
+              <Field label={`Per weekend (${sym})`} htmlFor="wk">
                 <Input id="wk" inputMode="decimal" value={weekend} onChange={(e) => setWeekend(e.target.value)} />
               </Field>
             </div>
@@ -279,14 +280,14 @@ export function ListingForm({
         {kind === "item" ? (
           <div className="grid gap-4 sm:grid-cols-2">
             <Field
-              label="Deposit (₹)"
+              label={`Deposit (${sym})`}
               htmlFor="dep"
               hint={pilot ? `The most a dispute can award you. 0 for none. Up to ${valueCapLabel} in a pilot.` : "The most a dispute can award you. 0 for none."}
             >
               <Input id="dep" inputMode="decimal" value={deposit} onChange={(e) => setDeposit(e.target.value)} />
             </Field>
             <Field
-              label="Replacement value (₹, optional)"
+              label={`Replacement value (${sym}, optional)`}
               htmlFor="rep"
               hint={pilot ? `Up to ${valueCapLabel} in a pilot.` : undefined}
             >

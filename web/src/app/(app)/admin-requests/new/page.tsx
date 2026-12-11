@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState } from "react";
 import { DocPicker, type DocSlot, emptySlot, lengthError, uploadDocs } from "@/components/adminRequests";
 import { EmptyState, ErrorText, Field, Loading, PageHeader, Panel } from "@/components/common";
+import { Turnstile, turnstileEnabled } from "@/components/Turnstile";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { ApiError, createAdminRequest, errorMessage, myAdminRequests } from "@/lib/api";
@@ -73,6 +74,8 @@ function BecomeAdmin({ societyId }: { societyId: string }) {
   const [tried, setTried] = useState(false);
   const [busy, setBusy] = useState<"upload" | "send" | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [token, setToken] = useState<string | null>(null);
+  const [widgetKey, setWidgetKey] = useState(0);
 
   if (!membership) {
     return (
@@ -149,6 +152,10 @@ function BecomeAdmin({ societyId }: { societyId: string }) {
       setError("Fix the highlighted fields first.");
       return;
     }
+    if (turnstileEnabled && !token) {
+      setError("Please complete the bot check below.");
+      return;
+    }
     try {
       setBusy("upload");
       const keys = await uploadDocs(docs, (k, key) => setDocs((d) => ({ ...d, [k]: { ...d[k], key } })));
@@ -159,6 +166,7 @@ function BecomeAdmin({ societyId }: { societyId: string }) {
         societyId,
         committeeRole: committeeRole.trim(),
         ...(s ? { statement: s } : {}),
+        ...(token ? { turnstileToken: token } : {}),
         docs: keys,
       });
       router.push("/admin-requests?submitted=1");
@@ -173,6 +181,9 @@ function BecomeAdmin({ societyId }: { societyId: string }) {
       } else {
         setError(errorMessage(err));
       }
+      // The token was spent; reset the widget for another try.
+      setToken(null);
+      setWidgetKey((k) => k + 1);
       setBusy(null);
     }
   }
@@ -221,9 +232,10 @@ function BecomeAdmin({ societyId }: { societyId: string }) {
           />
         </Panel>
 
+        <Turnstile key={widgetKey} action="admin_request" onToken={setToken} />
         <ErrorText>{error}</ErrorText>
         <div className="flex flex-wrap items-center gap-3">
-          <Button type="submit" disabled={!!busy}>
+          <Button type="submit" disabled={!!busy || (turnstileEnabled && !token)}>
             {busy ? <Loader2 className="animate-spin" /> : null}
             {busy === "upload" ? "Uploading ID proof…" : busy === "send" ? "Sending…" : "Send for verification"}
           </Button>

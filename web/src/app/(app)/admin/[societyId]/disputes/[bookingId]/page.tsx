@@ -159,7 +159,7 @@ function RulingForm({ b, onDone }: { b: BookingDetail; onDone: (b: BookingDetail
   const paise = rupeesToPaise(award);
   const err =
     award.trim() && paise === null
-      ? "Enter the award in rupees."
+      ? "Enter the award amount."
       : paise !== null && paise > d.claimedPaise
         ? `The award can't exceed the claim (${money(d.claimedPaise)}).`
         : null;

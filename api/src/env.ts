@@ -48,6 +48,14 @@ const schema = z.object({
   // Only with it is X-Client-IP trusted for rate-limit keys. Optional.
   INTERNAL_SHARED_SECRET: optional,
 
+  // Cloudflare Turnstile bot check (lib/turnstile.ts). Optional, like the mailer:
+  // unset TURNSTILE_SECRET → the check is disabled and signup/join/registration
+  // behave exactly as before. When set, those requests must carry a token that
+  // siteverify accepts from one of TURNSTILE_HOSTNAMES, so turn it on only once
+  // the web is deploying the widget (NEXT_PUBLIC_TURNSTILE_SITE_KEY).
+  TURNSTILE_SECRET: optional,
+  TURNSTILE_HOSTNAMES: z.string().default("borrowvault.3pandalabs.com"),
+
   // Expo push service (chat push). Optional: unset → pushes are sent without an
   // Authorization header (fine unless "enhanced push security" is turned on in EAS).
   EXPO_ACCESS_TOKEN: optional,

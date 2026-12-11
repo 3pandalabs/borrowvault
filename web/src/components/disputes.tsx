@@ -3,7 +3,7 @@
 import { ImagePlus, Loader2, Star, X } from "lucide-react";
 import { useState } from "react";
 import { errorMessage, raiseDispute, rateBooking, respondDispute, tryGeo, uploadBookingMedia } from "@/lib/api";
-import { formatCountdown, formatMoney, formatIST, rupeesToPaise } from "@/lib/format";
+import { currencySymbol, formatCountdown, formatMoney, formatIST, rupeesToPaise } from "@/lib/format";
 import type { BookingDetail, Country, Dispute, DisputeCategory, DisputeStatus, MediaPhase } from "@/lib/types";
 import { ErrorText, Field, selectClass } from "./common";
 import { MediaGrid } from "./inspections";
@@ -128,10 +128,12 @@ export async function uploadEvidence(
 
 export function RaiseDisputeForm({
   bookingId,
+  country,
   onDone,
   onCancel,
 }: {
   bookingId: string;
+  country: Country;
   onDone: (b: BookingDetail) => void;
   onCancel: () => void;
 }) {
@@ -145,7 +147,7 @@ export function RaiseDisputeForm({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const claimedPaise = claim.trim() ? rupeesToPaise(claim) : 0;
-    if (claimedPaise === null) return setError("Enter the claim in rupees.");
+    if (claimedPaise === null) return setError("Enter the claim amount.");
     if (description.trim().length < 10) return setError("Describe what happened in at least 10 characters.");
     setError(null);
     try {
@@ -171,7 +173,7 @@ export function RaiseDisputeForm({
         </select>
       </Field>
       <Field
-        label="Claim (₹)"
+        label={`Claim (${currencySymbol(country)})`}
         htmlFor="claim"
         hint="Up to the deposit or the item's replacement value, whichever is higher. A borrower may claim up to the fee plus deposit. 0 to just put it on record."
       >
@@ -215,7 +217,7 @@ export function RespondDisputeForm({
   async function submit(e: React.FormEvent) {
     e.preventDefault();
     const offerPaise = offer.trim() ? rupeesToPaise(offer) : undefined;
-    if (offerPaise === null) return setError("Enter the offer in rupees.");
+    if (offerPaise === null) return setError("Enter the offer amount.");
     if (offerPaise !== undefined && offerPaise > claimedPaise) return setError(`An offer can't exceed the claim (${formatMoney(claimedPaise, country)}).`);
     setBusy(true);
     setError(null);
@@ -234,7 +236,7 @@ export function RespondDisputeForm({
         <Textarea id="resp" required rows={3} value={text} onChange={(e) => setText(e.target.value)} />
       </Field>
       <Field
-        label="Offer to settle (₹, optional)"
+        label={`Offer to settle (${currencySymbol(country)}, optional)`}
         htmlFor="offer"
         hint={`The claim is ${formatMoney(claimedPaise, country)}. You can respond once. If they accept your offer, it's settled without a ruling.`}
       >

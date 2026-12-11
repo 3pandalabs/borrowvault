@@ -182,6 +182,12 @@ export default function PrivacyPage() {
             Your IP address and basic request details, which our servers use to block abuse (rate limiting) and record
             in short-lived logs for security and debugging.
           </li>
+          <li>
+            <strong>Visit counts, in total only:</strong> we count visits to this site ourselves — the day, the section
+            of the site, the kind of place the visit came from (for example Facebook, WhatsApp, or a site that links to
+            us), the country and the type of device. We don’t store your IP address, your browser details or anything
+            that identifies you, we set no cookies for it, and we keep no record of any one visitor.
+          </li>
         </UL>
       </Section>
 

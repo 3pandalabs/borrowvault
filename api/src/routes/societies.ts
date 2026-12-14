@@ -1,4 +1,4 @@
-import { and, asc, eq, gt, ilike, isNull, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, ilike, inArray, isNull, sql } from "drizzle-orm";
 import type { FastifyInstance } from "fastify";
 import type { ZodTypeProvider } from "fastify-type-provider-zod";
 import { z } from "zod";
@@ -221,6 +221,54 @@ export async function societyRoutes(fastify: FastifyInstance) {
         flatNo: b.flatNo.toUpperCase(),
       });
       return reply.code(201).send(view);
+    },
+  );
+
+  // Founding-member onboarding card (web home). The caller's approved membership in
+  // :id, plus the counts + invite code that card needs. 404 outside the caller's
+  // approved societies. `isFounder` is purely cosmetic (societies.created_by).
+  app.get(
+    "/societies/:id/founding",
+    { preHandler: requireAuth, schema: { params: z.object({ id: uuid }) } },
+    async (req) => {
+      const societyId = req.params.id;
+      const [s] = await db
+        .select({ createdBy: societies.createdBy, country: societies.country, tier: societies.tier })
+        .from(societies)
+        .where(and(eq(societies.id, societyId), eq(societies.status, "live")));
+      if (!s) throw notFound();
+      // Must be an approved member to see it (and to learn their tower). 404 otherwise.
+      const [mine] = await db
+        .select({ towerId: units.towerId })
+        .from(memberships)
+        .leftJoin(units, eq(units.id, memberships.unitId))
+        .where(and(eq(memberships.userId, req.userId!), eq(memberships.societyId, societyId), eq(memberships.status, "approved")));
+      if (!mine) throw notFound();
+
+      const towerId = mine.towerId;
+      const [listed] = await db
+        .select({ n: sql<number>`count(*)::int` })
+        .from(listings)
+        .where(and(eq(listings.ownerId, req.userId!), eq(listings.societyId, societyId), inArray(listings.status, ["active", "paused"])));
+      let inviteCode: string | null = null;
+      if (towerId) {
+        const [code] = await db
+          .select({ code: inviteCodes.code })
+          .from(inviteCodes)
+          .where(and(eq(inviteCodes.societyId, societyId), eq(inviteCodes.towerId, towerId), gt(inviteCodes.expiresAt, new Date())))
+          .orderBy(desc(inviteCodes.createdAt))
+          .limit(1);
+        inviteCode = code?.code ?? null;
+      }
+      return {
+        isFounder: s.createdBy === req.userId,
+        tier: s.tier,
+        community: regionFor(s.country).communityTerm,
+        memberCount: await approvedMemberCount(societyId),
+        myListingCount: Number(listed?.n ?? 0),
+        towerId,
+        inviteCode,
+      };
     },
   );
 

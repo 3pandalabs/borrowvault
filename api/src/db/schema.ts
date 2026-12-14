@@ -184,6 +184,10 @@ export const societies = pgTable("societies", {
   // until a platform admin marks it verified. Pre-existing rows are verified.
   tier: text("tier", { enum: ["pilot", "verified"] }).notNull().default("verified"),
   verifiedAt: ts("verified_at"),
+  // The resident whose new_society request opened this society — its founder.
+  // Null on pre-existing rows and societies made by direct POST /platform/societies.
+  // Drives only the cosmetic "founding member" onboarding (home FoundingMemberCard).
+  createdBy: uuid("created_by").references(() => users.id),
   createdAt: ts("created_at").notNull().defaultNow(),
 }, (t) => [
   check("societies_tier", sql`${t.tier} in ('pilot', 'verified')`),

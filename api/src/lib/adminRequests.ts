@@ -215,6 +215,7 @@ export function newSocietyPlan(r: AdminRequestRow, o: ApproveBody, reviewerId: s
       radiusM: o?.radiusM ?? r.radiusM!,
       status: "live" as const,
       tier: "pilot" as const, // a platform admin marks it verified later
+      createdBy: r.requesterId, // founder, for the founding-member onboarding card
     },
     towerName: r.towerName!,
     flatNo: r.flatNo!.toUpperCase(),

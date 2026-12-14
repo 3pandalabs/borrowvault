@@ -117,6 +117,17 @@ export type SocietyPatch = {
 
 export type InviteCode = { code: string; towerId: string; towerName: string; expiresAt: string; usedCount: number };
 
+/** Founding-member card data (GET /societies/:id/founding). `isFounder` is cosmetic. */
+export type Founding = {
+  isFounder: boolean;
+  tier: SocietyTier;
+  community: string;
+  memberCount: number;
+  myListingCount: number;
+  towerId: string | null;
+  inviteCode: string | null;
+};
+
 export type PresignPurpose = "proof" | "listing_photo" | "admin_doc";
 
 // ---- Admin requests (becoming a society admin) ----

@@ -244,6 +244,7 @@ describe("approving a new_society request", () => {
       radiusM: 300,
       status: "live",
       tier: "pilot",
+      createdBy: ME,
     });
     expect(resultingTier(row)).toBe("pilot");
     expect(plan.towerName).toBe("A");

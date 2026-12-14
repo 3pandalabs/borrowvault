@@ -93,7 +93,7 @@ export function FoundingMemberCard({ founding, membership }: { founding: Foundin
         </span>
       </PanelTitle>
       <p className="-mt-1 mb-4 text-sm text-fg-muted">
-        You started this {t.community} on BorrowVault. Invite your {t.neighbours} and list a few things, and it&apos;ll come alive.
+        {`You started this ${t.community} on BorrowVault. Invite your ${t.neighbours} and list a few things, and it'll come alive.`}
       </p>
 
       {/* Progress towards a small founding circle */}

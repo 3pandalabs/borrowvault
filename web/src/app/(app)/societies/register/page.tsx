@@ -205,10 +205,12 @@ export default function RegisterSocietyPage() {
       <div className="mx-auto max-w-lg">
         <Panel className="text-center">
           <Clock className="mx-auto size-10 text-amber-500" />
-          <h1 className="mt-3 text-xl font-semibold">Your registration is under review</h1>
+          <h1 className="mt-3 text-xl font-semibold">
+            You&apos;re founding <span className="text-accent">{pending.societyName}</span>
+          </h1>
           <p className="mt-2 text-sm text-fg-muted">
-            BorrowVault is checking the request for <span className="font-medium text-fg">{pending.societyName}</span>.
-            You can have one society registration open at a time.
+            BorrowVault is verifying it — usually within a day. The moment it&apos;s live, you&apos;ll be its first admin and
+            we&apos;ll give you a neighbour invite link and QR code to share. You can have one {t.community} registration open at a time.
           </p>
           <Link href="/admin-requests" className="mt-5 inline-block">
             <Button>See my requests</Button>

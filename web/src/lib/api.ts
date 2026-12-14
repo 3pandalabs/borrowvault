@@ -33,6 +33,7 @@ import type {
   Conversation,
   ConversationSummary,
   DisputeCategory,
+  Founding,
   Geo,
   Inspection,
   InspectionPhase,
@@ -324,6 +325,8 @@ export const searchSocieties = (q: string) =>
   call<SocietySearchResult[]>(`/societies${qs({ q })}`, { auth: false });
 export const getTowers = (societyId: string) =>
   call<Tower[]>(`/societies/${enc(societyId)}/towers`, { auth: false });
+/** Founding-member card data; 404 unless the caller is an approved member of :id. */
+export const getFounding = (societyId: string) => call<Founding>(`/societies/${enc(societyId)}/founding`);
 export const joinSociety = (
   societyId: string,
   b: { inviteCode?: string; towerId: string; flatNo: string; occupancy: Occupancy; proofKey?: string; turnstileToken?: string },

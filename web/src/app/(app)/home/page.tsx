@@ -4,9 +4,10 @@ import { Building2, CalendarClock, Clock, Package, Plus, Search, Wallet } from "
 import Link from "next/link";
 import { BookingRow } from "@/components/bookings";
 import { EmptyState, Loading, PageHeader, Panel, PanelTitle, TrustBadge } from "@/components/common";
+import { FoundingMemberCard, foundingGraduated } from "@/components/FoundingMemberCard";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { listBookings } from "@/lib/api";
+import { getFounding, listBookings, myAdminRequests } from "@/lib/api";
 import { formatZoned } from "@/lib/format";
 import { terms } from "@/lib/terms";
 import { useAsync } from "@/lib/hooks";
@@ -15,9 +16,24 @@ import { useSession } from "@/lib/session";
 const STATUS_VARIANT = { pending: "warn", approved: "good", rejected: "bad", revoked: "muted" } as const;
 
 export default function HomePage() {
-  const { user, memberships, approved } = useSession();
+  const { user, memberships, approved, adminOf } = useSession();
   const bookings = useAsync(() => listBookings(), approved.length ? "bookings" : null);
   const needsMe = (bookings.data ?? []).filter((b) => b.nextAction && !b.nextAction.startsWith("wait_"));
+
+  // A founder of a young pilot society gets the founding-member onboarding card
+  // until they've invited neighbours and listed a few things (see FoundingMemberCard).
+  const founderMembership = adminOf.find((m) => m.societyTier === "pilot") ?? null;
+  const founding = useAsync(
+    () => getFounding(founderMembership!.societyId),
+    founderMembership ? `founding:${founderMembership.societyId}` : null,
+  );
+  const showFounding = !!founding.data?.isFounder && !foundingGraduated(founding.data);
+
+  // A founder whose new_society request is still under review has no society yet, so
+  // greet them with a "founding X" holding card instead of the generic "join" prompt.
+  // Only fetched for users with no approved society (the onboarding audience).
+  const requests = useAsync(myAdminRequests, approved.length ? null : "my-admin-requests");
+  const pendingSociety = requests.data?.find((r) => r.kind === "new_society" && r.status === "pending") ?? null;
 
   return (
     <>
@@ -57,6 +73,9 @@ export default function HomePage() {
 
       <div className="grid gap-6 lg:grid-cols-3">
         <div className="space-y-6 lg:col-span-2">
+          {showFounding && founderMembership && founding.data ? (
+            <FoundingMemberCard founding={founding.data} membership={founderMembership} />
+          ) : null}
           {approved.length ? (
             <Panel>
               <PanelTitle aside={<Link href="/bookings" className="text-sm text-accent hover:underline">All bookings</Link>}>
@@ -86,7 +105,18 @@ export default function HomePage() {
           ) : (
             <Panel>
               <PanelTitle>Get started</PanelTitle>
-              {memberships.some((m) => m.status === "pending") ? (
+              {pendingSociety ? (
+                <EmptyState
+                  icon={<Clock />}
+                  title={`You're founding ${pendingSociety.societyName}`}
+                  body={`BorrowVault is verifying your ${terms(pendingSociety.proposedSociety?.country).community} — usually within a day. The moment it's live you'll be its admin, with an invite link and QR to bring your ${terms(pendingSociety.proposedSociety?.country).neighbours} in.`}
+                  action={
+                    <Link href="/admin-requests">
+                      <Button size="sm">See my request</Button>
+                    </Link>
+                  }
+                />
+              ) : memberships.some((m) => m.status === "pending") ? (
                 <EmptyState
                   icon={<Clock />}
                   title="Waiting for your society admin"

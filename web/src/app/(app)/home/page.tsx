@@ -20,9 +20,10 @@ export default function HomePage() {
   const bookings = useAsync(() => listBookings(), approved.length ? "bookings" : null);
   const needsMe = (bookings.data ?? []).filter((b) => b.nextAction && !b.nextAction.startsWith("wait_"));
 
-  // A founder of a young pilot society gets the founding-member onboarding card
-  // until they've invited neighbours and listed a few things (see FoundingMemberCard).
-  const founderMembership = adminOf.find((m) => m.societyTier === "pilot") ?? null;
+  // A founder of a still-young society gets the founding-member onboarding card
+  // until enough neighbours have joined (gate keys on member count, not tier; see
+  // FoundingMemberCard). isFounder (API) keeps it to the actual founder.
+  const founderMembership = adminOf[0] ?? null;
   const founding = useAsync(
     () => getFounding(founderMembership!.societyId),
     founderMembership ? `founding:${founderMembership.societyId}` : null,

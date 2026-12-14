@@ -134,6 +134,13 @@
       "when": 1796500000000,
       "tag": "0018_society_founder",
       "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1796600000000,
+      "tag": "0019_backfill_society_founder",
+      "breakpoints": true
     }
   ]
 }

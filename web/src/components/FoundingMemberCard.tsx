@@ -15,9 +15,15 @@ import type { Founding, Membership } from "@/lib/types";
 // motivating goal — nothing in the app gates on it (borrowing works from member 1).
 const GOAL = 5;
 
-/** Both founding tasks done → the parent stops rendering this card. */
+/**
+ * The community has enough neighbours that the founder no longer needs the
+ * bootstrapping nudge → the parent stops rendering this card. Keyed on member
+ * count (not tier), so any still-young community a founder started qualifies,
+ * and it retires on its own once the society fills out. Listing a few things
+ * stays a checklist item but doesn't keep the card alive forever.
+ */
 export function foundingGraduated(f: Founding): boolean {
-  return f.memberCount >= GOAL && f.myListingCount >= 3;
+  return f.memberCount >= GOAL;
 }
 
 /**

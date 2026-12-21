@@ -18,10 +18,10 @@
     "userInterfaceStyle": "light",
     "ios": {
       "supportsTablet": true,
-      "bundleIdentifier": "com.threepanda.borrowvault"
+      "bundleIdentifier": "com.threepandalabs.borrowvault"
     },
     "android": {
-      "package": "com.threepanda.borrowvault",
+      "package": "com.threepandalabs.borrowvault",
       "adaptiveIcon": {
         "backgroundColor": "#161A22",
         "foregroundImage": "./assets/android-icon-foreground.png",
@@ -52,7 +52,7 @@
       [
         "expo-camera",
         {
-          "cameraPermission": "BorrowVault uses your camera to take handover and return photos of the item, so you and your neighbour both have a time-stamped record of its condition. Photos are taken only when you tap the shutter.",
+          "cameraPermission": "BorrowVault uses your camera to take handover and return photos of the item, so you and the other person both have a time-stamped record of its condition. Photos are taken only when you tap the shutter.",
           "microphonePermission": false,
           "recordAudioAndroid": false
         }
@@ -60,7 +60,7 @@
       [
         "expo-location",
         {
-          "locationWhenInUsePermission": "BorrowVault uses your location only while the handover or return camera screen is open. It checks your position about every 2 seconds there, to confirm the photos are taken inside your society. It never uses your location in the background.",
+          "locationWhenInUsePermission": "BorrowVault uses your location only while the handover or return camera screen is open. It checks your position about every 2 seconds there, to confirm the photos are taken inside your community. It never uses your location in the background.",
           "locationAlwaysAndWhenInUsePermission": false,
           "locationAlwaysPermission": false,
           "isAndroidBackgroundLocationEnabled": false,
@@ -71,7 +71,7 @@
         "expo-image-picker",
         {
           "photosPermission": "BorrowVault lets you choose photos for your listings and your address proof. You pick each photo yourself. Handover and return photos always use the in-app camera.",
-          "cameraPermission": "BorrowVault uses your camera to photograph your address proof (for example, a maintenance bill or rent agreement) for your society admin to verify.",
+          "cameraPermission": "BorrowVault uses your camera to photograph your address proof (for example, a utility bill or lease) for your community admin to verify.",
           "microphonePermission": false
         }
       ],

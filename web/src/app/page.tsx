@@ -392,15 +392,12 @@ export default function Landing() {
               <h2 className="mt-3 text-3xl font-semibold tracking-tight">Get the BorrowVault app</h2>
               <p className="mx-auto mt-3 max-w-xl text-sm text-emerald-50/90">
                 Handover and return photos are taken in the app&apos;s camera, inside your community, so they can&apos;t be
-                swapped for old pictures. The Android and iOS apps are coming soon. Until then, sign up here and get
+                swapped for old pictures. The Android app is coming soon. Until then, sign up here and get
                 verified so you&apos;re ready on day one.
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 <Button variant="outline" disabled className="border-white/30 bg-white/10 text-white">
                   Google Play: coming soon
-                </Button>
-                <Button variant="outline" disabled className="border-white/30 bg-white/10 text-white">
-                  App Store: coming soon
                 </Button>
                 <Link href="/signup">
                   <Button className="bg-white text-emerald-900 hover:bg-emerald-50 hover:opacity-100">

@@ -42,7 +42,8 @@ import type {
   User,
   UserReportReason,
   UsRail,
-} from "./types";
+} from "./types";
+import { loc } from "./terms";
 
 const API_URL = process.env.EXPO_PUBLIC_API_URL;
 
@@ -367,8 +368,8 @@ export const rejectMembership = (id: string, note?: string) =>
 export function membershipReviewError(err: unknown): string {
   if (err instanceof ApiError) {
     if (err.error === "society_full")
-      return "Your pilot society is at its 50-member limit. BorrowVault lifts it once your society is verified.";
-    if (err.error === "admin_membership_platform_only") return "Only BorrowVault can decline a society admin.";
+      return loc("Your pilot society is at its 50-member limit. BorrowVault lifts it once your society is verified.");
+    if (err.error === "admin_membership_platform_only") return loc("Only BorrowVault can decline a society admin.");
     if (err.code === "CONFLICT") return "Someone already reviewed this request. Pull down to refresh.";
     if (err.status === 404) return "This request isn't there any more. Pull down to refresh.";
   }
@@ -490,7 +491,7 @@ export function chatError(err: unknown): string {
       case "cannot_report_own_message":
         return "You can only report the other person's messages.";
       case "already_reported":
-        return "You've already reported this message. Your society admin will look at it.";
+        return loc("You've already reported this message. Your society admin will look at it.");
       case "participants_only":
         return "Only the lender and the borrower can do that in this chat.";
       case "rate_limited":
@@ -498,7 +499,7 @@ export function chatError(err: unknown): string {
       case "invalid_cursor":
         return "This chat changed. Pull down to reload.";
     }
-    if (err.status === 404) return "Chat not found, or you're no longer in this society.";
+    if (err.status === 404) return loc("Chat not found, or you're no longer in this society.");
     if (err.status === 409) return "This chat changed in the meantime. Please try again.";
     if (err.status === 403) return "You're not allowed to do that in this chat.";
   }
@@ -509,7 +510,7 @@ export function chatError(err: unknown): string {
 
 export function friendlyError(err: unknown): string {
   if (err instanceof ApiError) {
-    if (err.error === "listing_removed") return "A society admin removed this listing. It can't be changed or put back.";
+    if (err.error === "listing_removed") return loc("A society admin removed this listing. It can't be changed or put back.");
     if (err.error === "wrong_password") return "That password isn't right.";
     // Signup with a registered email: 409 CONFLICT, which the code switch below would read as a booking race.
     if (err.error === "registration_failed")
@@ -533,7 +534,7 @@ export function friendlyError(err: unknown): string {
         // Domain errors carry a human-readable `error`.
         return err.error;
       case "NOT_FOUND":
-        return "Not found, or not in your society.";
+        return loc("Not found, or not in your society.");
     }
     switch (err.error) {
       case "invalid_credentials":
@@ -544,7 +545,7 @@ export function friendlyError(err: unknown): string {
         return "Too many attempts. Please wait a minute and try again.";
     }
     if (err.status === 429) return "Too many attempts. Please wait a minute and try again.";
-    if (err.status === 404) return "Not found, or not in your society.";
+    if (err.status === 404) return loc("Not found, or not in your society.");
     if (err.status === 403) return "You're not allowed to do that on this booking.";
     if (err.status === 503) return "Bookings are briefly unavailable. Please try again in a minute.";
     if (err.status >= 500) return "Server error. Please try again in a moment.";
@@ -560,7 +561,7 @@ export function bookingRequestError(err: unknown): string {
   }
   if (err instanceof ApiError && err.status === 403) {
     const detail = err.code === "FORBIDDEN" && err.error ? ` (${err.error})` : "";
-    return `You can't borrow right now: settle any unpaid dispute award first, or ask your society admin to review your account if your trust score is below 2.0.${detail}`;
+    return loc("You can't borrow right now: settle any unpaid dispute award first, or ask your society admin to review your account if your trust score is below 2.0.") + detail;
   }
   return friendlyError(err);
 }

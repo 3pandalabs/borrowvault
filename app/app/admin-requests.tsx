@@ -12,7 +12,8 @@ import { formatDateTime } from "../src/lib/format";
 import { openWeb } from "../src/lib/openWeb";
 import { myAdminRequestsUrl } from "../src/lib/web";
 import { colors } from "../src/lib/theme";
-import type { AdminRequest, AdminRequestStatus } from "../src/lib/types";
+import type { AdminRequest, AdminRequestStatus } from "../src/lib/types";
+import { copyCountry, idProofExamples, loc } from "../src/lib/terms";
 
 const STATUS: Record<AdminRequestStatus, { label: string; tone?: "good" | "warn" | "bad" }> = {
   nominated: { label: "Waiting for you", tone: "warn" },
@@ -122,12 +123,12 @@ function RequestCard({
     return (
       <NominationBox
         kicker="You've been nominated"
-        title={`${r.nominatedBy?.displayName || "An admin of your society"} has nominated you to become an admin of ${r.societyName}`}
+        title={`${r.nominatedBy?.displayName || loc("An admin of your society")} has nominated you to become an admin of ${r.societyName}`}
       >
-        <P>Co-admins approve residents who join, issue invite codes and help settle disputes between neighbours.</P>
+        <P>{loc("Co-admins approve residents who join, issue invite codes and help settle disputes between neighbours.")}</P>
         <P muted>
-          To accept, upload your own ID proof on the BorrowVault website (a masked Aadhaar, PAN, passport or driving
-          licence). You become an admin automatically 48 hours after accepting, unless BorrowVault rejects it first.
+          {`To accept, upload your own ID proof on the BorrowVault website (${idProofExamples(copyCountry())}). `}
+          You become an admin automatically 48 hours after accepting, unless BorrowVault rejects it first.
         </P>
         <KV k="Role" v={r.committeeRole} />
         <KV k="Nominated" v={formatDateTime(r.createdAt)} />
@@ -145,7 +146,7 @@ function RequestCard({
         <Chip label={s.label} tone={s.tone} />
       </View>
       <P muted>
-        {`${KIND[r.kind]} · ${r.committeeRole}`}
+        {`${loc(KIND[r.kind])} · ${r.committeeRole}`}
         {r.nominatedBy ? ` · nominated by ${r.nominatedBy.displayName}` : ""}
       </P>
       {r.kind === "nominate_admin" && r.status === "pending" && r.autoApproveAt ? (
@@ -153,7 +154,7 @@ function RequestCard({
       ) : null}
       {r.proposedSociety ? (
         <>
-          <KV k="Your flat" v={`${r.proposedSociety.towerName}-${r.proposedSociety.flatNo}, ${r.proposedSociety.city}`} />
+          <KV k={loc("Your flat", r.proposedSociety.country)} v={`${r.proposedSociety.towerName}-${r.proposedSociety.flatNo}, ${r.proposedSociety.city}`} />
           <KV k="Country" v={r.proposedSociety.country === "US" ? "United States" : "India"} />
         </>
       ) : null}
@@ -176,7 +177,7 @@ function RequestCard({
         <P muted>You can send a new request from the website.</P>
       ) : null}
       {r.status === "approved" ? (
-        <P muted>You&apos;re now a society admin. Manage your society from the BorrowVault website.</P>
+        <P muted>{loc("You're now a society admin. Manage your society from the BorrowVault website.")}</P>
       ) : null}
       <ErrorText>{error}</ErrorText>
       {r.status === "pending" ? (

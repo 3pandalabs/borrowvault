@@ -24,7 +24,7 @@ export type DocKind = "idProof" | "residenceProof";
 export const DOC_GUIDE: Record<DocKind, { label: string; hint: string }> = {
   idProof: {
     label: "Your ID proof",
-    hint: "A masked Aadhaar (only the last 4 digits visible), PAN card, passport or driving licence. Please don't upload a full Aadhaar number.",
+    hint: "In India: a masked Aadhaar (only the last 4 digits visible), PAN card, passport or driving licence. Please don't upload a full Aadhaar number. In the US: a driver's license, state ID or passport.",
   },
   residenceProof: {
     label: "Proof that you live in the society",

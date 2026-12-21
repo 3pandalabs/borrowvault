@@ -8,17 +8,19 @@ import { Button, Card, Chip, ErrorText, FREE_GREEN, FreeBadge, H1, H2, KV, Loadi
 import { useAction, useLoader, useNow } from "../../src/hooks/useAsync";
 import { useAuth } from "../../src/hooks/useAuth";
 import { bookingRequestError, chatError, createBooking, createConversation, getAvailability, getListing } from "../../src/lib/api";
-import { formatDateTime, formatMoney, fromIst, istParts } from "../../src/lib/format";
+import { displayTimezone, formatDateTime, formatMoney, fromZoned, zonedParts } from "../../src/lib/format";
 import { categoryLabel, feeLabel, PRICING_LABEL, priceLine } from "../../src/lib/labels";
 import { colors } from "../../src/lib/theme";
-import type { BusyRange, Listing, PricingUnit } from "../../src/lib/types";
+import type { BusyRange, Listing, PricingUnit } from "../../src/lib/types";
+import { loc } from "../../src/lib/terms";
 
 const HOUR = 3600_000;
 
 function defaultStart(): Date {
-  // Next full hour in IST, at least 2 h out (lender needs time to accept + get paid).
-  const p = istParts(new Date(Date.now() + 2 * HOUR));
-  return fromIst(p.year, p.month, p.day, p.hour + 1, 0);
+  // Next full hour in the society's zone, at least 2 h out (lender needs time to accept + get paid).
+  const tz = displayTimezone();
+  const p = zonedParts(new Date(Date.now() + 2 * HOUR), tz);
+  return fromZoned(p.year, p.month, p.day, p.hour + 1, 0, tz);
 }
 
 function estimateFee(l: Listing, unit: PricingUnit, start: Date, end: Date): number | null {
@@ -121,7 +123,7 @@ export default function ListingDetail() {
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, backgroundColor: "#ecfdf5", borderRadius: 12, padding: 10 }}>
           <FreeBadge large />
           <Text style={{ flex: 1, fontWeight: "700", color: FREE_GREEN }}>
-            {l.kind === "skill" ? "Offered for free by your neighbour" : "Lent for free by your neighbour"}
+            {l.kind === "skill" ? loc("Offered for free by your neighbour", l.country) : loc("Lent for free by your neighbour", l.country)}
           </Text>
         </View>
       ) : (
@@ -129,7 +131,7 @@ export default function ListingDetail() {
       )}
       {l.status === "removed" ? (
         <Card style={{ borderColor: colors.danger }}>
-          <H2>Removed by a society admin</H2>
+          <H2>{loc("Removed by a society admin", l.country)}</H2>
           {l.removal?.note ? <P>{l.removal.note}</P> : null}
           <P muted>{"Nobody else can see it, and it can't be put back. Bookings that are already running carry on."}</P>
         </Card>
@@ -226,9 +228,9 @@ export default function ListingDetail() {
           <P muted>
             {l.isFree
               ? l.depositPaise > 0
-                ? "No rental fee. If your society uses UPI deposits, you pay the refundable deposit after the lender accepts."
+                ? loc("No rental fee. If your society uses paid deposits, you pay the refundable deposit after the lender accepts.", l.country)
                 : "Nothing to pay. Once the lender accepts, just meet for the handover."
-              : "You pay the lender directly by UPI after they accept. The fee shown is what the server will charge."}
+              : `You pay the lender directly ${l.country === "US" ? "through their payment app" : "by UPI"} after they accept. BorrowVault adds no fee.`}
           </P>
           <ErrorText>{action.error}</ErrorText>
           <Button title="Send request" onPress={request} busy={action.busy} disabled={!valid} />

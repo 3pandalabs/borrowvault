@@ -7,7 +7,8 @@ import { useAuth } from "../src/hooks/useAuth";
 import { ApiError, deleteAccount, friendlyError, getDeletionCheck } from "../src/lib/api";
 import { openWeb } from "../src/lib/openWeb";
 import { blockerText, DELETE_ACCOUNT_WEB_URL } from "../src/lib/safety";
-import { colors } from "../src/lib/theme";
+import { colors } from "../src/lib/theme";
+import { loc } from "../src/lib/terms";
 
 /** Profile → Delete account (api/ROUTES.md "Account deletion"). */
 export default function DeleteAccount() {
@@ -59,12 +60,12 @@ export default function DeleteAccount() {
       <H1>Delete your account</H1>
       <Card>
         <H2>What happens</H2>
-        <P>• Your name, email, phone and UPI ID are removed.</P>
+        <P>• Your name, email, phone and payment details are removed.</P>
         <P>• Your listings are taken down and their photos deleted.</P>
-        <P>• You leave all your societies. Your address proof and ID documents are deleted.</P>
+        <P>{loc("• You leave all your societies. Your address proof and ID documents are deleted.")}</P>
         <P>• You are signed out on every device.</P>
         <P muted>
-          Past bookings, disputes and chats are shared with your neighbours, so they stay. Your name on them changes to
+          {loc("Past bookings, disputes and chats are shared with your neighbours, so they stay.")} Your name on them changes to
           &quot;Deleted user&quot;. Handover and return photos are kept as evidence. You can sign up again later with
           the same email.
         </P>

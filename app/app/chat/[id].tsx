@@ -37,7 +37,8 @@ import {
 } from "../../src/lib/chat";
 import { formatWhen } from "../../src/lib/format";
 import { colors, radius } from "../../src/lib/theme";
-import type { Conversation, Message } from "../../src/lib/types";
+import type { Conversation, Message } from "../../src/lib/types";
+import { loc } from "../../src/lib/terms";
 
 const POLL_MS = 5_000;
 const PAGE = 50;
@@ -302,7 +303,7 @@ export default function ChatScreen() {
         <View style={s.notice}>
           <Ionicons name="information-circle-outline" size={16} color={colors.fgMuted} />
           <Text style={s.noticeText}>
-            Messages can&apos;t be edited or deleted. If there&apos;s a dispute, your society admin can read this chat.
+            {loc("Messages can't be edited or deleted. If there's a dispute, your society admin can read this chat.")}
           </Text>
         </View>
         {loadError ? (
@@ -393,10 +394,10 @@ export default function ChatScreen() {
               <Ionicons name="lock-closed-outline" size={16} color={colors.fgMuted} />
               <Text style={s.readOnlyText}>
                 {isAdmin
-                  ? "You're reading this chat as a society admin because a booking is in dispute. Admins can't send messages here."
+                  ? loc("You're reading this chat as a society admin because a booking is in dispute. Admins can't send messages here.")
                   : conv.blockedByMe
                     ? `You blocked ${other.displayName}. Unblock them to send messages again. Bookings you already have carry on.`
-                    : "This chat is read-only. New messages need a booking from the last 7 days, or an open listing in a society you're a member of."}
+                    : loc("This chat is read-only. New messages need a booking from the last 7 days, or an open listing in a society you're a member of.")}
               </Text>
             </View>
           )}
@@ -459,7 +460,7 @@ function ReportModal({ message, onClose }: { message: Message | null; onClose: (
     try {
       await reportMessage(message.id, reason.trim());
       close();
-      Alert.alert("Reported", "Thanks. Your society admin has been told and will review it. The message stays in the chat.");
+      Alert.alert("Reported", loc("Thanks. Your society admin has been told and will review it. The message stays in the chat."));
     } catch (err) {
       setError(chatError(err));
     } finally {
@@ -477,7 +478,7 @@ function ReportModal({ message, onClose }: { message: Message | null; onClose: (
               {message.body}
             </Text>
           ) : null}
-          <P muted>Your society admin will see the message, a few messages around it, and your reason.</P>
+          <P muted>{loc("Your society admin will see the message, a few messages around it, and your reason.")}</P>
           <TextInput
             value={reason}
             onChangeText={setReason}

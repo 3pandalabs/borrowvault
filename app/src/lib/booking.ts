@@ -1,5 +1,6 @@
 import { Linking } from "react-native";
-import type { BookingDetail, Inspection, InspectionPhase, PaymentInstruction } from "./types";
+import type { BookingDetail, Inspection, InspectionPhase, PaymentInstruction } from "./types";
+import { loc } from "./terms";
 
 export function myInspection(b: BookingDetail, phase: InspectionPhase): Inspection | undefined {
   return b.inspections.find((i) => i.phase === phase && i.party === b.myRole);
@@ -41,5 +42,5 @@ export function payeeHandle(p: PaymentInstruction | null | undefined): string | 
 /** Location flag for an inspection or media item (server-computed). */
 export function fenceFlag(x: { withinGeofence: boolean; noLocation: boolean }): { label: string; ok: boolean } {
   if (x.noLocation) return { label: "📍 No location (no GPS fix)", ok: false };
-  return x.withinGeofence ? { label: "📍 Inside society ✓", ok: true } : { label: "📍 Outside society ⚠", ok: false };
+  return x.withinGeofence ? { label: loc("📍 Inside society ✓"), ok: true } : { label: loc("📍 Outside society ⚠"), ok: false };
 }

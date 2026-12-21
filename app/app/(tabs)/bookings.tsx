@@ -8,7 +8,8 @@ import { listBookings } from "../../src/lib/api";
 import { formatDateTime } from "../../src/lib/format";
 import { feeLabel, isWaiting, nextActionLabel } from "../../src/lib/labels";
 import { colors, radius } from "../../src/lib/theme";
-import type { Booking } from "../../src/lib/types";
+import type { Booking } from "../../src/lib/types";
+import { loc } from "../../src/lib/terms";
 
 const DONE = new Set(["COMPLETED", "RESOLVED", "DECLINED", "EXPIRED", "CANCELLED"]);
 
@@ -37,7 +38,7 @@ export default function Bookings() {
         contentContainerStyle={{ padding: 16, gap: 12, paddingBottom: 48 }}
         refreshControl={<RefreshControl refreshing={loading && !!data} onRefresh={reload} />}
         ListHeaderComponent={error ? <ErrorText>{error}</ErrorText> : null}
-        ListEmptyComponent={loading ? null : <Empty title="No bookings yet" body={role === "borrower" ? "Browse your society to borrow something." : "Requests for your listings show up here."} />}
+        ListEmptyComponent={loading ? null : <Empty title="No bookings yet" body={role === "borrower" ? loc("Browse your society to borrow something.") : "Requests for your listings show up here."} />}
         renderItem={({ item }) => <BookingRow b={item} onPress={() => router.push(`/booking/${item.id}`)} />}
       />
     </View>

@@ -160,8 +160,8 @@ function NextActionCard({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: Booki
             value={utr}
             onChangeText={(t) => setUtr(t.replace(/\s/g, ""))}
             autoCapitalize="characters"
-            hint="12-digit number from your UPI app's receipt. Helps the lender find it."
-            error={utr && !isValidUtr(utr) ? "Usually 12 digits" : null}
+            hint={b.country === "US" ? "The transaction ID from your payment app. Helps the lender find it." : "12-digit number from your UPI app's receipt. Helps the lender find it."}
+            error={utr && !isValidUtr(utr) ? b.country === "US" ? "10 to 22 letters or numbers" : "Usually 12 digits" : null}
           />
           <Button
             title="I've paid"
@@ -183,8 +183,8 @@ function NextActionCard({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: Booki
               : `the ${money(b.depositPaise)} deposit`}
             {p?.claimedAt ? ` on ${formatDateTime(p.claimedAt)}` : ""}.
           </P>
-          {p?.utr ? <KV k="UTR" v={p.utr} /> : null}
-          <P muted>Check your bank or UPI app before confirming.</P>
+          {p?.utr ? <KV k={b.country === "US" ? "Reference" : "UTR"} v={p.utr} /> : null}
+          <P muted>{`Check your bank or ${b.country === "US" ? "payment app" : "UPI app"} before confirming.`}</P>
           <Button title="Received" icon="checkmark-circle" busy={action.busy} onPress={() => void run(() => confirmPayment(b.id))} />
         </>
       );
@@ -374,7 +374,7 @@ function CancelButton({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: Booking
         variant="danger"
         busy={action.busy}
         onPress={() =>
-          Alert.alert("Cancel this booking?", b.payment?.confirmedAt ? "You'll need to sort out the UPI refund between yourselves." : undefined, [
+          Alert.alert("Cancel this booking?", b.payment?.confirmedAt ? `You'll need to sort out the ${b.country === "US" ? "refund" : "UPI refund"} between yourselves.` : undefined, [
             { text: "Keep it", style: "cancel" },
             {
               text: "Cancel booking",

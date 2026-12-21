@@ -47,9 +47,9 @@ export function currencySymbol(country: Country = "IN"): string {
   return country === "US" ? "$" : "₹";
 }
 
-/** "350" / "350.5" / "₹1,200" typed by a user → integer paise, or null if invalid. */
+/** "350" / "350.5" / "₹1,200" / "$20" typed by a user → integer minor units (paise or cents), or null if invalid. */
 export function rupeesToPaise(input: string): number | null {
-  const s = input.replace(/[₹,\s]/g, "");
+  const s = input.replace(/[₹$,\s]/g, "");
   if (!/^\d+(\.\d{1,2})?$/.test(s)) return null;
   const [r, d = ""] = s.split(".");
   return Number(r) * 100 + Number(d.padEnd(2, "0"));
@@ -66,6 +66,15 @@ const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "
 export type IstParts = { year: number; month: number; day: number; hour: number; minute: number; weekday: number };
 
 const DEFAULT_TZ = "Asia/Kolkata";
+
+/** Zone for times shown without an explicit one: the user's society's (set by AuthProvider), IST until then. */
+let displayTz: string = DEFAULT_TZ;
+export function setDisplayTimezone(tz: string | null | undefined): void {
+  displayTz = tz || DEFAULT_TZ;
+}
+export function displayTimezone(): string {
+  return displayTz;
+}
 const WEEKDAY_IDX: Record<string, number> = { Sun: 0, Mon: 1, Tue: 2, Wed: 3, Thu: 4, Fri: 5, Sat: 6 };
 
 /**
@@ -136,14 +145,14 @@ function time12(hour: number, minute: number): string {
 }
 
 /** "Sun 3 Nov, 10:00 AM" in the society's zone (defaults to IST). */
-export function formatDateTime(iso: string | Date | null | undefined, tz: string = DEFAULT_TZ): string {
+export function formatDateTime(iso: string | Date | null | undefined, tz: string = displayTz): string {
   if (!iso) return "—";
   const p = zonedParts(iso, tz);
   return `${DAYS[p.weekday]} ${p.day} ${MONTHS[p.month]}, ${time12(p.hour, p.minute)}`;
 }
 
 /** "Sun 3 Nov 2026" in the society's zone (defaults to IST). */
-export function formatDate(iso: string | Date, tz: string = DEFAULT_TZ): string {
+export function formatDate(iso: string | Date, tz: string = displayTz): string {
   const p = zonedParts(iso, tz);
   return `${DAYS[p.weekday]} ${p.day} ${MONTHS[p.month]} ${p.year}`;
 }
@@ -172,7 +181,7 @@ export function formatStateLabel(state: string): string {
 }
 
 /** Compact list/chat timestamp in the society's zone: "10:05 AM" today, "Mon 3 Nov" this year, else "3 Nov 2025". */
-export function formatWhen(iso: string | Date, now: Date = new Date(), tz: string = DEFAULT_TZ): string {
+export function formatWhen(iso: string | Date, now: Date = new Date(), tz: string = displayTz): string {
   const p = zonedParts(iso, tz);
   const n = zonedParts(now, tz);
   if (p.year === n.year && p.month === n.month && p.day === n.day) return time12(p.hour, p.minute);

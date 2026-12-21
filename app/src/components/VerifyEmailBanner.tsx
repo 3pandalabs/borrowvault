@@ -3,7 +3,8 @@ import { useState } from "react";
 import { ActivityIndicator, Pressable, StyleSheet, Text, View } from "react-native";
 import { useAuth } from "../hooks/useAuth";
 import { ApiError, friendlyError, resendVerificationEmail } from "../lib/api";
-import { colors, radius } from "../lib/theme";
+import { colors, radius } from "../lib/theme";
+import { loc } from "../lib/terms";
 
 /**
  * "Verify your email" while the account's address is unconfirmed (api/ROUTES.md
@@ -39,7 +40,7 @@ export function VerifyEmailBanner() {
         <Text style={styles.title}>Verify your email</Text>
       </View>
       <Text style={styles.body}>
-        We sent a link to <Text style={styles.email}>{user.email}</Text>. Open it to join your society. Check spam if
+        We sent a link to <Text style={styles.email}>{user.email}</Text>. {loc("Open it to join your society.")} Check spam if
         you can&apos;t find it.
       </Text>
       <View style={styles.actions}>

@@ -9,7 +9,8 @@ import { useUnread } from "../../src/hooks/useUnread";
 import { listConversations } from "../../src/lib/api";
 import { formatWhen } from "../../src/lib/format";
 import { colors, radius } from "../../src/lib/theme";
-import type { ConversationSummary } from "../../src/lib/types";
+import type { ConversationSummary } from "../../src/lib/types";
+import { loc } from "../../src/lib/terms";
 
 export default function Messages() {
   const router = useRouter();
@@ -48,7 +49,7 @@ export default function Messages() {
           loading ? null : (
             <Empty
               title="No messages yet"
-              body={'Tap "Ask a question" on a listing, or "Message" on a booking, to chat with your neighbour.'}
+              body={loc('Tap "Ask a question" on a listing, or "Message" on a booking, to chat with your neighbour.')}
             />
           )
         }

@@ -10,7 +10,8 @@ import { getCategories, listListings } from "../../src/lib/api";
 import { formatMoney } from "../../src/lib/format";
 import { priceLine } from "../../src/lib/labels";
 import { colors, radius } from "../../src/lib/theme";
-import type { CategoryPreset, ListingKind, ListingSummary } from "../../src/lib/types";
+import type { CategoryPreset, ListingKind, ListingSummary } from "../../src/lib/types";
+import { loc } from "../../src/lib/terms";
 
 export default function Browse() {
   const router = useRouter();
@@ -54,7 +55,7 @@ export default function Browse() {
         ) : (
           <Text style={s.society}>
             <Ionicons name="business" size={14} color={colors.accent} /> {approved[0]?.societyName}
-            {approved[0]?.societyTier === "pilot" ? " · Pilot society" : ""}
+            {approved[0]?.societyTier === "pilot" ? loc(" · Pilot society") : ""}
           </Text>
         )}
         <View style={s.segment}>
@@ -100,7 +101,7 @@ export default function Browse() {
           loading ? null : (
             <Empty
               title={`No ${onlyFree ? "free " : ""}${kind === "item" ? "items" : "skills"} yet`}
-              body="Be the first in your society to list something."
+              body={loc("Be the first in your society to list something.")}
             />
           )
         }

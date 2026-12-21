@@ -12,7 +12,7 @@ const TOC = [
   { id: "eligibility", title: "Who can use BorrowVault" },
   { id: "account", title: "Your account" },
   { id: "marketplace", title: "What BorrowVault is, and isn’t" },
-  { id: "payments", title: "Payments, fees and UPI" },
+  { id: "payments", title: "Payments and fees" },
   { id: "listings", title: "Listings and prohibited items" },
   { id: "bookings", title: "Bookings" },
   { id: "deposits", title: "Deposits, damage and late returns" },
@@ -50,11 +50,16 @@ export default function TermsPage() {
           By creating an account or using BorrowVault you agree to these terms and to our{" "}
           <A href="/privacy">Privacy Policy</A>. If you don’t agree, don’t use BorrowVault.
         </p>
+        <p>
+          BorrowVault runs in India and in the United States. These terms say “society” and “flat”. In the United
+          States the app says “community” and “unit”, and the words mean the same here. Where a rule differs between
+          the two countries, we say so. The country is that of your society.
+        </p>
       </Section>
 
       <Section id="eligibility" title="2. Who can use BorrowVault">
         <UL>
-          <li>You must be at least 18 years old and able to enter a binding contract under Indian law.</li>
+          <li>You must be at least 18 years old and able to enter a binding contract under the law where you live.</li>
           <li>
             You must be a genuine resident (owner, tenant or family member) of a society that is live on BorrowVault, and
             your membership must be approved by that society’s admin before you can list or book.
@@ -101,18 +106,18 @@ export default function TermsPage() {
         </UL>
       </Section>
 
-      <Section id="payments" title="5. Payments, fees and UPI">
-        {/* TODO: US legal review needed before serving US societies — in the US, payments run over
-            Venmo / Zelle / Cash App / PayPal (not UPI), amounts are in USD, and this section needs a
-            US-specific variant. Keep this India (UPI) copy as the default until a reviewed US version exists. */}
+      <Section id="payments" title="5. Payments and fees">
+        {/* Not reviewed by a lawyer. Covers both rails: UPI (India) and Venmo / Zelle / Cash App / PayPal (US). */}
         <UL>
           <li>
-            All payments are over UPI, directly between residents. BorrowVault creates a UPI payment link to the
-            lender’s UPI ID. You pay in your own UPI app. The lender then confirms in BorrowVault that they received it.
+            All payments go directly between residents, outside BorrowVault: over UPI in India, and through Venmo, Zelle,
+            Cash App or PayPal in the United States. BorrowVault shows the lender’s payment details, with a link to
+            your payment app where there is one. The lender then confirms in BorrowVault that they received the money.
           </li>
           <li>
-            Check the payee name and amount in your UPI app before you pay. A UPI payment can’t be reversed by us. If you
-            pay the wrong person or amount, sort it out with them or your bank.
+            Check the payee name and amount in your payment app before you pay. We can’t reverse a payment. If you pay the
+            wrong person or amount, sort it out with them, your payment app or your bank. Your payment app’s own terms
+            and any purchase protection it offers are between you and that company.
           </li>
           <li>
             Lenders must confirm receipt honestly and promptly. Falsely denying a payment you received is a serious
@@ -155,7 +160,7 @@ export default function TermsPage() {
         <H3>If you borrow</H3>
         <UL>
           <li>Use the item only for its normal purpose, carefully, and only yourself or your household.</li>
-          <li>Don’t lend it on, sell it, pawn it, take it outside India, or modify it.</li>
+          <li>Don’t lend it on, sell it, pawn it, take it out of the country, or modify it.</li>
           <li>Return it on time, in the condition you got it (allowing for normal wear), with everything that came with it.</li>
         </UL>
         <H3>You must not list</H3>
@@ -173,7 +178,7 @@ export default function TermsPage() {
             Medical devices that need a professional to use or fit them, and child car seats or safety gear that has
             been in an accident or is past its expiry.
           </li>
-          <li>Anything illegal in India or your state, or any service that is illegal, adult or unsafe.</li>
+          <li>Anything illegal where you live, or any service that is illegal, adult or unsafe.</li>
         </UL>
         <p>We or your society admin can remove a listing that breaks these rules, without notice.</p>
       </Section>
@@ -198,7 +203,7 @@ export default function TermsPage() {
         </UL>
         <p>
           Either party can cancel before the handover. If the lender had already confirmed payment, they must refund the
-          borrower over UPI within 24 hours. If they don’t, a dispute opens automatically.
+          borrower directly within 24 hours. If they don’t, a dispute opens automatically.
         </p>
       </Section>
 
@@ -207,8 +212,7 @@ export default function TermsPage() {
           <li>
             Each society chooses how deposits work. In a <strong>declared</strong> society, no deposit money changes
             hands. The deposit is a promise, and an award against you is recorded as a debt you must pay. In a{" "}
-            <strong>p2p</strong> society, the borrower pays the deposit to the lender over UPI, and the lender refunds it
-            over UPI after a clean return.
+            <strong>p2p</strong> society, the borrower pays the deposit directly to the lender, and the lender refunds it directly after a clean return.
           </li>
           <li>
             Lenders in p2p societies must refund the deposit within 24 hours of a clean return. If they don’t, a dispute
@@ -269,12 +273,11 @@ export default function TermsPage() {
             admin rules.
           </li>
           <li>
-            <strong>Rulings are binding within BorrowVault.</strong> You agree to pay any award against you over UPI and
-            mark it paid in the app. While you owe an unpaid award, you can’t make new bookings.
+            <strong>Rulings are binding within BorrowVault.</strong> You agree to pay any award against you directly to the other person and mark it paid in the app. While you owe an unpaid award, you can’t make new bookings.
           </li>
           <li>
             A ruling is a community decision, not a court judgment or an arbitration award. It doesn’t stop either of you
-            from going to a consumer forum, the police or a court. We aren’t responsible for collecting any award.
+            from going to a consumer authority, the police or a court (including small claims court). We aren’t responsible for collecting any award.
           </li>
         </UL>
       </Section>
@@ -306,7 +309,7 @@ export default function TermsPage() {
           </li>
           <li>Report a message that breaks these rules from the chat. Society admins review reports.</li>
           <li>
-            Don’t misuse other residents’ personal details (phone, flat, UPI ID) for anything other than the booking.
+            Don’t misuse other residents’ personal details (phone, flat, payment details) for anything other than the booking.
           </li>
         </UL>
       </Section>
@@ -388,11 +391,10 @@ export default function TermsPage() {
           </li>
           <li>
             We are not liable for indirect or consequential losses, such as lost income or opportunities, or for losses
-            caused by events outside our control (for example outages at our providers, UPI or your bank).
+            caused by events outside our control (for example outages at our providers, your payment app or your bank).
           </li>
           <li>
-            If we are found liable to you for anything else, our total liability is limited to ₹5,000 or the fees you
-            paid us in the 12 months before the claim, whichever is greater.
+            If we are found liable to you for anything else, our total liability is limited to ₹5,000 (in India) or US$100 (in the United States), or the fees you paid us in the 12 months before the claim, whichever is greater.
           </li>
           <li>
             Nothing in these terms limits liability that the law doesn’t allow to be limited, such as for fraud, or for
@@ -417,12 +419,10 @@ export default function TermsPage() {
         </p>
       </Section>
 
-      {/* TODO(anil): needs a lawyer's review. Confirm the New Jersey choice of law and forum
-          is enforceable against Indian consumers alongside the CPA 2019 carve-out. */}
+      {/* Not reviewed by a lawyer. Open question: is the New Jersey choice of law and forum enforceable
+          against Indian consumers alongside the CPA 2019 carve-out. */}
       <Section id="law" title="20. Governing law">
-        {/* TODO: US legal review needed before serving US societies — review governing law / venue,
-            consumer-protection and data-privacy regime (e.g. CCPA/CPRA), and dispute/arbitration terms
-            for US users. Do not treat the India-oriented wording below as reviewed for the US. */}
+        
         <UL>
           <li>
             These terms are governed by the laws of the State of New Jersey, USA, and disputes with 3PandaLabs are heard
@@ -433,6 +433,10 @@ export default function TermsPage() {
             by contract, including the Consumer Protection Act, 2019, the Information Technology Act, 2000 and the
             Digital Personal Data Protection Act, 2023. You can still bring a complaint to an Indian consumer commission
             or authority where that law allows.
+          </li>
+          <li>
+            If you live in the United States outside New Jersey, this doesn’t take away any consumer protection your
+            state’s law gives you that can’t be excluded by contract.
           </li>
           <li>
             Disputes between residents about a booking are between them, under the law that applies to them, and are not

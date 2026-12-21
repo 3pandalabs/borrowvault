@@ -1,5 +1,6 @@
 import { type Country, formatMoney } from "./format";
-import type { Booking, DisputeCategory, NextAction, PricingUnit } from "./types";
+import type { Booking, DisputeCategory, NextAction, PricingUnit } from "./types";
+import { loc } from "./terms";
 
 export function priceLine(l: { isFree?: boolean; hourlyPaise: number | null; dailyPaise: number | null; weekendPaise: number | null; country?: Country }) {
   if (l.isFree) return "Free";
@@ -45,7 +46,7 @@ export const NEXT_ACTION_LABEL: Record<NextAction, string> = {
 };
 
 export function nextActionLabel(b: Pick<Booking, "nextAction">): string | null {
-  return b.nextAction ? (NEXT_ACTION_LABEL[b.nextAction] ?? b.nextAction.replace(/_/g, " ")) : null;
+  return b.nextAction ? loc(NEXT_ACTION_LABEL[b.nextAction] ?? b.nextAction.replace(/_/g, " ")) : null;
 }
 
 /** Actions that are just waiting on someone else. */

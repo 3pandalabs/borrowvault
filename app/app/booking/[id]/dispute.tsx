@@ -13,7 +13,8 @@ import { refreshOffers } from "../../../src/lib/offers";
 import { clearItems } from "../../../src/lib/uploadQueue";
 import { colors } from "../../../src/lib/theme";
 import { MediaGrid } from "../../../src/components/MediaGrid";
-import type { BookingDetail, DisputeCategory } from "../../../src/lib/types";
+import type { BookingDetail, DisputeCategory } from "../../../src/lib/types";
+import { loc } from "../../../src/lib/terms";
 
 const RAISABLE = new Set(["HANDOVER_PENDING", "ACTIVE", "OVERDUE", "RETURN_PENDING"]);
 const DESC_MIN = 10;
@@ -54,7 +55,7 @@ function RaiseForm({ b }: { b: BookingDetail }) {
   const itemCap = Math.max(b.depositPaise, b.replacementValuePaise ?? 0);
   const max = b.myRole === "borrower" ? Math.max(itemCap, b.feePaise + b.depositPaise) : itemCap;
   const claimError =
-    claimPaise === null ? "Enter rupees, e.g. 250" : claimPaise > max ? `Claim can't be more than ${money(max)}` : null;
+    claimPaise === null ? "Enter an amount, e.g. 250" : claimPaise > max ? `Claim can't be more than ${money(max)}` : null;
   const uploading = slots.some((s) => ev.slots[s] && ev.slots[s].status !== "verified" && ev.slots[s].status !== "rejected");
   const valid = !claimError && description.trim().length >= DESC_MIN && description.trim().length <= DESC_MAX && !uploading;
 
@@ -95,7 +96,7 @@ function RaiseForm({ b }: { b: BookingDetail }) {
         ) : null}
       </Card>
       <P muted>
-        A society admin who isn&apos;t either of you (and doesn&apos;t live in your flats) decides if you can&apos;t agree within 72 hours.
+        {loc("A society admin who isn't either of you (and doesn't live in your flats) decides if you can't agree within 72 hours.", b.country)}
       </P>
       <ErrorText>{action.error}</ErrorText>
       <Button title="Submit dispute" variant="danger" busy={action.busy} disabled={!valid} onPress={submit} />
@@ -115,7 +116,7 @@ function DisputeView({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: BookingD
   const raisedByMe = d.raisedBy === user?.id || (d.raisedBySystem && b.myRole === "borrower");
   const resolved = d.status === "resolved" || d.status === "withdrawn" || b.state === "RESOLVED";
   const offerPaise = offer ? rupeesToPaise(offer) : undefined;
-  const offerError = offerPaise === null ? "Enter rupees" : offerPaise !== undefined && offerPaise > d.claimedPaise ? "Offer can't exceed the claim" : null;
+  const offerError = offerPaise === null ? "Enter an amount, e.g. 350" : offerPaise !== undefined && offerPaise > d.claimedPaise ? "Offer can't exceed the claim" : null;
 
   const run = async (fn: () => Promise<BookingDetail>) => {
     await action.run(async () => onUpdate(await fn()));
@@ -173,7 +174,7 @@ function DisputeView({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: BookingD
           <P>They offered {money(d.offerPaise)} to settle.</P>
           <ErrorText>{action.error}</ErrorText>
           <Button title={`Accept ${money(d.offerPaise)}`} busy={action.busy} onPress={() => void run(() => acceptDisputeOffer(b.id).finally(() => void refreshOffers()))} />
-          <P muted>Or wait for the society admin&apos;s ruling.</P>
+          <P muted>{loc("Or wait for the society admin's ruling.", b.country)}</P>
         </Card>
       ) : null}
 
@@ -187,7 +188,7 @@ function DisputeView({ b, onUpdate }: { b: BookingDetail; onUpdate: (d: BookingD
             <KV k="Kept from deposit" v={money(b.payment.awardFromDepositPaise)} />
           ) : null}
           {b.payment?.awardStatus === "debt_recorded" || b.payment?.awardStatus === "paid_claimed" ? (
-            <P muted>The rest is recorded as a debt, paid by UPI from the booking screen.</P>
+            <P muted>{`The rest is recorded as a debt, paid ${b.country === "US" ? "through your payment app" : "by UPI"} from the booking screen.`}</P>
           ) : b.payment?.awardStatus === "paid" ? (
             <P muted>Award paid ✓</P>
           ) : null}

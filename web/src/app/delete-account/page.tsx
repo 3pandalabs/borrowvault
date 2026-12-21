@@ -54,7 +54,7 @@ export default function DeleteAccountPage() {
       <Section id="deleted" title="3. What is deleted">
         <UL>
           <li>Your name is replaced with “Deleted user”.</li>
-          <li>Your email, mobile number, UPI ID and password are removed. You are signed out everywhere.</li>
+          <li>Your email, mobile number, payment details and password are removed. You are signed out everywhere.</li>
           <li>Your listings are taken down and their photos deleted.</li>
           <li>Your society memberships end, and your proof of residence is deleted.</li>
           <li>Any admin application is closed, and its ID documents are deleted.</li>

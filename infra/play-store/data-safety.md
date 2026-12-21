@@ -1,8 +1,8 @@
 # Play Console: Data safety
 
-> **Updated 2026-12-21.** US users can save a Venmo, Zelle, Cash App or PayPal handle instead of a UPI ID. Treat it exactly like the UPI ID below (User payment info, optional). Account deletion now exists in the app and at https://borrowvault.3pandalabs.com/delete-account. Search words are redacted from server logs, so "In-app search history" is **No**. Also collected since: "wanted" requests (Other user-generated content) and saved listing alerts. Check whether the build sends crash reports (`EXPO_PUBLIC_SENTRY_DSN`): if set, also declare Crash logs and Diagnostics.
+> **Updated 2026-12-21: the Android app is now a Trusted Web Activity** (`android/`), not the Expo app. It is Chrome showing https://borrowvault.3pandalabs.com, so "what the app collects" = what the website collects when used inside the app. There is **no SDK** in the APK besides Google's Android Browser Helper (the TWA launcher): no Firebase, no FCM, no Expo, no Sentry. Camera and location are Chrome's per-site permissions, asked for on the booking page when inspection photos are taken (`web/src/components/inspectionCapture.tsx`). No push token is registered, so **Device or other IDs is now No**. New chat messages are emailed (throttled, `api/ROUTES.md` "Chat email notices"). US users can save a Venmo, Zelle, Cash App or PayPal handle instead of a UPI ID (treat it like the UPI ID below). Account deletion exists in the app (Profile → Delete account) and at https://borrowvault.3pandalabs.com/delete-account. Search words are redacted from server logs, so "In-app search history" is **No**. Also collected: "wanted" requests (Other user-generated content) and saved listing alerts. Older notes below that cite `app/` files describe the legacy Expo app; where this banner disagrees with them, the banner wins.
 
-**App content → Data safety.** Answers derived from the code on `main` (2026-11-09): `app/` (what the Android app sends), `api/ROUTES.md` and `api/src` (what the server stores), and the Privacy Policy (`web/src/app/privacy/page.tsx`). Anything I couldn't settle from the code is marked **CONFIRM:**.
+**App content → Data safety.** Answers derived from the code: `web/` (what the Android app, i.e. the website in Chrome, sends; originally written against the legacy `app/`), `api/ROUTES.md` and `api/src` (what the server stores), and the Privacy Policy (`web/src/app/privacy/page.tsx`). Anything I couldn't settle from the code is marked **CONFIRM:**.
 
 Scope note: the Data safety form covers data **the Android app** collects or shares, including through SDKs inside it. Some things happen only on the website (applying to be a society admin with ID proof, registering a new society with its address and map location, the admin console). They are covered by the Privacy Policy, not this form. The app only links out to the website for those (`app/app/(tabs)/profile.tsx`, `app/app/onboarding/index.tsx`, `app/app/admin-requests.tsx`).
 
@@ -11,12 +11,12 @@ Scope note: the Data safety form covers data **the Android app** collects or sha
 | Question | Answer | Why |
 |---|---|---|
 | Does your app collect or share any of the required user data types? | **Yes** | Account, flat, photos, location, messages, etc. |
-| Is all of the user data collected by your app encrypted in transit? | **Yes** | The app talks only to `https://api.borrowvault.3pandalabs.com` (`app/eas.json`) and uploads/downloads files through HTTPS presigned R2 URLs. Push goes through Expo/FCM over TLS. |
-| Do you provide a way for users to request that their data is deleted? | **Yes** | By email to privacy@3pandalabs.com (Privacy Policy section 8). See the deletion section below: Play also needs an **account deletion URL** and an in-app path, which don't exist yet. |
+| Is all of the user data collected by your app encrypted in transit? | **Yes** | The app loads only `https://borrowvault.3pandalabs.com` and talks to `https://api.borrowvault.3pandalabs.com`, and uploads/downloads files through HTTPS presigned R2 URLs. |
+| Do you provide a way for users to request that their data is deleted? | **Yes** | Profile → Delete account, and https://borrowvault.3pandalabs.com/delete-account (Privacy Policy section 8). |
 
 ## Section 2: Data types
 
-"Collected" = sent off the device to us. "Shared" = transferred to a third party. Under Play's rules these are **not** sharing: transfers to service providers that process data for us (Cloudflare, Hetzner, Google, Expo), and transfers the user starts themselves where they'd expect it (a resident sending a chat message, or a borrower seeing the lender's UPI ID inside the payment link they're about to use). So every type below is **Collected: yes, Shared: no**.
+"Collected" = sent off the device to us. "Shared" = transferred to a third party. Under Play's rules these are **not** sharing: transfers to service providers that process data for us (Cloudflare, Hetzner, Google, the mail gateway), and transfers the user starts themselves where they'd expect it (a resident sending a chat message, or a borrower seeing the lender's UPI ID inside the payment link they're about to use). So every type below is **Collected: yes, Shared: no**.
 
 "Processed ephemerally" is **No** for everything listed, because it is stored.
 
@@ -28,9 +28,9 @@ Scope note: the Data safety form covers data **the Android app** collects or sha
 | Approximate location | No (see note) | No | n/a | n/a |
 
 - What: latitude, longitude, accuracy and capture time, attached to each handover, return and dispute photo or video (`POST /bookings/:id/media/presign` and `POST /bookings/:id/inspections`, field `geo`). The server stores it and computes "inside the society's geofence".
-- When: `app/src/lib/location.ts` (`useLocationFix`) asks for foreground permission and runs a high-accuracy watch **only while a capture screen is open** (inspection and dispute screens), then stamps the fix on the shutter press. No background location, no `ACCESS_BACKGROUND_LOCATION`.
+- When: `web/src/components/inspectionCapture.tsx` (`useGeoWatch`) runs `navigator.geolocation.watchPosition` (high accuracy) **only while a handover/return inspection is open** on the booking page; Chrome asks the user for location permission for the site. Dispute and objection photos take one best-effort fix (`tryGeo`). No background location; the APK declares no location permission at all.
 - Optional: if the user denies permission or has no fix, the server stores "no location" and never rejects the capture (`api/ROUTES.md`, media presign).
-- Note: the manifest declares `ACCESS_COARSE_LOCATION` too (`app/app.json`) because Android requires it alongside fine, but the app requests `Accuracy.Highest` and sends precise coordinates. Declaring precise only is correct. CONFIRM: if Play's pre-launch check flags the coarse permission, also tick Approximate location with the same answers.
+- Note: the APK has no location permission (Chrome holds it), but data the app collects through the web page still counts, so declare Precise location as above.
 
 ### Personal info
 
@@ -48,7 +48,7 @@ Scope note: the Data safety form covers data **the Android app** collects or sha
 - Email: sign-in, password reset and service emails (admin-request decisions, dispute notices). "Developer communications" covers those service emails. CONFIRM: if you never plan to email users anything but transactional mail, you can drop "Developer communications"; transactional mail is still "Account management / App functionality".
 - User IDs: the account's server-side UUID, plus the email used as login.
 - Address: the society, tower and flat number chosen at join (`POST /societies/:id/join`). That is a postal address in all but street name, so declare it. Shown to approved members of the same society.
-- Phone: required at sign-up (`app/app/(auth)/sign-up.tsx`); shown to society admins when they review your membership and to platform admins. Not shown to other residents.
+- Phone: required at sign-up (`web/src/app/(auth)/signup/page.tsx`); shown to society admins when they review your membership and to platform admins. Not shown to other residents.
 - Other info: occupancy (owner / tenant / family), ratings and trust score, the society admin's review note.
 
 ### Financial info
@@ -89,14 +89,18 @@ Not collected.
 | **Photos** | Yes | No | Required | App functionality; Fraud prevention, security and compliance |
 | **Videos** | Yes | No | Optional | App functionality; Fraud prevention, security and compliance |
 
-- Photos: (1) handover, return, objection and dispute photos, in-app camera only (`app/src/components/Evidence.tsx`); (2) listing photos picked from the gallery (`app/app/listing/new.tsx`, `launchImageLibraryAsync`); (3) a photo of the address proof taken with the camera (`app/app/onboarding/join.tsx`, `launchCameraAsync`).
+- Photos: (1) handover and return photos, taken with the phone's camera from the booking page (`<input capture="environment">`, re-encoded to JPEG on the device); objection and dispute photos (camera or gallery); (2) listing photos; (3) an optional photo or file of the address proof.
 - Required: an item listing needs at least one required handover photo slot, so anyone lending or borrowing an item takes photos. (Borrowing a skill doesn't.)
-- Videos: an optional video of up to 15 seconds at handover/return (`VIDEO_MAX_S = 15`). **Recorded muted**: `CameraView ... mute`, `recordAudioAndroid: false`, `microphonePermission: false` in `app/app.json`. So **Audio is not collected**.
+- Videos: an optional handover/return video (MP4/MOV, up to 100 MB), recorded with the phone's camera app. **Unlike the legacy app it is not muted**: the camera app records sound, so declare Audio (below).
 - Each capture's SHA-256 hash is computed on the device and re-checked on the server; the server keeps an immutable copy.
 
 ### Audio
 
-Not collected (videos are muted, no microphone permission).
+| Data type | Collected | Shared | Required or optional | Purposes |
+|---|---|---|---|---|
+| **Voice or sound recordings** | Yes | No | **Optional** | App functionality; Fraud prevention, security and compliance |
+
+- Only the soundtrack of an optional inspection video. The APK has no microphone permission; the phone's camera app records it.
 
 ### Files and docs
 
@@ -104,7 +108,7 @@ Not collected (videos are muted, no microphone permission).
 |---|---|---|---|---|
 | **Files and docs** | Yes | No | Optional | App functionality; Fraud prevention, security and compliance |
 
-- The proof-of-residence document (PDF, JPEG or PNG, up to 10 MB) picked with `expo-document-picker` when joining a society (`app/app/onboarding/join.tsx`). Optional: an 8-character invite code from the society admin replaces it. Only the uploader, that society's admins and platform admins can open it.
+- The proof-of-residence document (PDF, JPEG or PNG, up to 10 MB) picked when joining a society (`web/src/app/(app)/onboarding/page.tsx`). Optional: an 8-character invite code from the society admin replaces it. Only the uploader, that society's admins and platform admins can open it.
 
 ### Calendar, Contacts
 
@@ -137,17 +141,11 @@ Not collected.
 | Diagnostics | No | |
 | Other app performance data | No | |
 
-No crash reporter (no Sentry, Bugsnag, Crashlytics) in `app/package.json`. Server-side request logs (IP, URL, status) are not "app performance data" in Play's sense.
+No crash reporter in the TWA or the website (no Sentry, Bugsnag, Crashlytics). Server-side request logs (IP, URL, status) are not "app performance data" in Play's sense.
 
 ### Device or other IDs
 
-| Data type | Collected | Shared | Required or optional | Purposes |
-|---|---|---|---|---|
-| **Device or other IDs** | Yes | No | Optional | App functionality |
-
-- The Expo push token (`POST /me/push-tokens`, `ExponentPushToken[...]`) and platform ("android"), stored to send chat notifications. Deleted on sign-out, password reset, or when Expo reports the device unregistered.
-- Under the hood the push token wraps an FCM token, and Firebase Cloud Messaging (via `expo-notifications` and `google-services.json`) creates a Firebase installation ID on the device. That's collection by an SDK in our app, for the same purpose, so it's covered by this row.
-- Optional: the user can deny the notification permission (Android 13+), or turn chat push off in Profile.
+Not collected. The TWA registers no push token and has no Firebase installation ID. (The legacy Expo app's `POST /me/push-tokens` still works for old installs, but nothing in the Play build calls it.)
 
 ## Service providers (not "sharing", but list them for your own records)
 
@@ -157,31 +155,18 @@ From Privacy Policy section 6 and the code:
 |---|---|---|
 | Cloudflare, Inc. | Website hosting, DNS, proxy in front of the API, R2 file storage | Everything passes through its proxy; photos, videos, proofs and documents stored in R2 |
 | Hetzner Online GmbH (Germany) | Servers for the API, Postgres database and Temporal | All account and booking data |
-| Google LLC | Service email over Gmail SMTP from 3pandalabs@gmail.com (`api/src/lib/mailer.ts`); FCM push delivery on Android | Email address, subject and body; push payload |
-| Expo (650 Industries, Inc.) | Push notification relay (`exp.host`) | Push token, sender's display name, listing title, first 100 characters of the message |
+| Google LLC | Service email over Gmail SMTP from 3pandalabs@gmail.com (`api/src/lib/mailer.ts`), including chat-message emails; Chrome on the device | Email address, subject and body (a chat email has the sender's name, listing title and first 100 characters) |
+| Expo (650 Industries, Inc.) | Push relay for **legacy** app installs only | Push token, sender's display name, listing title, first 100 characters of the message |
 
 CONFIRM: `api/src/env.ts` also supports the org's shared mailer gateway (`MAILER_URL`, Cloudflare Worker → Resend). The policy names only Google. If production ever sends through the gateway, add Resend to the Privacy Policy.
 
 ## SDKs in the Android app
 
-From `app/package.json`: Expo SDK 57 modules only (camera, location, image-picker, document-picker, notifications, secure-store, file-system, crypto, device, linking, router, font, etc.), React Native, AsyncStorage, NetInfo, and the datetime picker.
-
-**No analytics, advertising, attribution or crash-reporting SDK.** None of Firebase Analytics, Google Analytics, Sentry, Amplitude, Mixpanel, Segment, AppsFlyer, Branch, AdMob or Meta SDK. The only Google SDK is Firebase Cloud Messaging, pulled in for push.
+The TWA (`android/app/build.gradle`) contains only `com.google.androidbrowserhelper` (the Trusted Web Activity launcher). **No analytics, advertising, attribution, crash-reporting or push SDK.** No Firebase at all.
 
 ## Account deletion (required)
 
-Play requires, for any app where users can create an account:
-
-1. an **in-app path** to request account deletion, and
-2. a **web link** (entered in the Data safety form, "Delete account URL") where users can request deletion without reinstalling the app. The page must name the app/developer and say what's deleted and what's kept.
-
-Today: there is no delete-account route or button (`api/ROUTES.md`: "There is no account-deletion ... route"), and the Privacy Policy says to email privacy@3pandalabs.com. **That is not enough on its own: this blocks submission.** Minimum fix, no backend work needed:
-
-- Add a page `https://borrowvault.3pandalabs.com/delete-account` with the steps (email privacy@3pandalabs.com from your account's address, subject "Delete my BorrowVault account"), what's deleted, what's kept and for how long (from Privacy Policy sections 7–8), and the response time.
-- Add a "Delete account" row in the app's Profile tab that opens that page or a prefilled `mailto:`.
-- Put the page URL in the Data safety form.
-
-Better later: a real `DELETE /me` route that also deletes push tokens (as `api/ROUTES.md` already requires of any such route).
+Done: Profile → Delete account in the app, and the public page https://borrowvault.3pandalabs.com/delete-account (put this URL in the Data safety form).
 
 ## Other Data safety questions
 

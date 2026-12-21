@@ -31,7 +31,7 @@ CONFIRM: if the console offers "Utility, Productivity, Communication, or Other" 
 | **Does the app share the user's current physical location with other users?** | **No** | Coordinates go to our server only. Other users see "inside / outside the society" on a photo, not the coordinates (`Media` in `api/ROUTES.md` has `withinGeofence`, no lat/lng). They do see your tower and flat, which is your home address, but not your live location. CONFIRM: if the questionnaire wording is "shares personal information such as address with other users", answer **Yes** because of tower + flat. |
 | Does the app allow users to buy digital goods? | No | No in-app purchases; rentals are paid outside the app by UPI between residents. |
 | Does the app contain ads? | No | |
-| Unrestricted internet access (browser) | No | No in-app browser. The app hands our own website pages (Terms, Privacy, admin requests, password reset) to the phone's browser (`app/src/lib/openWeb.ts`, `app/src/lib/web.ts`), and `upi://` links to the user's UPI app. |
+| Unrestricted internet access (browser) | No | No. The app is a Trusted Web Activity locked to our own site (borrowvault.3pandalabs.com); there's no address bar or way to browse other sites. Links to other sites open in a separate Chrome tab, and `upi://` links go to the user's UPI app. |
 
 ### Expected rating
 
@@ -53,7 +53,7 @@ CONFIRM: the actual certificate after you submit. The content rating is a conten
 | Could your app unintentionally appeal to children? | **No.** Plain utility design, no cartoon characters, no games; it requires society verification by an adult admin. |
 | Store presence: does the listing appeal to children? | No. |
 
-Matches the product: Terms section 2 says users must be 18+, the Privacy Policy section 11 says the same, and sign-up requires ticking "I am 18 or older and agree to the Terms and Privacy Policy" (`app/app/(auth)/sign-up.tsx`).
+Matches the product: Terms section 2 says users must be 18+, the Privacy Policy section 11 says the same, and sign-up requires ticking "I am 18 or older and agree to the Terms and Privacy Policy" (`web/src/app/(auth)/signup/page.tsx`).
 
 Because the audience excludes under-13s, the Families policy and its SDK requirements don't apply.
 
@@ -61,8 +61,8 @@ Because the audience excludes under-13s, the Families policy and its SDK require
 
 **App content → Ads → "No, my app does not contain ads."**
 
-Checked: no ad SDKs in `app/package.json` (no AdMob, Meta Audience Network, Unity Ads, AppLovin, etc.), no ad views in `app/`, and the Privacy Policy says "we don't use it for advertising".
+Checked: no ad SDKs in the TWA (`android/app/build.gradle`: only the Android Browser Helper) or the website (no AdMob, Meta Audience Network, Unity Ads, AppLovin, etc.), no ad slots in `web/`, and the Privacy Policy says "we don't use it for advertising".
 
 ## Analytics SDKs
 
-**None found.** `app/package.json` has only Expo modules, React Native and small community libraries (AsyncStorage, NetInfo, datetime picker). No Firebase Analytics, Google Analytics, Sentry, Crashlytics, Amplitude, Mixpanel, Segment, AppsFlyer or Branch. The only Google SDK in the build is Firebase Cloud Messaging, through `expo-notifications`, used for chat push. The Privacy Policy also says "We don't use advertising or analytics cookies."
+**None found.** The Android app is a Trusted Web Activity with only Google's Android Browser Helper. No Firebase (not even Cloud Messaging), Google Analytics, Sentry, Crashlytics, Amplitude, Mixpanel, Segment, AppsFlyer or Branch, in the app or on the website. The Privacy Policy also says "We don't use advertising or analytics cookies."

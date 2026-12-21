@@ -409,7 +409,7 @@ UPI intent format: `upi://pay?pa=<vpa>&pn=<urlencoded name>&am=<rupees with 2 de
 
 One **conversation per (listing, borrower)**. Its participants are exactly the listing owner (`myRole: "owner"`) and that borrower (`myRole: "borrower"`). A prospective borrower opens it from a listing ("Ask a question") before booking; the same conversation carries on through every booking of that listing by that borrower. Text only. **Messages are immutable**: there is no edit or delete route (they can be dispute evidence), and the database rejects UPDATE/DELETE on messages.
 
-**Delivery is polling** (no websockets). While a chat is open, poll `GET /conversations/:id/messages?after=<id of the newest message you hold>` about every 5 s; use `GET /conversations/unread` for badges. A new message also sends a **push notification** to the other participant's registered app devices (see "Push notifications" below). There are **no chat emails** in Phase 1.
+**Delivery is polling** (no websockets). While a chat is open, poll `GET /conversations/:id/messages?after=<id of the newest message you hold>` about every 5 s; use `GET /conversations/unread` for badges. A new message also sends a **push notification** to the other participant's registered app devices (see "Push notifications" below) and, throttled, an **email** (see "Chat email notices" below), so web-only residents (the Android app is a TWA of the website, with no push) still hear about replies.
 
 | Method | Path | Who | Body → Response |
 |---|---|---|---|
@@ -481,7 +481,15 @@ Sending a message (`POST /conversations/:id/messages`) notifies the **other part
 - **Throttle.** At most **one push per (conversation, recipient) per 60 s**, **unless** the recipient has read past the previously pushed message (their read marker ≥ its sequence); then the next message pushes straight away. The throttle state is **in memory, per API process** (borrowvault-api is one container; a restart forgets it, which at worst sends one extra push).
 - **Tickets.** A ticket with `details.error: "DeviceNotRegistered"` deletes that token. Other ticket errors and transport failures are logged and dropped (no retry). Push **receipts are not polled** in Phase 1, so a token that only fails at the receipt stage stays until a later ticket reports `DeviceNotRegistered`.
 - **Other pushes.** A co-admin nomination also pushes the nominee (`data.type: "admin_nomination"`, see "Co-admin nominations"), and a join request pushes the society's admins (`data.type: "join_request"`, see "Join request notice"). They ignore `chatPushEnabled` and the chat throttle.
-- **Clients.** Tapping the notification opens `/chat/<conversationId>` (from `data.conversationId`). The app suppresses the banner while that conversation is already on screen. Web has no push.
+- **Clients.** Tapping the notification opens `/chat/<conversationId>` (from `data.conversationId`). The app suppresses the banner while that conversation is already on screen. Web has no push (it gets the chat email instead).
+
+#### Chat email notices
+
+Sending a message (`POST /conversations/:id/messages`) also emails the **other participant** (never the sender, never admins), alongside the push above. Fire-and-forget like the push: it never delays or fails the send (still 201).
+
+- **Who.** Skipped for a deleted account (tombstone address) or a missing address. Independent of `chatPushEnabled` (that switch is about device push; web has no push).
+- **Throttle.** At most **one email per (conversation, recipient) per 45 min**. The slot is claimed in Postgres (`chat_email_throttle`, one row per conversation + recipient, atomic `INSERT … ON CONFLICT DO UPDATE … WHERE last_sent_at < now() - 45 min`), so it holds across API restarts and instances. The slot is claimed before sending: a failed send is not retried (best effort, like every notice).
+- **Content.** Subject `New message from <sender displayName>` (`New message on BorrowVault` without a name). Body: the sender, the listing title, the message preview (same 100-char preview as the push), a **Reply** button to `<WEB_ORIGIN>/messages/<conversationId>` with the raw link, and a footer naming the throttle. Country wording follows the conversation's society (`neighbour` IN / `neighbor` US).
 
 #### Dispute notices (push + email)
 

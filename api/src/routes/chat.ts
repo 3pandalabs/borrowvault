@@ -14,6 +14,7 @@ import {
   preview,
   reportReason,
 } from "../chat/rules.js";
+import { notifyNewMessageByEmail } from "../chat/email.js";
 import { notifyNewMessage } from "../chat/push.js";
 import * as store from "../chat/store.js";
 import { approvedMembership, isSocietyAdmin, requireSocietyAdmin, sharesUnitWithParty } from "../lib/authz.js";
@@ -289,6 +290,10 @@ export async function chatRoutes(fastify: FastifyInstance) {
       void Promise.resolve()
         .then(() => notifyNewMessage(c, m))
         .catch((err) => req.log.warn({ err }, "chat push failed"));
+      // Same for the throttled email (api/ROUTES.md "Chat email notices").
+      void Promise.resolve()
+        .then(() => notifyNewMessageByEmail(c, m))
+        .catch((err) => req.log.warn({ err }, "chat email failed"));
       return reply.code(201).send(store.messageView(m));
     },
   );

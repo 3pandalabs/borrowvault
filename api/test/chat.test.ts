@@ -74,6 +74,7 @@ vi.mock("../src/lib/blocks.js", () => ({
 
 // Push has its own suite (push.test.ts); here it's a no-op.
 vi.mock("../src/chat/push.js", () => ({ notifyNewMessage: vi.fn(async () => {}) }));
+vi.mock("../src/chat/email.js", () => ({ notifyNewMessageByEmail: vi.fn(async () => {}) }));
 
 vi.mock("../src/lib/notify.js", () => ({
   notifySocietyAdmins: vi.fn(async () => {

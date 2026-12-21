@@ -72,6 +72,7 @@ vi.mock("../src/lib/authz.js", () => ({
 }));
 
 vi.mock("../src/lib/notify.js", () => ({ notifySocietyAdmins: vi.fn(async () => {}) }));
+vi.mock("../src/chat/email.js", () => ({ notifyNewMessageByEmail: vi.fn(async () => {}) }));
 
 vi.mock("../src/lib/blocks.js", () => ({
   blockedEitherWay: vi.fn(async () => false),
@@ -206,6 +207,16 @@ describe("POST/DELETE /me/push-tokens", () => {
 });
 
 describe("chat push", () => {
+  it("a send also starts the chat email notice (api/ROUTES.md \"Chat email notices\")", async () => {
+    const { notifyNewMessageByEmail } = await import("../src/chat/email.js");
+    vi.mocked(notifyNewMessageByEmail).mockClear();
+    expect((await send(BORROWER, "hello")).statusCode).toBe(201);
+    await settle();
+    expect(notifyNewMessageByEmail).toHaveBeenCalledWith(
+      expect.objectContaining({ id: CONV, ownerId: OWNER }),
+      expect.objectContaining({ senderId: BORROWER, body: "hello" }),
+    );
+  });
   it("notifies only the other participant's devices with the right payload", async () => {
     await register(OWNER, T_OWNER);
     await register(OWNER, T_OWNER2, "ios");

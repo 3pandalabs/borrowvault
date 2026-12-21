@@ -44,7 +44,7 @@ export async function presignMedia(i: {
   const b = await loadBooking(i.bookingId);
   partyOf(b, i.userId);
   if (!PHASE_STATES[i.phase].includes(b.state)) throw conflict(`no ${i.phase} uploads while ${b.state}`);
-  // Inspection evidence is camera-only (app): jpeg/mp4/quicktime. Dispute
+  // Inspection evidence is camera capture (web capture re-encodes to jpeg): jpeg/mp4/quicktime. Dispute
   // evidence may come from the web, so png is allowed there too. A missing
   // GPS fix is a flag, never a rejection (basements kill GPS).
   if (i.phase !== "dispute" && i.mime === "image/png") throw invalid("image/png is only accepted for dispute evidence");

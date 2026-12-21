@@ -810,6 +810,23 @@ export const conversations = pgTable(
   ],
 );
 
+// Chat email throttle (api/ROUTES.md "Chat email notices"): when the recipient
+// was last emailed about this conversation. Claimed atomically in SQL, so the
+// 45-min limit holds across restarts and API instances.
+export const chatEmailThrottle = pgTable(
+  "chat_email_throttle",
+  {
+    conversationId: uuid("conversation_id")
+      .notNull()
+      .references(() => conversations.id, { onDelete: "cascade" }),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    lastSentAt: ts("last_sent_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ name: "chat_email_throttle_pk", columns: [t.conversationId, t.userId] })],
+);
+
 export const messages = pgTable(
   "messages",
   {

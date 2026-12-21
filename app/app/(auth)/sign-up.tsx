@@ -5,6 +5,7 @@ import { Pressable, Text, View } from "react-native";
 import { Button, ErrorText, Field, H1, P, Screen } from "../../src/components/ui";
 import { useAuth } from "../../src/hooks/useAuth";
 import { openWeb } from "../../src/lib/openWeb";
+import { countryFromOffset, loc } from "../../src/lib/terms";
 import { colors } from "../../src/lib/theme";
 import { suggestEmail } from "../../src/lib/emailTypo";
 import { DIAL_CODES, type DialCode, isValidEmail, normalisePhone } from "../../src/lib/validation";
@@ -15,7 +16,7 @@ export default function SignUp() {
   const [displayName, setDisplayName] = useState("");
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
-  const [dial, setDial] = useState<DialCode>("+91");
+  const [dial, setDial] = useState<DialCode>(() => (countryFromOffset(new Date().getTimezoneOffset()) === "IN" ? "+91" : "+1"));
   const [password, setPassword] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -51,7 +52,7 @@ export default function SignUp() {
   return (
     <Screen edges={["top", "bottom"]}>
       <H1>Create your account</H1>
-      <P muted>Next, you&apos;ll tell us your society and flat so your society admin can verify you.</P>
+      <P muted>{loc("Next, you'll tell us your society and flat so your society admin can verify you.", dial === "+1" ? "US" : "IN")}</P>
       <Field label="Full name" value={displayName} onChangeText={setDisplayName} autoComplete="name" error={touched ? errors.displayName : null} />
       <Field
         label="Email"
@@ -95,7 +96,7 @@ export default function SignUp() {
           </Pressable>
         ))}
       </View>
-      <Field label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder="98765 43210" error={touched ? errors.phone : null} />
+      <Field label="Mobile number" value={phone} onChangeText={setPhone} keyboardType="phone-pad" placeholder={dial === "+1" ? "555 010 1234" : "98765 43210"} error={touched ? errors.phone : null} />
       <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry error={touched ? errors.password : null} />
       <View style={{ flexDirection: "row", alignItems: "flex-start", gap: 8, marginBottom: 12 }}>
         <Pressable

@@ -8,8 +8,9 @@ import { Button, Card, Chip, ChipRow, ErrorText, Field, FREE_GREEN, FreeBadge, H
 import { useAction } from "../../src/hooks/useAsync";
 import { useAuth } from "../../src/hooks/useAuth";
 import { createListing, getCategories } from "../../src/lib/api";
-import { rupeesToPaise } from "../../src/lib/format";
+import { currencySymbol, rupeesToPaise } from "../../src/lib/format";
 import { guessMime, LISTING_MAX, uploadToStorage } from "../../src/lib/storage";
+import { loc } from "../../src/lib/terms";
 import { colors, radius } from "../../src/lib/theme";
 import type { CategoryPreset, ChecklistItem, ChecklistType, ListingKind } from "../../src/lib/types";
 
@@ -27,7 +28,7 @@ type Photo = { uri: string; mime: string; size: number | null };
 export default function NewListing() {
   const params = useLocalSearchParams<{ societyId?: string; kind?: ListingKind }>();
   const router = useRouter();
-  const { approved, user } = useAuth();
+  const { approved, user, country: myCountry } = useAuth();
   const [societyId, setSocietyId] = useState(params.societyId || approved[0]?.societyId || "");
   const [kind, setKind] = useState<ListingKind>(params.kind === "skill" ? "skill" : "item");
   const [presets, setPresets] = useState<CategoryPreset[]>([]);
@@ -74,6 +75,9 @@ export default function NewListing() {
   }
 
   const isItem = kind === "item";
+  // Money and payout follow the society being listed in, not the phone's country.
+  const country = approved.find((m) => m.societyId === societyId)?.country ?? myCountry;
+  const sym = currencySymbol(country);
   // Free listings send no prices at all (ROUTES.md "Free listings").
   const prices = isFree
     ? { hourlyPaise: undefined, dailyPaise: undefined, weekendPaise: undefined }
@@ -89,17 +93,17 @@ export default function NewListing() {
     category: !category ? "Pick a category" : null,
     price: isFree
       ? null
-      : Object.values(prices).some((v) => v === null) ? "Prices must be in rupees, e.g. 350"
+      : Object.values(prices).some((v) => v === null) ? "Prices must be numbers, e.g. 350"
       : !Object.values(prices).some((v) => v && v > 0) ? "Set at least one price, or turn on Lend for free" : null,
-    deposit: depositPaise === null || replacementPaise === null ? "Enter amounts in rupees" : null,
+    deposit: depositPaise === null || replacementPaise === null ? "Enter amounts as numbers, e.g. 500" : null,
     slots: isItem && slots.length === 0 ? "Items need at least one required photo" : null,
     checklist: checklist.some((c) => !c.label.trim() || (c.type === "choice" && (c.options ?? []).filter(Boolean).length < 2))
       ? "Each checklist item needs a label; choices need 2+ options"
       : null,
     // A free listing with no deposit never receives money, so it needs no payout handle.
-    // Either a UPI ID (India) or a US payout handle counts; the server enforces the one the society needs.
+    // India needs a UPI ID, the US a payment app handle (same rule as the server's payoutOf).
     vpa:
-      !user?.upiVpa && !(user?.payRail && user?.payHandle) && !(isFree && !depositPaise)
+      !(country === "US" ? user?.payRail && user?.payHandle : user?.upiVpa) && !(isFree && !depositPaise)
         ? "Add your payout details in Profile before lending"
         : null,
     photos: photos.some((p) => p.size && p.size > LISTING_MAX) ? "Each photo must be 8 MB or smaller" : null,
@@ -142,13 +146,17 @@ export default function NewListing() {
       <Stack.Screen options={{ title: "New listing" }} />
       {errors.vpa ? (
         <Card style={{ backgroundColor: colors.warnSoft }}>
-          <P>Borrowers pay you directly by UPI, so add your UPI ID first (not needed to lend for free without a deposit).</P>
+          <P>
+            {country === "US"
+              ? "Borrowers pay you directly, so add your Venmo, Zelle, Cash App or PayPal handle first (not needed to lend for free without a deposit)."
+              : "Borrowers pay you directly by UPI, so add your UPI ID first (not needed to lend for free without a deposit)."}
+          </P>
           <Button title="Go to Profile" variant="secondary" onPress={() => router.push("/(tabs)/profile")} />
         </Card>
       ) : null}
       {approved.length > 1 ? (
         <>
-          <Label>Society</Label>
+          <Label>{loc("Society")}</Label>
           <ChipRow>
             {approved.map((m) => (
               <Chip key={m.societyId} label={m.societyName} selected={societyId === m.societyId} onPress={() => setSocietyId(m.societyId)} />
@@ -169,11 +177,11 @@ export default function NewListing() {
       </View>
       {touched && errors.category ? <ErrorText>{errors.category}</ErrorText> : null}
 
-      <Field label="Title" value={title} onChangeText={setTitle} placeholder={isItem ? "Cordless drill with bit set" : "Maths tutoring (Class 8-10)"} error={touched ? errors.title : null} />
+      <Field label="Title" value={title} onChangeText={setTitle} placeholder={isItem ? "Cordless drill with bit set" : country === "US" ? "Math tutoring (grades 8-10)" : "Maths tutoring (Class 8-10)"} error={touched ? errors.title : null} />
       <Field label="Description" value={description} onChangeText={setDescription} multiline />
 
       <Card>
-        <H2>Price (₹)</H2>
+        <H2>{`Price (${sym})`}</H2>
         <Pressable
           onPress={() => setIsFree((f) => !f)}
           accessibilityRole="switch"
@@ -201,8 +209,8 @@ export default function NewListing() {
         {touched && errors.price ? <ErrorText>{errors.price}</ErrorText> : null}
         {isItem ? (
           <>
-            <Field label={isFree ? "Refundable deposit (₹, 0 for none)" : "Deposit (₹)"} value={deposit} onChangeText={setDeposit} keyboardType="decimal-pad" hint="The most you can claim if something goes wrong." />
-            <Field label="Replacement value (₹, optional)" value={replacement} onChangeText={setReplacement} keyboardType="decimal-pad" />
+            <Field label={isFree ? `Refundable deposit (${sym}, 0 for none)` : `Deposit (${sym})`} value={deposit} onChangeText={setDeposit} keyboardType="decimal-pad" hint="The most you can claim if something goes wrong." />
+            <Field label={`Replacement value (${sym}, optional)`} value={replacement} onChangeText={setReplacement} keyboardType="decimal-pad" />
             {touched && errors.deposit ? <ErrorText>{errors.deposit}</ErrorText> : null}
           </>
         ) : null}

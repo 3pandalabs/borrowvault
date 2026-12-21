@@ -15,7 +15,8 @@ Hostnames, **all under one first label** (Cloudflare's per-app cert depends on i
 
 ## Phase 1 rules (no payment gateway)
 
-- Payments are **UPI only**, through intent links straight to the lender's VPA. The platform never holds money. The lender confirms receipt.
+- Two countries, set per society (`country`, `infra/regional-support.md`): India pays by **UPI**, the US by **Venmo, Zelle, Cash App or PayPal**, always straight to the lender. The platform never holds money and charges no fee. The lender confirms receipt.
+- App copy is written in the India wording and passed through `loc()` (`app/src/lib/terms.ts`), which turns it into US wording. Currency and payout checks follow the society's country. Never hard-code `₹`, UPI or "society" on a screen.
 - Deposit mode is a per-society setting. `declared`: no money moves, and an award becomes a recorded debt. `p2p`: the deposit is paid to the lender and refunded via UPI, with confirmations tracked.
 - Phase 2 (UPI one-time-mandate block via Razorpay) needs an Indian entity. Keep `DepositProvider` as the seam and don't put gateway code in Phase 1.
 

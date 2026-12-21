@@ -20,7 +20,8 @@ import { bySlot, enqueueCapture, retryItem, useUploadQueue, type QueueItem } fro
 import { colors, radius } from "../lib/theme";
 import type { MediaMime, MediaPhase, SocietyGeofence } from "../lib/types";
 import { useNow } from "../hooks/useAsync";
-import { Button, Chip } from "./ui";
+import { Button, Chip } from "./ui";
+import { loc } from "../lib/terms";
 
 export const VIDEO_SLOT = "video";
 const VIDEO_MAX_S = 15;
@@ -84,7 +85,7 @@ export function GeofenceChip({ ev, fence, societyName }: { ev: Evidence; fence?:
   const inside = insideFence(fence, latest.coords.latitude, latest.coords.longitude, acc);
   return (
     <Chip
-      label={`📍 ${inside ? "Inside" : "Outside"} ${societyName ?? "society"} ${inside ? "✓" : "⚠"} (±${acc} m)${stale ? " · old fix" : ""}`}
+      label={`📍 ${inside ? "Inside" : "Outside"} ${societyName ?? loc("society")} ${inside ? "✓" : "⚠"} (±${acc} m)${stale ? " · old fix" : ""}`}
       tone={inside ? "good" : "warn"}
     />
   );
@@ -313,7 +314,7 @@ export function CaptureCamera({
           <SafeAreaView style={s.permBox}>
             <Text style={s.permText}>
               BorrowVault needs the camera to take handover and return photos. Photos can only be taken in the app, not
-              picked from your gallery, so both neighbours can trust them.
+              picked from your gallery, so both of you can trust them.
             </Text>
             <Button title="Allow camera" onPress={() => void requestPerm()} />
             <Button title="Cancel" variant="ghost" onPress={onClose} />

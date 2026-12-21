@@ -10,7 +10,7 @@ export function awaitingNominations<T extends Row>(list: readonly T[] | null | u
 
 /** "<Nominator> nominated you as a co-admin of <Society>". */
 export function nominationHeadline(r: Row): string {
-  return `${r.nominatedBy?.displayName || "An admin of your society"} nominated you as a co-admin of ${r.societyName}`;
+  return `${r.nominatedBy?.displayName || "An admin"} nominated you as a co-admin of ${r.societyName}`;
 }
 
 /** `data` of a co-admin nomination push → true. */

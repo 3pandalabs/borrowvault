@@ -4,7 +4,8 @@ import { blockUser, reportListing, reportUser, safetyError, unblockUser } from "
 import { LISTING_REPORT_REASONS, REPORT_DETAILS_MAX, USER_REPORT_REASONS } from "../lib/safety";
 import { colors, radius } from "../lib/theme";
 import type { ListingReportReason, UserReportReason } from "../lib/types";
-import { Button, Chip, ErrorText, P } from "./ui";
+import { Button, Chip, ErrorText, P } from "./ui";
+import { loc } from "../lib/terms";
 
 export type ReportTarget =
   | { type: "user"; id: string; name: string }
@@ -34,7 +35,7 @@ export function ReportModal({ target, onClose }: { target: ReportTarget | null; 
       if (target.type === "user") await reportUser(target.id, reason as UserReportReason, d);
       else await reportListing(target.id, reason as ListingReportReason, d);
       close();
-      Alert.alert("Reported", "Thanks. Your society admins will review it.");
+      Alert.alert("Reported", loc("Thanks. Your society admins will review it."));
     } catch (err) {
       setError(safetyError(err));
     } finally {
@@ -49,8 +50,8 @@ export function ReportModal({ target, onClose }: { target: ReportTarget | null; 
           <Text style={s.title}>{target?.type === "listing" ? "Report this listing" : `Report ${target?.name ?? ""}`}</Text>
           <P muted>
             {target?.type === "listing"
-              ? "Your society admins will see the listing and your reason. They can remove it."
-              : "Your society admins and the BorrowVault team will see your report."}
+              ? loc("Your society admins will see the listing and your reason. They can remove it.")
+              : loc("Your society admins and the BorrowVault team will see your report.")}
           </P>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {reasons.map((r) => (

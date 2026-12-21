@@ -5,7 +5,8 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { formatTime } from "../lib/format";
 import { colors, radius } from "../lib/theme";
 import type { Media } from "../lib/types";
-import { slotTitle } from "./Evidence";
+import { slotTitle } from "./Evidence";
+import { loc } from "../lib/terms";
 
 /** Read-only evidence thumbnails with a full-screen viewer (presigned GET URLs, 10 min). */
 export function MediaGrid({ media }: { media: Media[] }) {
@@ -32,7 +33,7 @@ export function MediaGrid({ media }: { media: Media[] }) {
             <Text style={s.time}>{formatTime(m.receivedAt)}</Text>
             {m.noLocation || !m.withinGeofence || m.clockSkewFlag ? (
               <Text style={s.flag} numberOfLines={2}>
-                {[m.noLocation ? "no location" : !m.withinGeofence ? "outside society" : null, m.clockSkewFlag ? "clock skew" : null].filter(Boolean).join(" · ")} ⚠
+                {[m.noLocation ? "no location" : !m.withinGeofence ? loc("outside society") : null, m.clockSkewFlag ? "clock skew" : null].filter(Boolean).join(" · ")} ⚠
               </Text>
             ) : null}
           </Pressable>

@@ -5,7 +5,8 @@ import { View } from "react-native";
 import { Button, Card, H1, P, Screen } from "../../src/components/ui";
 import { useAuth } from "../../src/hooks/useAuth";
 import { formatDateTime } from "../../src/lib/format";
-import { colors } from "../../src/lib/theme";
+import { colors } from "../../src/lib/theme";
+import { loc } from "../../src/lib/terms";
 
 const POLL_MS = 15_000;
 
@@ -31,14 +32,14 @@ export default function Pending() {
         <Ionicons name="hourglass-outline" size={48} color={colors.accent} />
         <H1>Waiting for approval</H1>
         <P muted style={{ textAlign: "center" }}>
-          Your society admin checks your flat and proof. This page refreshes on its own; we&apos;ll also notify you.
+          {loc("Your society admin checks your flat and proof. This page refreshes on its own; we'll also notify you.")}
         </P>
       </View>
       {pending.map((m) => (
         <Card key={m.id}>
           <P style={{ fontWeight: "700" }}>{m.societyName}</P>
           <P muted>
-            {m.towerName} · Flat {m.flatNo} · {m.occupancy}
+            {m.towerName} · {loc("Flat", m.country)} {m.flatNo} · {m.occupancy}
           </P>
           <P muted>Requested {formatDateTime(m.createdAt)}</P>
         </Card>

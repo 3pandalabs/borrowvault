@@ -16,7 +16,8 @@ import {
 import { formatDateTime } from "../../src/lib/format";
 import { adminSocietyIds, flatLabel } from "../../src/lib/joinRequests";
 import { colors, radius } from "../../src/lib/theme";
-import type { AdminMembership } from "../../src/lib/types";
+import type { AdminMembership } from "../../src/lib/types";
+import { loc } from "../../src/lib/terms";
 
 const OCCUPANCY: Record<string, string> = { owner: "Owner", tenant: "Tenant", family: "Family member" };
 
@@ -54,22 +55,21 @@ export default function JoinRequests() {
     <Screen refreshing={list.loading && !!list.data} onRefresh={() => void list.reload()}>
       <Stack.Screen options={{ title: "Join requests" }} />
       <P muted>
-        Residents asking to join your society. Check their proof against the flat they named before you approve. Declined
-        residents can apply again.
+        {loc("Residents asking to join your society. Check their proof against the flat they named before you approve. Declined residents can apply again.")}
       </P>
       <ErrorText>{list.error}</ErrorText>
       {!list.data && list.loading ? <Loading /> : null}
-      {ids.length === 0 ? <Empty title="You're not a society admin" body="Only society admins review join requests." /> : null}
+      {ids.length === 0 ? <Empty title={loc("You're not a society admin")} body={loc("Only society admins review join requests.")} /> : null}
       {list.data && ids.length > 0 && total === 0 ? (
         <Empty
           title="No one waiting for approval"
-          body="Share an invite code on your society's WhatsApp group or notice board to bring residents in."
+          body={loc("Share an invite code on your society's group chat or notice board to bring residents in.")}
         />
       ) : null}
       {list.data?.map((g) =>
         g.rows.length === 0 ? null : (
           <View key={g.societyId} style={{ gap: 12 }}>
-            {ids.length > 1 ? <H2>{names.get(g.societyId) ?? "Society"}</H2> : null}
+            {ids.length > 1 ? <H2>{names.get(g.societyId) ?? loc("Society")}</H2> : null}
             {g.rows.map((m) => (
               <RequestCard key={m.id} m={m} onDone={() => removeRow(m.id)} />
             ))}
@@ -139,7 +139,7 @@ function RequestCard({ m, onDone }: { m: AdminMembership; onDone: () => void }) 
           <Button title="Decline" icon="close" variant="danger" busy={busy === "reject"} disabled={!!busy} onPress={decline} style={{ flex: 1 }} />
         ) : null}
       </View>
-      {!canDecline ? <P muted>This resident is a society admin. Only BorrowVault can decline them.</P> : null}
+      {!canDecline ? <P muted>{loc("This resident is a society admin. Only BorrowVault can decline them.")}</P> : null}
     </Card>
   );
 }
@@ -150,7 +150,7 @@ function Proof({ proofKey }: { proofKey: string | null }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   if (!proofKey) {
-    return <P muted>No proof uploaded. They used an invite code only: confirm the flat another way before approving.</P>;
+    return <P muted>{loc("No proof uploaded. They used an invite code only: confirm the flat another way before approving.")}</P>;
   }
   const isPdf = proofKey.toLowerCase().endsWith(".pdf");
 

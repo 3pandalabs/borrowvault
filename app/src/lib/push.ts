@@ -32,7 +32,7 @@ async function ensureChannels(): Promise<void> {
   // The API sends chat pushes with channelId "chat".
   await Notifications.setNotificationChannelAsync("chat", {
     name: "Messages",
-    description: "New chat messages from neighbours",
+    description: "New chat messages",
     importance: Notifications.AndroidImportance.HIGH,
   });
 }

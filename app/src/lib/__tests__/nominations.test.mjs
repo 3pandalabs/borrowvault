@@ -12,7 +12,7 @@ test("awaitingNominations keeps only nominations waiting for an answer", () => {
 
 test("nominationHeadline names the nominator and the society", () => {
   assert.equal(nominationHeadline(row()), "Asha nominated you as a co-admin of Lake View");
-  assert.equal(nominationHeadline(row({ nominatedBy: null })), "An admin of your society nominated you as a co-admin of Lake View");
+  assert.equal(nominationHeadline(row({ nominatedBy: null })), "An admin nominated you as a co-admin of Lake View");
 });
 
 test("isNominationPush", () => {

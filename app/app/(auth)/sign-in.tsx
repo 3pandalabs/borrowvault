@@ -4,6 +4,7 @@ import { Image, Text, View } from "react-native";
 import { Button, ErrorText, Field, H1, P, Screen } from "../../src/components/ui";
 import { useAuth } from "../../src/hooks/useAuth";
 import { friendlyError, requestPasswordReset } from "../../src/lib/api";
+import { loc } from "../../src/lib/terms";
 import { colors } from "../../src/lib/theme";
 import { isValidEmail } from "../../src/lib/validation";
 
@@ -46,7 +47,7 @@ export default function SignIn() {
       <View style={{ alignItems: "center", marginTop: 32, marginBottom: 8, gap: 8 }}>
         <Image source={require("../../assets/icon.png")} style={{ width: 72, height: 72, borderRadius: 16 }} />
         <H1>BorrowVault</H1>
-        <P muted>Borrow and lend within your society</P>
+        <P muted>{loc("Borrow and lend within your society")}</P>
       </View>
       <Field label="Email" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" />
       <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="password" />

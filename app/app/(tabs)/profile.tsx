@@ -15,12 +15,13 @@ import { listBlocks, listListings, listMyAdminRequests, updateListing, updateMe 
 import { formatDate } from "../../src/lib/format";
 import { priceLine } from "../../src/lib/labels";
 import { openWeb } from "../../src/lib/openWeb";
+import { idProofExamples, loc } from "../../src/lib/terms";
 import { colors } from "../../src/lib/theme";
 import type { AdminRequest, ListingSummary, Membership, User, UsRail } from "../../src/lib/types";
 import { DIAL_CODES, type DialCode, isValidVpa, normalisePhone, splitPhone } from "../../src/lib/validation";
+import { adminRequestUrl, societyAdminsUrl } from "../../src/lib/web";
 
 const US_RAIL_NAME: Record<UsRail, string> = { venmo: "Venmo", zelle: "Zelle", cashapp: "Cash App", paypal: "PayPal" };
-import { adminRequestUrl, societyAdminsUrl } from "../../src/lib/web";
 
 export default function Profile() {
   const router = useRouter();
@@ -56,7 +57,7 @@ export default function Profile() {
       ))}
       {joinRequests.total > 0 ? (
         <NominationBox kicker="Join requests" title={joinRequestsHeadline(joinRequests.total)}>
-          <P>Check each resident&apos;s proof against their flat, then approve or decline.</P>
+          <P>{loc("Check each resident's proof against their flat, then approve or decline.")}</P>
           <Button title="Review join requests" icon="people" onPress={() => router.push("/admin/join-requests")} />
         </NominationBox>
       ) : null}
@@ -67,7 +68,7 @@ export default function Profile() {
         </View>
         <P muted>{user.email}</P>
         <P muted>
-          {user.trust.completed} completed in your society
+          {user.trust.completed} {loc("completed in your society")}
           {user.trust.disputesLost ? ` · ${user.trust.disputesLost} disputes lost` : ""}
         </P>
       </Card>
@@ -78,7 +79,7 @@ export default function Profile() {
       <NotificationsCard user={user} />
 
       <Card>
-        <H2 right={<Button title="Join another" variant="ghost" onPress={() => router.push("/onboarding")} />}>My societies</H2>
+        <H2 right={<Button title="Join another" variant="ghost" onPress={() => router.push("/onboarding")} />}>{loc("My societies")}</H2>
         {memberships.map((m) => (
           <View key={m.id} style={{ paddingVertical: 6, gap: 2 }}>
             <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
@@ -90,8 +91,8 @@ export default function Profile() {
             </View>
             <P muted>
               {m.towerName}-{m.flatNo} · {m.occupancy}
-              {m.role === "society_admin" ? " · Society admin" : ""}
-              {m.societyTier === "pilot" ? " · Pilot society" : ""} · since {formatDate(m.createdAt)}
+              {m.role === "society_admin" ? loc(" · Society admin") : ""}
+              {m.societyTier === "pilot" ? loc(" · Pilot society") : ""} · since {formatDate(m.createdAt)}
             </P>
           </View>
         ))}
@@ -155,6 +156,7 @@ function SocietyAdminCard({
   onOpenRequests: () => void;
   onOpenJoinRequests: () => void;
 }) {
+  const { country } = useAuth();
   const [error, setError] = useState<string | null>(null);
   const eligible = memberships.filter((m) => m.status === "approved" && m.role !== "society_admin");
   const isAdmin = memberships.some((m) => m.status === "approved" && m.role === "society_admin");
@@ -179,14 +181,14 @@ function SocietyAdminCard({
           ) : undefined
         }
       >
-        Society admin
+        {loc("Society admin")}
       </H2>
       {eligible.length > 0 ? (
         <>
           <P muted>
-            Admins approve residents and settle disputes for their society. To become one, upload your own ID proof on
-            the BorrowVault website (a masked Aadhaar, PAN, passport or driving licence). An admin can also nominate
-            you. The BorrowVault team checks every admin.
+            {loc("Admins approve residents and settle disputes for their society. To become one, upload your own ID proof on the BorrowVault website")}
+            {` (${idProofExamples(country)}). `}
+            An admin can also nominate you. The BorrowVault team checks every admin.
           </P>
           {eligible.map((m) =>
             pendingFor(m.societyId) ? (
@@ -197,7 +199,7 @@ function SocietyAdminCard({
             ) : (
               <Button
                 key={m.id}
-                title={eligible.length > 1 ? `Become an admin of ${m.societyName}` : "Become a society admin"}
+                title={eligible.length > 1 ? `Become an admin of ${m.societyName}` : loc("Become a society admin")}
                 icon="open-outline"
                 variant="secondary"
                 onPress={() => void apply(m.societyId)}
@@ -245,7 +247,7 @@ function NotificationsCard({ user }: { user: User }) {
       <View style={{ flexDirection: "row", alignItems: "center", justifyContent: "space-between", gap: 12 }}>
         <View style={{ flex: 1 }}>
           <Text style={{ fontWeight: "700", color: colors.fg }}>Chat notifications</Text>
-          <P muted>A notification when a neighbour messages you about a listing or booking.</P>
+          <P muted>{loc("A notification when a neighbour messages you about a listing or booking.")}</P>
         </View>
         <Switch
           value={user.chatPushEnabled}
@@ -328,7 +330,7 @@ function DetailsForm({ user, memberships }: { user: User; memberships: Membershi
       </View>
       <Field label="Mobile" value={phone} onChangeText={setPhone} keyboardType="phone-pad" error={phoneError} />
       {!hasIN && !hasUS ? (
-        <P muted style={{ marginTop: 4 }}>You'll set how you get paid once you join a community — the options match where it is.</P>
+        <P muted style={{ marginTop: 4 }}>{loc("You'll set how you get paid once you join a society. The options match where it is.")}</P>
       ) : null}
       {hasIN ? (
         <Field

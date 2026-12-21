@@ -3,7 +3,7 @@ import { A, H3, LegalPage, Mail, PRIVACY_EMAIL, Section, SUPPORT_EMAIL, UL } fro
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
-  description: "What personal data BorrowVault collects, why, who can see it, and your rights under India's DPDP Act 2023.",
+  description: "What personal data BorrowVault collects, why, who can see it, and your rights in India and the United States.",
   alternates: { canonical: "/privacy" },
 };
 
@@ -13,7 +13,7 @@ const TOC = [
   { id: "what-we-dont", title: "What we don’t collect" },
   { id: "why", title: "Why we use it" },
   { id: "who-sees", title: "Who can see your data" },
-  { id: "processors", title: "Service providers and transfers outside India" },
+  { id: "processors", title: "Service providers and where data is kept" },
   { id: "retention", title: "How long we keep it" },
   { id: "rights", title: "Your rights" },
   { id: "grievance", title: "Grievance Officer" },
@@ -31,17 +31,16 @@ export default function PrivacyPage() {
       intro={
         <>
           <p>
-            BorrowVault lets verified residents of a gated society borrow, lend and offer skills to each other. To do
+            BorrowVault lets verified residents of an apartment society or community borrow, lend and offer skills to each other. It runs in India and in the United States. To do
             that safely we need some personal data about you. This policy explains what we collect, why, who can see
             it, how long we keep it, and what you can do about it.
           </p>
-          {/* TODO: US legal review needed before serving US societies — this policy is written to India's
-              DPDP Act / IT Act. US users need a reviewed data-privacy regime (e.g. CCPA/CPRA and any state
-              laws), which changes rights, disclosures and the "Grievance Officer" framing. Keep the India
-              wording as the default until a reviewed US variant exists. */}
+          {/* Not reviewed by a lawyer. One policy for both countries; US-only rights are in section 8. */}
           <p>
-            We wrote it to meet India’s Digital Personal Data Protection Act, 2023 (the “DPDP Act”) and the
-            Information Technology Act, 2000 and its rules. When you create an account you consent to the processing
+            This policy says “society” and “flat”. In the United States the app says “community” and “unit”, and the words
+            mean the same here. For people in India, we wrote it to meet the Digital Personal Data Protection Act, 2023
+            (the “DPDP Act”) and the Information Technology Act, 2000 and its rules. For people in the United States,
+            see <a href="#us-rights" className="font-medium text-accent hover:underline">If you live in the United States</a>. When you create an account you consent to the processing
             described here. You can withdraw that consent at any time (see <a href="#rights" className="font-medium text-accent hover:underline">Your rights</a>).
           </p>
         </>
@@ -63,7 +62,7 @@ export default function PrivacyPage() {
         <UL>
           <li>Email address, display name and mobile number.</li>
           <li>Your password, stored only as a one-way hash. We can’t read it.</li>
-          <li>Your UPI ID (VPA), if you add one. You need it to lend, so borrowers can pay you.</li>
+          <li>How you get paid, if you add it: your UPI ID (VPA) in India, or your Venmo, Zelle, Cash App or PayPal handle in the United States. You need it to lend for a fee or a paid deposit, so borrowers can pay you.</li>
           <li>Your setting for chat push notifications.</li>
         </UL>
 
@@ -81,8 +80,8 @@ export default function PrivacyPage() {
         <UL>
           <li>
             Your role in the society (for example “Resident” or “Secretary”), an optional statement, and a copy of your
-            own ID proof. We ask for a masked Aadhaar (only the last 4 digits visible), PAN, passport or driving licence,
-            never a full Aadhaar.
+            own ID proof. In India we ask for a masked Aadhaar (only the last 4 digits visible), PAN, passport or driving
+            licence, never a full Aadhaar. In the United States we ask for a driver’s license, state ID or passport.
           </li>
           <li>
             If you register a new society: its name, city, address, a map location and radius (the society’s geofence),
@@ -114,7 +113,7 @@ export default function PrivacyPage() {
           <li>Who booked what, when, at what price, and every change of booking status with its time.</li>
           <li>
             Payment confirmations you and the other party record in the app: “I’ve paid”, “Received”, refunds and
-            dispute awards, and a UPI transaction reference (UTR) if you choose to enter one.
+            dispute awards, and a payment reference (such as a UPI UTR) if you choose to enter one.
           </li>
         </UL>
 
@@ -194,10 +193,10 @@ export default function PrivacyPage() {
       <Section id="what-we-dont" title="3. What we don’t collect">
         <UL>
           <li>
-            We don’t collect or store card numbers, bank account numbers or UPI PINs. Payments happen in your own UPI
-            app, directly between you and the other resident. BorrowVault never holds, receives or processes your money.
+            We don’t collect or store card numbers, bank account numbers, UPI PINs or payment app passwords. Payments
+            happen in your own payment app, directly between you and the other resident. BorrowVault never holds, receives or processes your money.
           </li>
-          <li>We don’t sell your personal data, and we don’t use it for advertising.</li>
+          <li>We don’t sell your personal data or share it for targeted advertising, and we don’t use it for advertising.</li>
           <li>We don’t ask for your full Aadhaar number, and we don’t use DigiLocker or any Aadhaar authentication.</li>
         </UL>
       </Section>
@@ -208,7 +207,7 @@ export default function PrivacyPage() {
           <li>To create and secure your account, and to let you sign in and reset your password.</li>
           <li>To verify that you live in the society you join, and that society admins are who they say they are.</li>
           <li>To show your listings to neighbours, and to run bookings, reminders and deadlines.</li>
-          <li>To build UPI payment links to the lender’s UPI ID, and to record the payment confirmations you make.</li>
+          <li>To show the lender’s payment details and build payment links to them, and to record the payment confirmations you make.</li>
           <li>To keep tamper-proof evidence of an item’s condition at handover and return.</li>
           <li>To handle disputes, record awards, and pause borrowing for people who owe an unpaid award.</li>
           <li>To calculate and show trust scores and ratings, so neighbours can decide whom to deal with.</li>
@@ -234,8 +233,7 @@ export default function PrivacyPage() {
         <H3>The other party to a booking</H3>
         <p>
           They see the booking details, inspection photos and videos, checklist answers, dispute details, and the
-          ratings you give them. A borrower sees the lender’s UPI ID inside the payment link. The lender sees the
-          borrower’s UPI ID when a refund or award is owed.
+          ratings you give them. A borrower sees the lender’s UPI ID or payment app handle when it is time to pay. The lender sees the borrower’s when a refund or award is owed.
         </p>
         <H3>Society admins</H3>
         <UL>
@@ -271,7 +269,7 @@ export default function PrivacyPage() {
         </p>
       </Section>
 
-      <Section id="processors" title="6. Service providers and transfers outside India">
+      <Section id="processors" title="6. Service providers and where data is kept">
         <p>We use these companies to run BorrowVault. They process data on our instructions only.</p>
         <UL>
           <li>
@@ -300,8 +298,8 @@ export default function PrivacyPage() {
           </li>
         </UL>
         <p>
-          This means your personal data is stored and processed outside India, including in the European Union and the
-          United States. The DPDP Act allows this unless the Government of India restricts transfers to a particular
+          This means your personal data is stored in the European Union (Germany) and processed there and in the United
+          States, wherever you live. For people in India, the DPDP Act allows this unless the Government of India restricts transfers to a particular
           country. We will follow any such restriction.
         </p>
       </Section>
@@ -345,7 +343,7 @@ export default function PrivacyPage() {
       </Section>
 
       <Section id="rights" title="8. Your rights">
-        <p>Under the DPDP Act you have the right to:</p>
+        <p>Wherever you live, you can ask us to do the things below. For people in India these are rights under the DPDP Act:</p>
         <UL>
           <li>
             <strong>Access</strong>: get a summary of the personal data we hold about you, what we do with it, and who
@@ -353,7 +351,7 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Correction and updating</strong>: fix inaccurate or incomplete data. You can change your name, phone
-            and UPI ID yourself in your profile.
+            and payment details yourself in your profile.
           </li>
           <li>
             <strong>Erasure</strong>: delete your account yourself, in the app (Profile → Delete account) or on the web
@@ -367,8 +365,7 @@ export default function PrivacyPage() {
             happened before.
           </li>
           <li>
-            <strong>Grievance redressal</strong>: complain to our Grievance Officer (below), and then to the Data
-            Protection Board of India if you are not satisfied.
+            <strong>Grievance redressal</strong>: complain to our Grievance Officer (below), and then, in India, to the Data Protection Board of India if you are not satisfied.
           </li>
           <li>
             <strong>Nominate</strong>: name someone who can exercise these rights for you if you die or become unable to
@@ -378,7 +375,7 @@ export default function PrivacyPage() {
         <p>
           <strong>What happens when you delete your account.</strong> You can delete it once you have no booking in
           progress, no open dispute, no unpaid award and no refund still owed. Then, straight away: your name becomes
-          “Deleted user”; your email, mobile number, UPI ID and password are removed; your listings are taken down and
+          “Deleted user”; your email, mobile number, payment details and password are removed; your listings are taken down and
           their photos deleted; your “wanted” requests are closed and blanked, and your offers and saved listing alerts are deleted; your society memberships end and your proof of residence is deleted; any admin
           application is closed and its documents deleted; and you are signed out everywhere. Your email address can be
           used to sign up again as a new account.
@@ -395,6 +392,18 @@ export default function PrivacyPage() {
           To use any right, email <Mail to={PRIVACY_EMAIL} /> from the email address on your account. We may ask you to
           confirm your identity. We don’t charge for this.
         </p>
+        <div id="us-rights" className="scroll-mt-24">
+          <H3>If you live in the United States</H3>
+        </div>
+        <p>
+          Some states give residents privacy rights by law, such as the right to know what we hold, to get a copy, to
+          correct it, to delete it, and to opt out of its sale or of targeted advertising. We offer access, correction
+          and deletion to everyone in the United States, whatever the state, by the email address above. We don’t sell
+          personal data or share it for targeted advertising, so there is nothing to opt out of. Precise location,
+          which some states treat as sensitive, is used only to check where handover, return and dispute photos were
+          taken. We won’t treat you differently for using these rights. If we say no to a request, you can reply asking
+          us to look at it again, and you can complain to your state’s attorney general.
+        </p>
       </Section>
 
       <Section id="grievance" title="9. Grievance Officer">
@@ -405,8 +414,7 @@ export default function PrivacyPage() {
           Email: <Mail to={PRIVACY_EMAIL} />
         </p>
         <p>
-          We acknowledge complaints within 24 hours and aim to resolve them within 15 days. If you are not satisfied
-          with our response, you can complain to the Data Protection Board of India.
+          We acknowledge complaints within 24 hours and aim to resolve them within 15 days. If you are not satisfied with our response, you can complain to the Data Protection Board of India or, in the United States, to your state’s attorney general.
         </p>
       </Section>
 
@@ -415,7 +423,7 @@ export default function PrivacyPage() {
           We protect your data with encryption in transit (HTTPS), hashed passwords, short-lived sign-in tokens, private
           file storage that is only reachable through links that expire in minutes, and access rules that keep each
           society’s data inside that society. No system is perfectly secure. If a personal data breach affects you, we
-          will tell you and the Data Protection Board of India as the law requires.
+          will tell you, and the authorities where you live, as the law requires.
         </p>
       </Section>
 

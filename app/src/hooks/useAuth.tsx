@@ -10,13 +10,17 @@ import {
   setSessionExpiredHandler,
   signup as apiSignup,
 } from "../lib/api";
+import { setDisplayTimezone } from "../lib/format";
 import { registerForPush, unregisterForPush } from "../lib/push";
-import type { Membership, User } from "../lib/types";
+import { countryOf, setCopyCountry } from "../lib/terms";
+import type { Country, Membership, User } from "../lib/types";
 
 type AuthContextValue = {
   user: User | null;
   memberships: Membership[];
   approved: Membership[];
+  /** Whose words and money to use: the society's country, else the phone's, else the device clock's. */
+  country: Country;
   isLoading: boolean;
   signIn: (email: string, password: string) => Promise<{ error: string | null }>;
   signUp: (input: { email: string; password: string; displayName: string; phone: string }) => Promise<{
@@ -107,10 +111,14 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }
 
   const approved = memberships.filter((m) => m.status === "approved");
+  const country = countryOf(memberships, user?.phone);
+  // Before the children render, so their copy and times are right on the first paint.
+  setCopyCountry(country);
+  setDisplayTimezone(approved[0]?.timezone ?? memberships[0]?.timezone ?? (country === "US" ? "America/New_York" : "Asia/Kolkata"));
 
   return (
     <AuthContext.Provider
-      value={{ user, memberships, approved, isLoading, signIn, signUp, signOut, refresh, setUser }}
+      value={{ user, memberships, approved, country, isLoading, signIn, signUp, signOut, refresh, setUser }}
     >
       {children}
     </AuthContext.Provider>

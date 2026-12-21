@@ -11,7 +11,8 @@ import { useAuth } from "../../src/hooks/useAuth";
 import { friendlyError, getTowers, joinSociety } from "../../src/lib/api";
 import { guessMime, PROOF_MAX, PROOF_MIMES, uploadToStorage } from "../../src/lib/storage";
 import { colors } from "../../src/lib/theme";
-import type { Occupancy, Tower } from "../../src/lib/types";
+import type { Country, Occupancy, Tower } from "../../src/lib/types";
+import { loc } from "../../src/lib/terms";
 
 type Proof = { uri: string; mime: string; name: string; size: number | null };
 
@@ -22,7 +23,7 @@ const OCCUPANCY: { key: Occupancy; label: string }[] = [
 ];
 
 export default function Join() {
-  const { societyId, name } = useLocalSearchParams<{ societyId: string; name: string }>();
+  const { societyId, name, country = "IN" } = useLocalSearchParams<{ societyId: string; name: string; country?: Country }>();
   const router = useRouter();
   const { refresh } = useAuth();
   const [towers, setTowers] = useState<Tower[] | null>(null);
@@ -90,7 +91,7 @@ export default function Join() {
       {!towers && !loadError ? <Loading /> : null}
       {towers ? (
         <>
-          <Label>Tower / block</Label>
+          <Label>{country === "US" ? "Building" : "Tower / block"}</Label>
           <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
             {towers.map((t) => (
               <Chip key={t.id} label={t.name} selected={towerId === t.id} onPress={() => setTowerId(t.id)} />
@@ -98,7 +99,7 @@ export default function Join() {
           </View>
         </>
       ) : null}
-      <Field label="Flat number" value={flatNo} onChangeText={setFlatNo} placeholder="e.g. 1204" autoCapitalize="characters" />
+      <Field label={loc("Flat number", country)} value={flatNo} onChangeText={setFlatNo} placeholder="e.g. 1204" autoCapitalize="characters" />
       <Label>You are the</Label>
       <View style={{ flexDirection: "row", gap: 8 }}>
         {OCCUPANCY.map((o) => (
@@ -111,14 +112,16 @@ export default function Join() {
         onChangeText={setInviteCode}
         autoCapitalize="characters"
         maxLength={8}
-        hint="8 characters, from your society admin. Speeds up approval."
+        hint={loc("8 characters, from your society admin. Speeds up approval.", country)}
         error={inviteOk ? null : "Invite codes are 8 letters/numbers"}
       />
       <Card>
         <H2>Address proof</H2>
         <P muted>
-          A maintenance bill, rent agreement, or society ID card showing your flat. Only your society admin sees it. PDF,
-          JPG or PNG, up to 10 MB.
+          {country === "US"
+            ? "A lease, utility bill or HOA statement showing your unit. "
+            : "A maintenance bill, rent agreement, or society ID card showing your flat. "}
+          {loc("Only your society admin and the BorrowVault team can open it. PDF, JPG or PNG, up to 10 MB.", country)}
         </P>
         {proof ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 10 }}>

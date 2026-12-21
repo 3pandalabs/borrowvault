@@ -12,6 +12,7 @@ import { listBookings } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import type { BookingState } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { loc } from "@/lib/terms";
 
 const STATES: BookingState[] = [
   "REQUESTED",
@@ -93,8 +94,8 @@ function Bookings() {
           title={state || role ? "No bookings match" : "No bookings yet"}
           body={
             role === "lender"
-              ? "List something and requests from neighbours will appear here."
-              : "Find something a neighbour is lending and send a request."
+              ? loc("List something and requests from neighbours will appear here.")
+              : loc("Find something a neighbour is lending and send a request.")
           }
           action={
             <>

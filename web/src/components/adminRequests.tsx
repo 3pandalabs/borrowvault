@@ -4,13 +4,14 @@ import { ChevronRight, ExternalLink, FileUp, Loader2, ShieldCheck } from "lucide
 import Link from "next/link";
 import { useState } from "react";
 import { errorMessage, uploadFile } from "@/lib/api";
-import { formatIST, formatMoney } from "@/lib/format";
+import { formatMoney, formatZoned } from "@/lib/format";
 import { terms } from "@/lib/terms";
 import type { AdminRequest, AdminRequestKind, AdminRequestStatus, Country, SocietyAdmin } from "@/lib/types";
 import { Field } from "./common";
 import { Badge, type BadgeVariant } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Input } from "./ui/input";
+import { useZone } from "@/lib/session";
 
 // Shared pieces of the "verified admin requests" flow (api/ROUTES.md, "Admin
 // requests"): document pickers for the request forms, status chips, and the
@@ -235,6 +236,7 @@ export function SocietyAdminsList({
 }
 
 function AdminRow({ a, onRevoke }: { a: SocietyAdmin; onRevoke?: (a: SocietyAdmin, note: string) => Promise<boolean> }) {
+  const tz = useZone();
   const [open, setOpen] = useState(false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
@@ -248,7 +250,7 @@ function AdminRow({ a, onRevoke }: { a: SocietyAdmin; onRevoke?: (a: SocietyAdmi
           </p>
           <p className="text-fg-muted">
             {a.towerName && a.flatNo ? `${a.towerName} · ${a.flatNo}` : "No flat on record"} · admin since{" "}
-            {formatIST(a.since, { time: false })}
+            {formatZoned(a.since, tz, { time: false })}
           </p>
           <p className="break-all text-xs text-fg-muted">
             {a.user.email} · {a.user.phone}

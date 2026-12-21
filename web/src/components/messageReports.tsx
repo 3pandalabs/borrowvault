@@ -4,7 +4,7 @@ import { CheckCircle2, Flag, Loader2 } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import * as api from "@/lib/api";
-import { formatIST } from "@/lib/format";
+import { formatZoned } from "@/lib/format";
 import { useAction, useAsync } from "@/lib/hooks";
 import type { MessageReport, MessageReportStatus } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -13,11 +13,13 @@ import { EmptyState, ErrorText, LoadError, Loading, Panel } from "./common";
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/input";
+import { useZone } from "@/lib/session";
 
 const REVIEW_NOTE_MAX = 1000;
 
 /** Society admin console tab: reported chat messages (ROUTES.md "Reported messages"). */
 export function MessageReports({ societyId, onChanged }: { societyId: string; onChanged?: () => void }) {
+  const tz = useZone(societyId);
   const [status, setStatus] = useState<MessageReportStatus>("open");
   const list = useAsync(() => api.adminMessageReports(societyId, status), `message-reports:${societyId}|${status}`);
 
@@ -66,6 +68,7 @@ export function MessageReports({ societyId, onChanged }: { societyId: string; on
             <li key={r.id}>
               <ReportCard
                 r={r}
+                tz={tz}
                 onReviewed={() => {
                   list.reload();
                   onChanged?.();
@@ -79,7 +82,7 @@ export function MessageReports({ societyId, onChanged }: { societyId: string; on
   );
 }
 
-function ReportCard({ r, onReviewed }: { r: MessageReport; onReviewed: () => void }) {
+function ReportCard({ r, tz, onReviewed }: { r: MessageReport; tz: string; onReviewed: () => void }) {
   const { owner, borrower } = r.conversation;
   const nameOf = (uid: string) =>
     uid === owner.id
@@ -104,7 +107,7 @@ function ReportCard({ r, onReviewed }: { r: MessageReport; onReviewed: () => voi
             {owner.displayName} ({owner.towerName}-{owner.flatNo}) · {borrower.displayName} ({borrower.towerName}-{borrower.flatNo})
           </p>
         </div>
-        <span className="text-xs text-fg-muted">Reported {formatIST(r.createdAt)}</span>
+        <span className="text-xs text-fg-muted">Reported {formatZoned(r.createdAt, tz)}</span>
       </div>
 
       <div className="mt-3 rounded-xl border border-amber-200 bg-amber-50 p-3 text-sm text-amber-900">
@@ -116,6 +119,7 @@ function ReportCard({ r, onReviewed }: { r: MessageReport; onReviewed: () => voi
         {context.map((m) => (
           <MessageBubble
             key={m.id}
+            timezone={tz}
             m={m}
             // Lender on the left, borrower on the right, so the two voices are easy to tell apart.
             mine={m.senderId === borrower.id}
@@ -130,7 +134,7 @@ function ReportCard({ r, onReviewed }: { r: MessageReport; onReviewed: () => voi
         <p className="mt-3 flex items-start gap-2 text-sm text-fg-muted">
           <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
           <span>
-            Reviewed {formatIST(r.reviewedAt)}
+            Reviewed {formatZoned(r.reviewedAt, tz)}
             {r.reviewNote ? (
               <>
                 : <span className="whitespace-pre-wrap text-fg">{r.reviewNote}</span>

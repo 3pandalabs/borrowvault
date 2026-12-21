@@ -12,6 +12,7 @@ import { Input, Textarea } from "@/components/ui/input";
 import { ApiError, createAdminRequest, errorMessage, myAdminRequests } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useSession } from "@/lib/session";
+import { loc } from "@/lib/terms";
 
 type Docs = { idProofKey: DocSlot };
 
@@ -33,7 +34,7 @@ function NewAdminRequest() {
   const eligible = approved.filter((m) => m.role !== "society_admin");
   return (
     <div className="mx-auto max-w-lg">
-      <PageHeader title="Become a society admin" subtitle="Pick the society you live in." />
+      <PageHeader title={loc("Become a society admin")} subtitle={loc("Pick the society you live in.")} />
       {eligible.length ? (
         <ul className="divide-y divide-line rounded-2xl border border-line bg-white">
           {eligible.map((m) => (
@@ -49,11 +50,11 @@ function NewAdminRequest() {
         </ul>
       ) : (
         <EmptyState
-          title="No society to apply for"
-          body="You can apply to be an admin of a society you're an approved resident of. If yours isn't on BorrowVault yet, register it."
+          title={loc("No society to apply for")}
+          body={loc("You can apply to be an admin of a society you're an approved resident of. If yours isn't on BorrowVault yet, register it.")}
           action={
             <Link href="/societies/register">
-              <Button size="sm">Register your society</Button>
+              <Button size="sm">{loc("Register your society")}</Button>
             </Link>
           }
         />
@@ -80,16 +81,16 @@ function BecomeAdmin({ societyId }: { societyId: string }) {
   if (!membership) {
     return (
       <EmptyState
-        title="Join this society first"
-        body="Only approved residents can apply to be a society admin. If your society isn't on BorrowVault yet, you can register it."
+        title={loc("Join this society first")}
+        body={loc("Only approved residents can apply to be a society admin. If your society isn't on BorrowVault yet, you can register it.")}
         action={
           <>
             <Link href="/onboarding">
-              <Button size="sm">Join a society</Button>
+              <Button size="sm">{loc("Join a society")}</Button>
             </Link>
             <Link href="/societies/register">
               <Button size="sm" variant="outline">
-                Register your society
+                {loc("Register your society")}
               </Button>
             </Link>
           </>
@@ -174,7 +175,7 @@ function BecomeAdmin({ societyId }: { societyId: string }) {
       if (err instanceof ApiError && err.status === 404) {
         // Membership no longer approved (or never was): the session is stale.
         refresh();
-        setError("You need an approved membership in this society to apply. Check your membership status on Home.");
+        setError(loc("You need an approved membership in this society to apply. Check your membership status on Home."));
       } else if (err instanceof ApiError && err.message === "already_admin") {
         refresh();
         setError(errorMessage(err));
@@ -200,7 +201,7 @@ function BecomeAdmin({ societyId }: { societyId: string }) {
             Applying as resident of {membership.towerName} · {membership.flatNo}.
           </p>
           <Field
-            label="Your role in the society"
+            label={loc("Your role in the society")}
             htmlFor="role"
             error={roleErr}
             hint="e.g. Resident, Secretary, Treasurer, Committee member."
@@ -221,7 +222,7 @@ function BecomeAdmin({ societyId }: { societyId: string }) {
           <div>
             <h2 className="font-semibold">ID proof</h2>
             <p className="mt-1 text-sm text-fg-muted">
-              Only BorrowVault&apos;s verification team can open it. Your society&apos;s current admins don&apos;t see it.
+              {loc("Only BorrowVault's verification team can open it. Your society's current admins don't see it.")}
             </p>
           </div>
           <DocPicker

@@ -30,7 +30,7 @@ const FEATURES = [
   {
     icon: Camera,
     title: "Photo-proof handovers",
-    body: "Both of you photograph the item at handover and at return, in the app, inside the community. Any disagreement is settled on evidence.",
+    body: "Both of you photograph the item at handover and at return, with their phone camera, inside the community. Any disagreement is settled on evidence.",
   },
   {
     icon: Wallet,
@@ -55,7 +55,7 @@ const FLOW = [
   { icon: MessageCircle, title: "Request", body: "Pick dates on a neighbour's listing and send a request." },
   { icon: Check, title: "Accept", body: "The lender accepts. You can chat in the app to fix a handover time." },
   { icon: Wallet, title: "Pay directly", body: "Your payment app opens with the lender filled in — UPI, Venmo, Zelle, Cash App or PayPal. They confirm receipt." },
-  { icon: Camera, title: "Handover photos", body: "Both of you photograph the item in the app's camera when it changes hands." },
+  { icon: Camera, title: "Handover photos", body: "Both of you photograph the item with their phone camera when it changes hands." },
   { icon: Camera, title: "Return photos", body: "Same again when it comes back, so the two sets can be compared." },
   { icon: Star, title: "Rate", body: "Rate each other. Good borrows build your trust score in the community." },
 ];
@@ -222,7 +222,7 @@ function CompareDemo() {
       </div>
       <div className="mt-4 space-y-2 text-xs">
         <p className="flex items-center gap-2 text-fg">
-          <Check className="size-4 text-accent" /> Taken in the app&apos;s camera, not the gallery
+          <Check className="size-4 text-accent" /> Taken with the camera, fingerprinted on the spot
         </p>
         <p className="flex items-center gap-2 text-fg">
           <Check className="size-4 text-accent" /> Taken by each party from their own account
@@ -391,7 +391,7 @@ export default function Landing() {
               <Smartphone className="mx-auto size-9 text-emerald-200" />
               <h2 className="mt-3 text-3xl font-semibold tracking-tight">Get the BorrowVault app</h2>
               <p className="mx-auto mt-3 max-w-xl text-sm text-emerald-50/90">
-                Handover and return photos are taken in the app&apos;s camera, inside your community, so they can&apos;t be
+                Handover and return photos are taken with your phone&apos;s camera, inside your community, so they can&apos;t be
                 swapped for old pictures. The Android app is coming soon. Until then, sign up here and get
                 verified so you&apos;re ready on day one.
               </p>

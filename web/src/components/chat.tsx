@@ -5,13 +5,14 @@ import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useId, useState } from "react";
 import * as api from "@/lib/api";
-import { formatIST } from "@/lib/format";
+import { formatZoned } from "@/lib/format";
 import { useAction } from "@/lib/hooks";
 import type { Conversation, Message } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { ErrorText, Panel, PanelTitle } from "./common";
 import { Button, type ButtonProps } from "./ui/button";
 import { Textarea } from "./ui/input";
+import { useZone } from "@/lib/session";
 
 /** Server limits (ROUTES.md "Chat"), counted in Unicode code points after trimming. */
 export const MESSAGE_MAX = 2000;
@@ -52,6 +53,7 @@ export function MessageBubble({
   name,
   highlight,
   footer,
+  timezone,
 }: {
   m: Message;
   mine: boolean;
@@ -59,7 +61,11 @@ export function MessageBubble({
   name?: string;
   highlight?: boolean;
   footer?: React.ReactNode;
+  /** Society timezone; defaults to the active society's (or the browser's). */
+  timezone?: string;
 }) {
+  const fallbackZone = useZone();
+  const tz = timezone ?? fallbackZone;
   return (
     <li className={cn("flex flex-col", mine ? "items-end" : "items-start")}>
       {name ? <span className="mb-0.5 px-1 text-xs font-medium text-fg-muted">{name}</span> : null}
@@ -73,7 +79,7 @@ export function MessageBubble({
         {m.body}
       </div>
       <div className="mt-0.5 flex items-center gap-2 px-1 text-xs text-fg-muted">
-        <time dateTime={m.createdAt}>{formatIST(m.createdAt)}</time>
+        <time dateTime={m.createdAt}>{formatZoned(m.createdAt, tz)}</time>
         {footer}
       </div>
     </li>
@@ -140,12 +146,16 @@ export function ReportDialog({
   authorName,
   onClose,
   onReported,
+  timezone,
 }: {
   message: Message;
   authorName: string;
   onClose: () => void;
   onReported: (messageId: string) => void;
+  timezone?: string;
 }) {
+  const fallbackZone = useZone();
+  const tz = timezone ?? fallbackZone;
   const titleId = useId();
   const [reason, setReason] = useState("");
   const action = useAction();
@@ -178,7 +188,7 @@ export function ReportDialog({
         </div>
         <blockquote className="mb-3 max-h-32 overflow-y-auto whitespace-pre-wrap rounded-xl bg-zinc-50 px-3 py-2 text-sm [overflow-wrap:anywhere]">
           <span className="mb-1 block text-xs text-fg-muted">
-            {authorName} · {formatIST(message.createdAt)}
+            {authorName} · {formatZoned(message.createdAt, tz)}
           </span>
           {message.body}
         </blockquote>

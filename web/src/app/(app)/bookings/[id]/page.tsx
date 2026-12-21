@@ -8,7 +8,8 @@ import { ACTION_COPY, Timeline } from "@/components/bookings";
 import { ChatHistoryPanel, OpenChatButton } from "@/components/chat";
 import { ErrorText, FreeBadge, LoadError, Loading, Panel, PanelTitle, StateBadge, TrustBadge } from "@/components/common";
 import { DisputeSummary, EvidencePicker, RaiseDisputeForm, RatingForm, RespondDisputeForm, uploadEvidence } from "@/components/disputes";
-import { CaptureInApp, Comparison, InspectionView } from "@/components/inspections";
+import { InspectionCapture } from "@/components/inspectionCapture";
+import { Comparison, InspectionView } from "@/components/inspections";
 import { Button } from "@/components/ui/button";
 import { Input, Textarea } from "@/components/ui/input";
 import { UpiPay } from "@/components/UpiPay";
@@ -17,6 +18,7 @@ import { formatCountdown, formatMoney, formatZoned, formatRange } from "@/lib/fo
 import { useAction, useAsync } from "@/lib/hooks";
 import { refreshOffers } from "@/lib/offers";
 import { useSession } from "@/lib/session";
+import { loc } from "@/lib/terms";
 import type { BookingDetail, BookingState, Country, InspectionPhase } from "@/lib/types";
 
 const CANCELLABLE: BookingState[] = ["REQUESTED", "ACCEPTED", "DEPOSIT_HELD", "HANDOVER_PENDING"];
@@ -207,7 +209,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
             </div>
           ) : null}
 
-          {next === "handover_inspect" ? <CaptureInApp phase="handover" /> : null}
+          {next === "handover_inspect" ? <InspectionCapture b={b} phase="handover" onDone={reload} /> : null}
 
           {next === "return_inspect" ? (
             isSkill ? (
@@ -227,7 +229,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
                 </Button>
               </div>
             ) : (
-              <CaptureInApp phase="return" />
+              <InspectionCapture b={b} phase="return" onDone={reload} />
             )
           ) : null}
 
@@ -244,7 +246,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
                 />
               </div>
             ) : (
-              <CaptureInApp phase="handover" />
+              <p className="text-sm text-fg-muted">Waiting for {b.lender.displayName} to submit the handover photos.</p>
             )
           ) : null}
 
@@ -272,24 +274,24 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
 
           {next === "respond_dispute" && b.dispute ? (
             <div className="space-y-4">
-              <DisputeSummary d={b.dispute} country={b.country} partyName={partyName} />
+              <DisputeSummary d={b.dispute} country={b.country} timezone={b.society.timezone} partyName={partyName} />
               <RespondDisputeForm bookingId={b.id} claimedPaise={b.dispute.claimedPaise} country={b.country} onDone={set} />
             </div>
           ) : null}
 
           {next === "accept_offer" && b.dispute ? (
             <p className="text-sm text-fg-muted">
-              Accept the offer above to settle now. If you leave it, a society admin who isn&apos;t involved compares the evidence
-              and rules; if nobody rules within 72 hours of the dispute being raised, it goes to 3PandaLabs. The offer stays open
-              until then.
+              {loc(
+                "Accept the offer above to settle now. If you leave it, a society admin who isn't involved compares the evidence and rules; if nobody rules within 72 hours of the dispute being raised, it goes to 3PandaLabs. The offer stays open until then.",
+                b.country,
+              )}
             </p>
           ) : null}
 
           {next === "wait_ruling" && b.dispute ? (
             <div className="space-y-3">
               <p className="text-sm text-fg-muted">
-                A society admin who isn&apos;t involved will compare the evidence and rule. If nobody rules within 72 hours, it goes to
-                3PandaLabs.
+                {loc("A society admin who isn't involved will compare the evidence and rule. If nobody rules within 72 hours, it goes to 3PandaLabs.", b.country)}
               </p>
               {b.dispute.offerPaise != null && b.dispute.raisedBy !== other.id && !b.dispute.resolvedAt ? (
                 <div className="rounded-xl border border-line p-3 text-sm">
@@ -422,7 +424,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
         {b.dispute && next !== "respond_dispute" ? (
           <Panel>
             <PanelTitle aside={<Gavel className="size-4 text-fg-muted" />}>Dispute</PanelTitle>
-            <DisputeSummary d={b.dispute} country={b.country} partyName={partyName} />
+            <DisputeSummary d={b.dispute} country={b.country} timezone={b.society.timezone} partyName={partyName} />
           </Panel>
         ) : null}
 
@@ -497,7 +499,7 @@ function Detail({ b, set, reload }: { b: BookingDetail; set: (b: BookingDetail) 
         )}
         <Panel>
           <PanelTitle>Timeline</PanelTitle>
-          <Timeline events={b.events} />
+          <Timeline events={b.events} timezone={b.society.timezone} />
         </Panel>
       </div>
     </div>
@@ -527,7 +529,7 @@ function PayStep({ b, set }: { b: BookingDetail; set: (b: BookingDetail) => void
       ) : null}
       {p.depositMode === "declared" && p.depositPaise ? (
         <p className="text-xs text-fg-muted">
-          Your society uses declared deposits: no deposit money moves now. If a dispute awards damages, that amount is owed then.
+          {loc("Your society uses declared deposits: no deposit money moves now. If a dispute awards damages, that amount is owed then.", b.country)}
         </p>
       ) : null}
       {p.claimedAt ? (

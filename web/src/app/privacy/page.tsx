@@ -120,8 +120,8 @@ export default function PrivacyPage() {
         <H3>Handover and return inspections</H3>
         <UL>
           <li>
-            Photos and videos you take in the BorrowVault app at handover and return, and any photos you add to a
-            dispute or objection. These can show your home, the item and, sometimes, people.
+            Photos and videos you take with your phone&rsquo;s camera on the BorrowVault booking page (in the Android
+            app or a browser) at handover and return, and any photos you add to a dispute or objection. These can show your home, the item and, sometimes, people.
           </li>
           <li>
             For each capture: your device’s location (latitude, longitude and accuracy) if it has a fix, the time it
@@ -131,10 +131,13 @@ export default function PrivacyPage() {
           <li>Your checklist answers and notes.</li>
         </UL>
         <p>
-          The app reads your location only while the handover or return camera screen is open. While it is open, it
-          checks about every 2 seconds, so each photo or video can be matched to a recent fix and we can confirm it was
-          taken inside your society. When you leave that screen, it stops. We never read your location in the
-          background, and we only store it with the photos and videos you take.
+          BorrowVault reads your location only while a handover or return inspection is open on the booking page, and
+          only if you allow it when Chrome (or your browser) asks. While it is open, it follows your position so each
+          photo or video can be matched to a recent fix and we can confirm it was taken inside your society. When you
+          leave that page, it stops. We never read your location in the background, and we only store it with the
+          photos and videos you take. If you don&rsquo;t allow location, your photos are still accepted but marked
+          &ldquo;no location&rdquo;. Camera access is also asked for by Chrome or your browser, and only when you tap
+          to take a photo.
         </p>
 
         <H3>Disputes, ratings and trust</H3>
@@ -170,8 +173,9 @@ export default function PrivacyPage() {
         <H3>Your device and technical data</H3>
         <UL>
           <li>
-            If you use the mobile app: a push notification token for your device and its platform (iOS or Android), so
-            we can notify you of new messages.
+            If you still use an older version of the mobile app: a push notification token for your device and its
+            platform (iOS or Android), so we can notify you of new messages. The current Android app runs the
+            BorrowVault website in Chrome and doesn&rsquo;t register one; new messages reach you by email instead.
           </li>
           <li>
             Sign-in tokens, stored in your browser’s local storage or on your device, so you stay signed in. We don’t
@@ -287,11 +291,11 @@ export default function PrivacyPage() {
           </li>
           <li>
             <strong>Expo (650 Industries, Inc.)</strong>, <strong>Apple</strong> and <strong>Google</strong>: deliver
-            push notifications to the mobile app. A notification contains the sender’s name, the listing title and the
+            push notifications to older versions of the mobile app. A notification contains the sender’s name, the listing title and the
             first 100 characters of the message.
           </li>
           <li>
-            <strong>Functional Software, Inc. (Sentry)</strong>: receives crash reports from the mobile app so we can fix
+            <strong>Functional Software, Inc. (Sentry)</strong>: receives crash reports from older versions of the mobile app so we can fix
             bugs. A report contains the error, the screen and device details (model, operating system, app version) and
             your account&rsquo;s internal ID. It does not contain your name, email, phone number, IP address or message
             text.

@@ -26,11 +26,12 @@ import {
   storageUrl,
   withdrawAdminRequest,
 } from "@/lib/api";
-import { formatIST } from "@/lib/format";
+import { formatZoned } from "@/lib/format";
 import { useAction, useAsync } from "@/lib/hooks";
 import { awaitingNominations, setNominationsFrom } from "@/lib/nominations";
-import { useSession } from "@/lib/session";
+import { useSession, useZone } from "@/lib/session";
 import type { AdminRequest } from "@/lib/types";
+import { loc } from "@/lib/terms";
 
 export default function MyAdminRequestsPage() {
   return (
@@ -71,11 +72,11 @@ function MyRequests() {
     <div className="mx-auto max-w-2xl">
       <PageHeader
         title="My admin requests"
-        subtitle="Your requests to register a society or become an admin, and co-admin nominations for you. Every admin uploads their own ID proof."
+        subtitle={loc("Your requests to register a society or become an admin, and co-admin nominations for you. Every admin uploads their own ID proof.")}
         actions={
           <Link href="/societies/register">
             <Button variant="outline" size="sm">
-              <Plus /> Register a society
+              <Plus /> {loc("Register a society")}
             </Button>
           </Link>
         }
@@ -99,11 +100,11 @@ function MyRequests() {
         <EmptyState
           icon={<FileCheck2 />}
           title="No requests yet"
-          body="Any resident can register their society on BorrowVault, or apply to be an admin of a society they already live in."
+          body={loc("Any resident can register their society on BorrowVault, or apply to be an admin of a society they already live in.")}
           action={
             <>
               <Link href="/societies/register">
-                <Button size="sm">Register your society</Button>
+                <Button size="sm">{loc("Register your society")}</Button>
               </Link>
               {canJoinAdmin.map((m) => (
                 <Link key={m.id} href={`/admin-requests/new?societyId=${m.societyId}`}>
@@ -141,7 +142,7 @@ function NominationAnswer({ r, onChanged }: { r: AdminRequest; onChanged: (r: Ad
 
   return (
     <div className="mt-3 space-y-3 rounded-xl border border-emerald-200 bg-white/70 p-3 text-sm">
-      <p>Co-admins approve residents who join, issue invite codes and help settle disputes between neighbours.</p>
+      <p>{loc("Co-admins approve residents who join, issue invite codes and help settle disputes between neighbours.")}</p>
       <p className="text-xs text-fg-muted">
         To accept, upload your ID proof. BorrowVault approves you automatically 48 hours later, unless its team rejects it first.
       </p>
@@ -182,6 +183,7 @@ function NominationAnswer({ r, onChanged }: { r: AdminRequest; onChanged: (r: Ad
 }
 
 function RequestCard({ r, highlight, onChanged }: { r: AdminRequest; highlight?: boolean; onChanged: (r: AdminRequest) => void }) {
+  const tz = useZone(r.societyId);
   const action = useAction();
   const [showDocs, setShowDocs] = useState(false);
   const p = r.proposedSociety;
@@ -216,7 +218,7 @@ function RequestCard({ r, highlight, onChanged }: { r: AdminRequest; highlight?:
             <p className="text-sm text-fg-muted">
               {p ? `${p.city} · ${p.towerName} · ${p.flatNo} · ` : ""}
               {r.nominatedBy ? `Nominated by ${r.nominatedBy.displayName} · ` : ""}
-              {r.committeeRole} · sent {formatIST(r.createdAt, { time: false })}
+              {r.committeeRole} · sent {formatZoned(r.createdAt, tz, { time: false })}
             </p>
           </div>
           <RequestStatusBadge status={r.status} />
@@ -226,7 +228,7 @@ function RequestCard({ r, highlight, onChanged }: { r: AdminRequest; highlight?:
 
         {r.kind === "nominate_admin" && r.status === "pending" && r.autoApproveAt ? (
           <p className="mt-3 rounded-xl bg-amber-50 p-3 text-sm text-amber-950">
-            {`You accepted. You become an admin on ${formatIST(r.autoApproveAt)}, unless BorrowVault rejects it before then.`}
+            {`You accepted. You become an admin on ${formatZoned(r.autoApproveAt, tz)}, unless BorrowVault rejects it before then.`}
           </p>
         ) : null}
 
@@ -241,7 +243,7 @@ function RequestCard({ r, highlight, onChanged }: { r: AdminRequest; highlight?:
                   {" "}
                   from{" "}
                   <Link href="/societies/register" className="underline">
-                    Register your society
+                    {loc("Register your society")}
                   </Link>
                 </>
               ) : r.societyId ? (
@@ -262,7 +264,7 @@ function RequestCard({ r, highlight, onChanged }: { r: AdminRequest; highlight?:
           <div className="mt-3 rounded-xl bg-emerald-50 p-3 text-sm text-emerald-900">
             <p>
               {r.kind === "new_society"
-                ? `${r.societyName} is live on BorrowVault as a pilot society, and you're its admin. Add your towers and share invite codes to bring neighbours in.`
+                ? `${r.societyName} ${loc("is live on BorrowVault as a pilot society, and you're its admin. Add your towers and share invite codes to bring neighbours in.")}`
                 : `You're now an admin of ${r.societyName}.`}
             </p>
             {r.reviewNote ? <p className="mt-1 whitespace-pre-line text-xs">Note from BorrowVault: {r.reviewNote}</p> : null}

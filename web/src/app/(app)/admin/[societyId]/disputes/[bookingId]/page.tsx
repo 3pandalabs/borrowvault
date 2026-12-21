@@ -106,7 +106,7 @@ function Arbitration({ b, set }: { b: BookingDetail; set: (b: BookingDetail) => 
           {d ? (
             <Panel>
               <PanelTitle>Claim & response</PanelTitle>
-              <DisputeSummary d={d} country={b.country} partyName={partyName} />
+              <DisputeSummary d={d} country={b.country} timezone={b.society.timezone} partyName={partyName} />
             </Panel>
           ) : null}
 
@@ -137,7 +137,7 @@ function Arbitration({ b, set }: { b: BookingDetail; set: (b: BookingDetail) => 
 
           <Panel>
             <PanelTitle>Timeline</PanelTitle>
-            <Timeline events={b.events} />
+            <Timeline events={b.events} timezone={b.society.timezone} />
           </Panel>
         </div>
       </div>

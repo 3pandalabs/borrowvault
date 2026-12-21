@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input";
 import { errorMessage, getTowers, joinSociety, searchSocieties, uploadFile } from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
 import { useSession } from "@/lib/session";
-import { terms } from "@/lib/terms";
+import { terms, loc } from "@/lib/terms";
 import type { Membership, Occupancy, SocietySearchResult } from "@/lib/types";
 
 const PROOF_TYPES = ["application/pdf", "image/jpeg", "image/png"];
@@ -48,7 +48,7 @@ export default function OnboardingPage() {
     e.preventDefault();
     if (!society) return;
     if (!file && !inviteCode.trim()) {
-      setError("Upload a proof of residence, or enter the invite code your society admin shared.");
+      setError(loc("Upload a proof of residence, or enter the invite code your society admin shared."));
       return;
     }
     if (turnstileEnabled && !token) {
@@ -94,7 +94,7 @@ export default function OnboardingPage() {
           </p>
           <div className="mt-5 flex flex-wrap justify-center gap-2">
             <Link href="/profile">
-              <Button>Add your UPI ID meanwhile</Button>
+              <Button>{done.country === "US" ? "Add your payment app meanwhile" : "Add your UPI ID meanwhile"}</Button>
             </Link>
             <Link href="/home">
               <Button variant="outline">Go to home</Button>
@@ -107,12 +107,12 @@ export default function OnboardingPage() {
 
   return (
     <div className="mx-auto max-w-2xl">
-      <PageHeader title="Join your society" subtitle="Your society admin approves every resident against a real flat." />
+      <PageHeader title={loc("Join your society")} subtitle={loc("Your society admin approves every resident against a real flat.")} />
 
       <Panel className="mb-4">
         <h2 className="mb-3 flex items-center gap-2 font-semibold">
           <span className="flex size-6 items-center justify-center rounded-full bg-accent text-xs text-accent-fg">1</span>
-          Find your society
+          {loc("Find your society")}
         </h2>
         <form
           className="flex gap-2"
@@ -121,7 +121,7 @@ export default function OnboardingPage() {
             setSubmittedQ(q.trim());
           }}
         >
-          <Input placeholder="Society name or city" value={q} onChange={(e) => setQ(e.target.value)} />
+          <Input placeholder={loc("Society name or city")} value={q} onChange={(e) => setQ(e.target.value)} />
           <Button type="submit" variant="dark" disabled={!q.trim()}>
             <Search /> Search
           </Button>
@@ -129,7 +129,7 @@ export default function OnboardingPage() {
         {results.loading ? <p className="mt-3 text-sm text-fg-muted">Searching…</p> : null}
         {results.data?.length && !results.loading ? (
           <p className="mt-3 text-xs text-fg-muted">
-            Society not listed?{" "}
+            {loc("Society not listed?")}{" "}
             <Link href="/societies/register" className="text-accent hover:underline">
               Register it
             </Link>{" "}
@@ -156,7 +156,7 @@ export default function OnboardingPage() {
                       {s.tier === "pilot" ? <span className="ml-2 text-xs text-fg-muted">Pilot {terms(s.country).community}</span> : null}
                       {s.full ? (
                         <span className="block text-xs text-amber-700">
-                          Full for now. Pilot societies take up to 50 members until BorrowVault verifies them.
+                          {loc("Full for now. Pilot societies take up to 50 members until BorrowVault verifies them.")}
                         </span>
                       ) : null}
                     </span>
@@ -168,12 +168,12 @@ export default function OnboardingPage() {
           ) : (
             <div className="mt-3">
               <EmptyState
-                title="No live society matches that"
-                body="Try a different spelling. If your society isn't on BorrowVault yet, any resident can register it with their ID and a proof of residence."
+                title={loc("No live society matches that")}
+                body={loc("Try a different spelling. If your society isn't on BorrowVault yet, any resident can register it with their ID and a proof of residence.")}
                 action={
                   <Link href="/societies/register">
                     <Button size="sm" variant="outline">
-                      Society not listed? Register it
+                      {loc("Society not listed? Register it")}
                     </Button>
                   </Link>
                 }
@@ -188,7 +188,7 @@ export default function OnboardingPage() {
           <form onSubmit={submit} className="space-y-5">
             <h2 className="flex items-center gap-2 font-semibold">
               <span className="flex size-6 items-center justify-center rounded-full bg-accent text-xs text-accent-fg">2</span>
-              Your flat in {society.name}
+              {loc("Your flat in", society.country)} {society.name}
             </h2>
             <div className="grid gap-4 sm:grid-cols-2">
               <Field label="Tower / block" htmlFor="tower">
@@ -204,11 +204,11 @@ export default function OnboardingPage() {
                 </select>
                 {towers.data && towers.data.length === 0 ? (
                   <p className="text-xs text-amber-700">
-                    This society has no towers set up yet. Ask your society admin to add yours.
+                    {loc("This society has no towers set up yet. Ask your society admin to add yours.")}
                   </p>
                 ) : null}
               </Field>
-              <Field label="Flat number" htmlFor="flat">
+              <Field label={loc("Flat number")} htmlFor="flat">
                 <Input id="flat" required placeholder="e.g. 1204" value={flatNo} onChange={(e) => setFlatNo(e.target.value)} />
               </Field>
             </div>
@@ -227,7 +227,7 @@ export default function OnboardingPage() {
               </div>
             </Field>
 
-            <Field label="Invite code (optional)" htmlFor="invite" hint="8 characters, from your society's WhatsApp group or notice board.">
+            <Field label={loc("Invite code (optional)")} htmlFor="invite" hint={loc("8 characters, from your society's WhatsApp group or notice board.")}>
               <Input
                 id="invite"
                 maxLength={8}
@@ -239,7 +239,7 @@ export default function OnboardingPage() {
 
             <Field
               label="Proof of residence"
-              hint="Maintenance bill, rent agreement, allotment letter or electricity bill showing your flat. PDF, JPEG or PNG, up to 10 MB. Only your society admin sees it."
+              hint={loc("Maintenance bill, rent agreement, allotment letter or electricity bill showing your flat. PDF, JPEG or PNG, up to 10 MB. Only your society admin sees it.")}
               error={fileError}
             >
               <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed border-zinc-300 bg-zinc-50 px-4 py-4 text-sm hover:bg-zinc-100">

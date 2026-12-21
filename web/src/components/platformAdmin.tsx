@@ -4,9 +4,9 @@ import { AlertTriangle, Check, FileCheck2, Loader2, MapPin, X } from "lucide-rea
 import Link from "next/link";
 import { useState } from "react";
 import * as api from "@/lib/api";
-import { formatIST, formatMoney } from "@/lib/format";
+import { formatMoney, formatZoned } from "@/lib/format";
 import { useAction, useAsync } from "@/lib/hooks";
-import { terms } from "@/lib/terms";
+import { terms, viewerZone } from "@/lib/terms";
 import type { AdminRequestStatus, PlatformAdminRequest, SocietyMatch } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { DocLink, KIND_LABEL, lengthError, mapsUrl, pilotValueCapMinor, RequestStatusBadge, SocietyAdminsList } from "./adminRequests";
@@ -30,6 +30,7 @@ function matchDescription(m: SocietyMatch): string {
 }
 
 export function AdminRequestsQueue() {
+  const tz = viewerZone();
   const [status, setStatus] = useState<AdminRequestStatus>("pending");
   const list = useAsync<Loaded>(
     async () => ({ at: Date.now(), rows: await api.listPlatformAdminRequests(status) }),
@@ -104,11 +105,11 @@ export function AdminRequestsQueue() {
                     </span>
                     {r.kind === "nominate_admin" && r.status === "pending" && r.autoApproveAt ? (
                       <span className="block truncate text-xs text-amber-700">
-                        {`Auto-approves ${formatIST(r.autoApproveAt)}`}
+                        {`Auto-approves ${formatZoned(r.autoApproveAt, tz)}`}
                       </span>
                     ) : null}
                   </span>
-                  <span className="shrink-0 text-xs text-fg-muted">{formatIST(r.createdAt, { time: false })}</span>
+                  <span className="shrink-0 text-xs text-fg-muted">{formatZoned(r.createdAt, tz, { time: false })}</span>
                 </button>
               </li>
             ))}
@@ -145,6 +146,7 @@ function RequestReview({
   docUrl: (doc: keyof PlatformAdminRequest["docUrls"]) => Promise<string>;
   onChanged: () => void;
 }) {
+  const tz = viewerZone();
   const p = r.proposedSociety;
   const [note, setNote] = useState("");
   const [rejectNote, setRejectNote] = useState("");
@@ -196,7 +198,7 @@ function RequestReview({
       {r.kind === "nominate_admin" ? (
         <p className="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-950">
           {r.status === "pending" && r.autoApproveAt
-            ? `Auto-approves on ${formatIST(r.autoApproveAt)} unless you reject it first. You can also approve it now.`
+            ? `Auto-approves on ${formatZoned(r.autoApproveAt, tz)} unless you reject it first. You can also approve it now.`
             : r.status === "nominated"
               ? "Waiting for the nominee to accept and upload their ID proof."
               : "A society admin vouched for this person instead of an authorisation letter."}
@@ -214,11 +216,11 @@ function RequestReview({
         <dt className="text-fg-muted">Role</dt>
         <dd>{r.committeeRole}</dd>
         <dt className="text-fg-muted">Sent</dt>
-        <dd>{formatIST(r.createdAt)}</dd>
+        <dd>{formatZoned(r.createdAt, tz)}</dd>
         {r.reviewedAt ? (
           <>
             <dt className="text-fg-muted">Reviewed</dt>
-            <dd>{formatIST(r.reviewedAt)}</dd>
+            <dd>{formatZoned(r.reviewedAt, tz)}</dd>
           </>
         ) : null}
       </dl>

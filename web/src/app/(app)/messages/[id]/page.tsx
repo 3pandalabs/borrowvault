@@ -12,7 +12,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/input";
 import * as api from "@/lib/api";
 import { useAsync } from "@/lib/hooks";
-import { useSession } from "@/lib/session";
+import { useSession, useZone } from "@/lib/session";
 import type { Conversation, Message } from "@/lib/types";
 import { refreshUnread } from "@/lib/unread";
 import { cn } from "@/lib/utils";
@@ -180,6 +180,7 @@ function useThread(conversationId: string) {
 // ---------- page ----------
 
 function Chat({ c, reload }: { c: Conversation; reload: () => void }) {
+  const tz = useZone(c.societyId);
   const { user } = useSession();
   const isAdmin = c.myRole === "admin";
   const other = c.myRole === "owner" ? c.borrower : c.owner;
@@ -381,6 +382,7 @@ function Chat({ c, reload }: { c: Conversation; reload: () => void }) {
                     return (
                       <MessageBubble
                         key={m.id}
+                        timezone={tz}
                         m={m}
                         mine={mine}
                         name={isAdmin ? nameOf(m.senderId) : undefined}
@@ -456,6 +458,7 @@ function Chat({ c, reload }: { c: Conversation; reload: () => void }) {
       {reporting ? (
         <ReportDialog
           message={reporting}
+          timezone={tz}
           authorName={reporting.senderId === c.owner.id ? c.owner.displayName : c.borrower.displayName}
           onClose={() => setReporting(null)}
           onReported={(mid) => {

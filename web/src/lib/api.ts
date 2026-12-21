@@ -485,9 +485,9 @@ export const claimPayment = (id: string, utr?: string) => action(id, "/payment/c
 export const confirmPayment = (id: string) => action(id, "/payment/confirm");
 
 /**
- * The web app never captures handover/return inspection photos (camera-only
- * rule, mobile app). It uses media upload for dispute evidence and ack
- * objection photos, where `geo` is optional (null = no fix, never rejected).
+ * Media upload for handover/return inspections (components/inspectionCapture.tsx:
+ * camera photo re-encoded to JPEG, optional mp4/mov video), dispute evidence and
+ * ack objection photos. `geo` is optional (null = no fix, flagged, never rejected).
  */
 export const presignMedia = (
   id: string,

@@ -487,7 +487,7 @@ Sending a message (`POST /conversations/:id/messages`) notifies the **other part
 
 Sending a message (`POST /conversations/:id/messages`) also emails the **other participant** (never the sender, never admins), alongside the push above. Fire-and-forget like the push: it never delays or fails the send (still 201).
 
-- **Who.** Skipped for a deleted account (tombstone address) or a missing address. Independent of `chatPushEnabled` (that switch is about device push; web has no push).
+- **Who.** Skipped for a deleted account (tombstone address), a missing address, or `chatPushEnabled: false`. That one switch (`PATCH /me`, web Profile "Email me about new chat messages", app Notifications card) turns off both chat push and chat email.
 - **Throttle.** At most **one email per (conversation, recipient) per 45 min**. The slot is claimed in Postgres (`chat_email_throttle`, one row per conversation + recipient, atomic `INSERT … ON CONFLICT DO UPDATE … WHERE last_sent_at < now() - 45 min`), so it holds across API restarts and instances. The slot is claimed before sending: a failed send is not retried (best effort, like every notice).
 - **Content.** Subject `New message from <sender displayName>` (`New message on BorrowVault` without a name). Body: the sender, the listing title, the message preview (same 100-char preview as the push), a **Reply** button to `<WEB_ORIGIN>/messages/<conversationId>` with the raw link, and a footer naming the throttle. Country wording follows the conversation's society (`neighbour` IN / `neighbor` US).
 

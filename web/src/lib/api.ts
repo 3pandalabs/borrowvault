@@ -317,6 +317,7 @@ export const updateMe = (b: {
   upiVpa?: string | null;
   payRail?: UsRail | null;
   payHandle?: string | null;
+  chatPushEnabled?: boolean;
 }) => call<{ user: User }>("/me", { method: "PATCH", body: b });
 
 // ---- societies & membership ----

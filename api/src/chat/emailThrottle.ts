@@ -35,7 +35,7 @@ export async function chatEmailRecipient(userId: string): Promise<string | null>
   const [row] = await db
     .select({ email: users.email })
     .from(users)
-    .where(and(eq(users.id, userId), isNull(users.deletedAt)))
+    .where(and(eq(users.id, userId), isNull(users.deletedAt), eq(users.chatPushEnabled, true)))
     .limit(1);
   return row?.email?.trim() ? row.email : null;
 }

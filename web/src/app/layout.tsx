@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import "./globals.css";
 import { Footer } from "@/components/Footer";
 import { PandaHelper } from "@/components/PandaHelper";
@@ -29,6 +29,9 @@ export const metadata: Metadata = {
   },
   twitter: { card: "summary_large_image", title: TITLE, description: DESCRIPTION, images: ["/og.png"] },
 };
+
+// Status bar colour in browsers and the installed app (manifest.ts theme_color).
+export const viewport: Viewport = { themeColor: "#2f7a4f" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (

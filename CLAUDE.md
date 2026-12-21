@@ -11,12 +11,14 @@ Hostnames, **all under one first label** (Cloudflare's per-app cert depends on i
 
 ## Layout
 
-`api/` (Fastify 5 + Drizzle + Zod + JWT + Temporal worker) · `web/` (Next.js 16 on Cloudflare Workers: society-admin console + resident browsing) · `app/` (Expo: residents; **camera-only** inspection capture) · `infra/` (runbooks + blueprint).
+`api/` (Fastify 5 + Drizzle + Zod + JWT + Temporal worker) · `web/` (Next.js 16 on Cloudflare Workers: the whole product for residents and admins, including handover/return photo capture in `web/src/components/inspectionCapture.tsx`) · `android/` (Bubblewrap **Trusted Web Activity** over `borrowvault.3pandalabs.com`, like TransitVault: no app code, every web deploy updates it; signing, build and Play steps in `infra/play-store/README.md`) · `infra/` (runbooks + blueprint) · `app/` (**legacy** Expo app: not built or shipped any more; kept for reference and old installs, whose Expo push still works. Don't add features there).
+
+Web capture is camera-first: each photo slot is an `<input accept="image/jpeg" capture="environment">`, re-encoded to JPEG on the device, SHA-256'd, stamped with a browser location fix when allowed, then presign → PUT → finalize. On a desktop browser `capture` falls back to a file picker, so the camera-only rule is best-effort there; the server's re-hash, geofence and clock-skew flags are what protect the evidence. The TWA has notifications off: chat reaches people by email (`api/ROUTES.md`, "Chat email notices").
 
 ## Phase 1 rules (no payment gateway)
 
 - Two countries, set per society (`country`, `infra/regional-support.md`): India pays by **UPI**, the US by **Venmo, Zelle, Cash App or PayPal**, always straight to the lender. The platform never holds money and charges no fee. The lender confirms receipt.
-- App copy is written in the India wording and passed through `loc()` (`app/src/lib/terms.ts`), which turns it into US wording. Currency and payout checks follow the society's country. Never hard-code `₹`, UPI or "society" on a screen.
+- App copy is written in the India wording and passed through `loc()` (`web/src/lib/terms.ts`; the active country is set by `SessionProvider`), which turns it into US wording. Dates use `formatZoned(iso, society.timezone)` (`useZone()` in `web/src/lib/session.tsx`; the viewer's browser zone on platform-wide screens), never the deprecated `formatIST`. Currency and payout checks follow the society's country. Never hard-code `₹`, UPI or "society" on a screen.
 - Deposit mode is a per-society setting. `declared`: no money moves, and an award becomes a recorded debt. `p2p`: the deposit is paid to the lender and refunded via UPI, with confirmations tracked.
 - Phase 2 (UPI one-time-mandate block via Razorpay) needs an Indian entity. Keep `DepositProvider` as the seam and don't put gateway code in Phase 1.
 

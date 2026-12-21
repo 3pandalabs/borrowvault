@@ -2,7 +2,7 @@
 
 import { ChevronRight } from "lucide-react";
 import Link from "next/link";
-import { formatCountdown, formatIST, formatRange } from "@/lib/format";
+import { formatCountdown, formatRange, formatZoned } from "@/lib/format";
 import { feeLabel } from "@/lib/listing";
 import type { Booking, BookingEvent, NextAction } from "@/lib/types";
 import { StateBadge } from "./common";
@@ -14,10 +14,10 @@ export const ACTION_COPY: Record<NextAction, { label: string; mine: boolean }> =
   pay: { label: "Pay the lender", mine: true },
   confirm_payment: { label: "Confirm you received payment", mine: true },
   wait_payment: { label: "Waiting for payment", mine: false },
-  handover_inspect: { label: "Do the handover inspection in the app", mine: true },
+  handover_inspect: { label: "Take the handover photos", mine: true },
   handover_ack: { label: "Confirm the handover", mine: true },
   wait_handover: { label: "Waiting for the other side's handover", mine: false },
-  return_inspect: { label: "Do the return inspection in the app", mine: true },
+  return_inspect: { label: "Take the return photos", mine: true },
   review_return: { label: "Review the return", mine: true },
   wait_review: { label: "Waiting for the lender's review", mine: false },
   respond_dispute: { label: "Respond to the dispute", mine: true },
@@ -57,7 +57,8 @@ export function BookingRow({ booking: b }: { booking: Booking }) {
   );
 }
 
-export function Timeline({ events }: { events: BookingEvent[] }) {
+export function Timeline({ events, timezone }: { events: BookingEvent[]; timezone: string }) {
+  const tz = timezone;
   if (!events.length) return <p className="text-sm text-fg-muted">No events yet.</p>;
   return (
     <ol className="relative space-y-3 border-l border-line pl-4">
@@ -68,7 +69,7 @@ export function Timeline({ events }: { events: BookingEvent[] }) {
             <span className="font-medium">{e.toState.replaceAll("_", " ").toLowerCase()}</span>
             {e.reason ? <span className="text-fg-muted"> · {e.reason}</span> : null}
           </p>
-          <p className="text-xs text-fg-muted">{formatIST(e.at)}</p>
+          <p className="text-xs text-fg-muted">{formatZoned(e.at, tz)}</p>
         </li>
       ))}
     </ol>

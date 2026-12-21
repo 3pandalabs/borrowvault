@@ -12,11 +12,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import * as api from "@/lib/api";
-import { formatCountdown, formatMoney, formatIST } from "@/lib/format";
+import { formatCountdown, formatMoney, formatZoned } from "@/lib/format";
 import { terms } from "@/lib/terms";
 import { useAction, useAsync } from "@/lib/hooks";
 import { refreshJoinRequests } from "@/lib/joinRequests";
-import { useSession } from "@/lib/session";
+import { useSession, useZone } from "@/lib/session";
 import type { AdminMembership, DepositMode, MembershipStatus, RemoveResult, Society } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -192,6 +192,7 @@ function RemovalRequestsPanel({ societyId, onChanged }: { societyId: string; onC
 }
 
 function Members({ societyId }: { societyId: string }) {
+  const tz = useZone(societyId);
   const [status, setStatus] = useState<MembershipStatus>("pending");
   const list = useAsync(() => api.adminMemberships(societyId, status), `${societyId}|${status}`);
   const [selected, setSelected] = useState<string | null>(null);
@@ -250,7 +251,7 @@ function Members({ societyId }: { societyId: string }) {
                   </span>
                   <span className="flex shrink-0 items-center gap-1">
                     {m.proofKey ? <FileText className="size-4 text-fg-muted" aria-label="Has proof" /> : null}
-                    <span className="text-xs text-fg-muted">{formatIST(m.createdAt, { time: false })}</span>
+                    <span className="text-xs text-fg-muted">{formatZoned(m.createdAt, tz, { time: false })}</span>
                   </span>
                 </button>
               </li>
@@ -281,6 +282,7 @@ function Members({ societyId }: { societyId: string }) {
 }
 
 function MemberReview({ m, onChanged }: { m: AdminMembership; onChanged: () => void }) {
+  const tz = useZone(m.societyId);
   const { user } = useSession();
   // Only platform admins can reject or revoke an admin membership (403 admin_membership_platform_only).
   const adminLocked = m.role === "society_admin" && !user.isPlatformAdmin;
@@ -313,7 +315,7 @@ function MemberReview({ m, onChanged }: { m: AdminMembership; onChanged: () => v
         <dt className="text-fg-muted">Phone</dt>
         <dd>{m.user.phone}</dd>
         <dt className="text-fg-muted">Requested</dt>
-        <dd>{formatIST(m.createdAt)}</dd>
+        <dd>{formatZoned(m.createdAt, tz)}</dd>
       </dl>
 
       <p className="mb-2 text-sm font-medium">Proof of residence</p>
@@ -392,6 +394,7 @@ function MemberReview({ m, onChanged }: { m: AdminMembership; onChanged: () => v
 // ---------- towers & invite codes ----------
 
 function Towers({ societyId }: { societyId: string }) {
+  const tz = useZone(societyId);
   const towers = useAsync(() => api.getTowers(societyId), `towers:${societyId}`);
   const codes = useAsync(() => api.listInviteCodes(societyId), `codes:${societyId}`);
   const [name, setName] = useState("");
@@ -476,7 +479,7 @@ function Towers({ societyId }: { societyId: string }) {
                 <span className="min-w-0">
                   <span className="font-mono text-lg tracking-widest">{c.code}</span>
                   <span className="block text-xs text-fg-muted">
-                    {c.towerName} · expires {formatIST(c.expiresAt, { time: false })} · used {c.usedCount} {c.usedCount === 1 ? "time" : "times"}
+                    {c.towerName} · expires {formatZoned(c.expiresAt, tz, { time: false })} · used {c.usedCount} {c.usedCount === 1 ? "time" : "times"}
                   </span>
                 </span>
                 <Button
@@ -504,6 +507,7 @@ function Towers({ societyId }: { societyId: string }) {
 // ---------- disputes ----------
 
 function Disputes({ societyId }: { societyId: string }) {
+  const tz = useZone(societyId);
   const [status, setStatus] = useState("");
   const list = useAsync(() => api.adminDisputes(societyId, status || undefined), `disputes:${societyId}|${status}`);
 
@@ -559,7 +563,7 @@ function Disputes({ societyId }: { societyId: string }) {
                   </span>
                 </span>
                 <span className="text-xs text-fg-muted">
-                  {d.resolvedAt ? `Resolved ${formatIST(d.resolvedAt, { time: false })}` : d.deadlineAt ? `Due ${formatCountdown(d.deadlineAt)}` : d.status}
+                  {d.resolvedAt ? `Resolved ${formatZoned(d.resolvedAt, tz, { time: false })}` : d.deadlineAt ? `Due ${formatCountdown(d.deadlineAt)}` : d.status}
                 </span>
               </Link>
             </li>
@@ -761,6 +765,7 @@ const NOMINATION_STATUS: Record<string, string> = {
 };
 
 function Nominations({ societyId, canNominate, onApproved }: { societyId: string; canNominate: boolean; onApproved: () => void }) {
+  const tz = useZone(societyId);
   const { user } = useSession();
   const list = useAsync(() => api.societyNominations(societyId), `nominations:${societyId}`);
   const residents = useAsync(
@@ -832,10 +837,10 @@ function Nominations({ societyId, canNominate, onApproved }: { societyId: string
                 <div className="min-w-0">
                   <p className="font-medium">{n.requesterId === user.id ? "You" : nomineeName(n.requesterId, residents.data)}</p>
                   <p className="text-fg-muted">
-                    {`${NOMINATION_STATUS[n.status] ?? n.status} · nominated by ${n.nominatedBy?.displayName ?? "an admin"} on ${formatIST(n.createdAt, { time: false })}`}
+                    {`${NOMINATION_STATUS[n.status] ?? n.status} · nominated by ${n.nominatedBy?.displayName ?? "an admin"} on ${formatZoned(n.createdAt, tz, { time: false })}`}
                   </p>
                   {n.status === "pending" && n.autoApproveAt ? (
-                    <p className="text-xs text-amber-700">{`Becomes an admin on ${formatIST(n.autoApproveAt)}`}</p>
+                    <p className="text-xs text-amber-700">{`Becomes an admin on ${formatZoned(n.autoApproveAt, tz)}`}</p>
                   ) : null}
                 </div>
                 {canCancel ? (

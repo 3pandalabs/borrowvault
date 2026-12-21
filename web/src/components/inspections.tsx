@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, MapPin, MapPinOff, Smartphone } from "lucide-react";
+import { AlertTriangle, MapPin, MapPinOff } from "lucide-react";
 import { useState } from "react";
 import { formatZoned, TZ } from "@/lib/format";
 import type { ChecklistAnswer, ChecklistItem, Inspection, Media as MediaT, InspectionPhase } from "@/lib/types";
@@ -85,21 +85,6 @@ export function GeoStamp({ insp, timezone = TZ }: { insp: Inspection; timezone?:
       )}
       {formatZoned(insp.submittedAt, timezone)}
     </span>
-  );
-}
-
-export function CaptureInApp({ phase }: { phase: InspectionPhase }) {
-  return (
-    <div className="flex items-start gap-3 rounded-xl border border-sky-200 bg-sky-50 p-4 text-sm text-sky-900">
-      <Smartphone className="mt-0.5 size-5 shrink-0" />
-      <div>
-        <p className="font-medium">Use the BorrowVault app to capture {phase} photos</p>
-        <p className="mt-1">
-          Inspection photos are taken in the app&apos;s camera, inside the society, so they can&apos;t be swapped for older pictures.
-          Open this booking in the app on your phone. You can still review and respond to the other side&apos;s inspection here.
-        </p>
-      </div>
-    </div>
   );
 }
 

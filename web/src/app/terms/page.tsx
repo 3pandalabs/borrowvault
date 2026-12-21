@@ -237,8 +237,8 @@ export default function TermsPage() {
       <Section id="inspections" title="9. Inspections as evidence">
         <UL>
           <li>
-            At handover and return, take the photos (or videos) the listing asks for, in the BorrowVault app, and answer
-            the checklist honestly. The app records the time, your location if your device has one, and whether you
+            At handover and return, take the photos (or videos) the listing asks for with your phone&rsquo;s camera on
+            the booking page, and answer the checklist honestly. BorrowVault records the time, your location if your device has one, and whether you
             were inside your society.
           </li>
           <li>

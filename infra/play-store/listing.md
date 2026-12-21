@@ -2,7 +2,7 @@
 
 Package `com.threepandalabs.borrowvault` · Developer: 3PandaLabs (organization account) · Category: **Lifestyle** · Free · No ads · No in-app purchases · Countries: **United States and India**.
 
-One app for both countries. Money, payment apps and wording follow the country of the user's society (`app/src/lib/terms.ts`, `format.ts`). BorrowVault charges nothing in either country, so India is free by design. Keep prices and currency symbols out of the listing text.
+One app for both countries. Money, payment apps and wording follow the country of the user's society (`web/src/lib/terms.ts`, `format.ts`). BorrowVault charges nothing in either country, so India is free by design. Keep prices and currency symbols out of the listing text.
 
 ## App name (30), both languages
 
@@ -44,7 +44,7 @@ HOW A BOOKING WORKS
 5. Rate each other. Good ratings build your trust score.
 
 PHOTO-CHECKED HANDOVERS
-• Handover and return photos are taken with the in-app camera, not picked from your gallery.
+• Handover and return photos are taken with your phone's camera at the moment of handover.
 • Each photo is time-stamped, checked against your community's location, and fingerprinted so it can't be swapped later.
 
 PAYMENTS GO DIRECTLY BETWEEN NEIGHBORS
@@ -63,7 +63,7 @@ Until our team verifies a new community, it can have up to 50 members, deposits 
 
 YOUR PRIVACY
 • No ads, and we don't sell your data.
-• We use your location only on the handover, return and dispute photo screens. Never in the background.
+• We use your location only while you take handover, return or dispute photos, and only if you allow it. Never in the background.
 • Delete your account any time in the app.
 
 Made by 3PandaLabs.
@@ -112,7 +112,7 @@ HOW A BOOKING WORKS
 5. Rate each other. Good ratings build your trust score.
 
 PHOTO-CHECKED HANDOVERS
-• Handover and return photos are taken with the in-app camera, not picked from your gallery.
+• Handover and return photos are taken with your phone's camera at the moment of handover.
 • Each photo is time-stamped, checked against your society's location, and fingerprinted so it can't be swapped later.
 
 PAYMENTS: UPI, DIRECTLY BETWEEN NEIGHBOURS
@@ -131,7 +131,7 @@ Until our team verifies a new society, it can have up to 50 members, deposits an
 
 YOUR PRIVACY
 • No ads, and we don't sell your data.
-• We use your location only on the handover, return and dispute photo screens. Never in the background.
+• We use your location only while you take handover, return or dispute photos, and only if you allow it. Never in the background.
 • Delete your account any time in the app.
 
 Made by 3PandaLabs.

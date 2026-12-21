@@ -9,14 +9,14 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { getFounding, listBookings, myAdminRequests } from "@/lib/api";
 import { formatZoned } from "@/lib/format";
-import { terms } from "@/lib/terms";
+import { terms, loc } from "@/lib/terms";
 import { useAsync } from "@/lib/hooks";
 import { useSession } from "@/lib/session";
 
 const STATUS_VARIANT = { pending: "warn", approved: "good", rejected: "bad", revoked: "muted" } as const;
 
 export default function HomePage() {
-  const { user, memberships, approved, adminOf } = useSession();
+  const { user, memberships, approved, adminOf, country } = useSession();
   const bookings = useAsync(() => listBookings(), approved.length ? "bookings" : null);
   const needsMe = (bookings.data ?? []).filter((b) => b.nextAction && !b.nextAction.startsWith("wait_"));
 
@@ -94,7 +94,7 @@ export default function HomePage() {
                 <EmptyState
                   icon={<CalendarClock />}
                   title="Nothing waiting on you"
-                  body="When a neighbour requests your item, or a booking needs your payment or review, it shows up here."
+                  body={loc("When a neighbour requests your item, or a booking needs your payment or review, it shows up here.")}
                   action={
                     <Link href="/listings">
                       <Button size="sm">Find something to borrow</Button>
@@ -120,8 +120,10 @@ export default function HomePage() {
               ) : memberships.some((m) => m.status === "pending") ? (
                 <EmptyState
                   icon={<Clock />}
-                  title="Waiting for your society admin"
-                  body="They check your proof against your flat. Meanwhile, add your UPI ID so you can lend from day one."
+                  title={loc("Waiting for your society admin")}
+                  body={loc(
+                    `They check your proof against your flat. Meanwhile, add your ${country === "US" ? "Venmo, Zelle, Cash App or PayPal handle" : "UPI ID"} so you can lend from day one.`,
+                  )}
                   action={
                     <Link href="/profile">
                       <Button size="sm">Complete your profile</Button>
@@ -131,16 +133,16 @@ export default function HomePage() {
               ) : (
                 <EmptyState
                   icon={<Building2 />}
-                  title="Join your society"
-                  body="Find your society, pick your tower and flat, and upload a proof of residence."
+                  title={loc("Join your society")}
+                  body={loc("Find your society, pick your tower and flat, and upload a proof of residence.")}
                   action={
                     <>
                       <Link href="/onboarding">
-                        <Button size="sm">Join a society</Button>
+                        <Button size="sm">{loc("Join a society")}</Button>
                       </Link>
                       <Link href="/societies/register">
                         <Button size="sm" variant="outline">
-                          Register your society
+                          {loc("Register your society")}
                         </Button>
                       </Link>
                     </>
@@ -159,7 +161,7 @@ export default function HomePage() {
               </Link>
             }
           >
-            Your societies
+            {loc("Your societies")}
           </PanelTitle>
           {memberships.length ? (
             <ul className="space-y-3">
@@ -204,10 +206,10 @@ export default function HomePage() {
           ) : (
             <EmptyState
               icon={<Package />}
-              title="No societies yet"
+              title={loc("No societies yet")}
               action={
                 <Link href="/onboarding">
-                  <Button size="sm">Join a society</Button>
+                  <Button size="sm">{loc("Join a society")}</Button>
                 </Link>
               }
             />

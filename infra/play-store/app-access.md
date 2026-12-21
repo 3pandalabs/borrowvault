@@ -4,7 +4,7 @@
 
 **App content → App access → "All or some functionality in my app is restricted".**
 
-Everything past sign-in is gated: a new account sees only "Find your society", and nothing works until a society admin approves the membership (`app/app/onboarding/`). A reviewer who signs up fresh gets stuck on "Verification" (`onboarding/pending.tsx`). So Play needs ready, **already approved** accounts.
+Everything past sign-in is gated: a new account sees only "Find your society", and nothing works until a society admin approves the membership (`web/src/app/(app)/onboarding/`). A reviewer who signs up fresh gets stuck on "Pending approval". So Play needs ready, **already approved** accounts.
 
 **No passwords go in this repo.** Generate them when you create the accounts, keep them in the password manager, and type them only into the Play Console form.
 
@@ -57,7 +57,7 @@ Second account (the other side of a booking): play-lender@3pandalabs.com, passwo
 To try a full booking:
 1. As play-review, open Browse, pick "Cordless drill (demo)", choose a start time within the next hour and send a request.
 2. Sign out, sign in as play-lender, open My bookings, accept. Payment is by UPI outside the app; the demo UPI IDs are deliberately invalid, so no money can move. Tap "Received" as the lender to continue.
-3. At handover both accounts take photos with the in-app camera. Camera and location permission are asked for then. Location is only used to check the photo was taken inside the society; outside Bengaluru the photo is marked "outside society" but still accepted.
+3. At handover both accounts take photos with the phone's camera from the booking page. Chrome asks for camera and location permission then. Location is only used to check the photo was taken inside the society; outside Bengaluru the photo is marked "outside society" but still accepted.
 4. Chat: on any listing tap "Ask a question". Long-press the other person's message to report it.
 
 No payment, subscription or in-app purchase exists. Contact: support@3pandalabs.com
@@ -70,4 +70,4 @@ CONFIRM: Play limits the "other information" box (about 500 characters in some c
 - **Booking deadlines.** A request expires after 12 h and an accepted booking after 2 h without payment confirmation (`api/ROUTES.md`, Timers). Expired demo bookings are harmless; the reviewer just makes a new one.
 - **Handover timing.** The handover step opens 1 hour before the booking start. That's why the form text asks for a start time within the next hour; otherwise the booking sits at "paid" until then.
 - **Messages can't be deleted.** Anything a reviewer writes in chat stays in the database. Harmless, but don't reuse these accounts for screenshots.
-- **The UPI button** opens the phone's UPI app chooser. With no UPI app installed (common on test devices) the app shows "No UPI app found..." (`openUpi` in `app/src/lib/booking.ts`). The lender can still tap "Received" to continue.
+- **The UPI button** opens the phone's UPI app chooser. With no UPI app installed (common on test devices) nothing opens; the booking page still shows the UPI ID and QR (`web/src/components/UpiPay.tsx`). The lender can still tap "Received" to continue.

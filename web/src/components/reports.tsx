@@ -7,7 +7,7 @@ import { Ban, CheckCircle2, Flag, ImageOff, Loader2, Trash2, UserX } from "lucid
 import Link from "next/link";
 import { useState } from "react";
 import * as api from "@/lib/api";
-import { formatIST } from "@/lib/format";
+import { formatZoned } from "@/lib/format";
 import { useAction, useAsync } from "@/lib/hooks";
 import type { ListingReport, PartyInfo, ReportFilter, UserReport } from "@/lib/types";
 import { cn } from "@/lib/utils";
@@ -17,6 +17,7 @@ import { LISTING_REPORT_REASONS, reasonLabel, USER_REPORT_REASONS } from "./safe
 import { Badge } from "./ui/badge";
 import { Button } from "./ui/button";
 import { Textarea } from "./ui/input";
+import { useZone } from "@/lib/session";
 
 export const REPORT_KINDS = ["messages", "users", "listings"] as const;
 export type ReportKind = (typeof REPORT_KINDS)[number];
@@ -101,11 +102,12 @@ function ReasonBox({ reporter, reason, details }: { reporter: PartyInfo; reason:
 }
 
 function Decided({ label, at, note }: { label: string; at: string | null; note: string | null }) {
+  const tz = useZone();
   return (
     <p className="mt-3 flex items-start gap-2 text-sm text-fg-muted">
       <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-emerald-600" />
       <span>
-        {`${label} ${formatIST(at)}`}
+        {`${label} ${formatZoned(at, tz)}`}
         {note ? (
           <>
             : <span className="whitespace-pre-wrap text-fg">{note}</span>
@@ -165,6 +167,7 @@ function UserReports({ societyId, onChanged }: { societyId: string; onChanged: (
 }
 
 function UserReportCard({ r, onDone }: { r: UserReport; onDone: () => void }) {
+  const tz = useZone(r.societyId);
   const [note, setNote] = useState("");
   const action = useAction();
   const tooLong = note.trim().length > NOTE_MAX;
@@ -182,7 +185,7 @@ function UserReportCard({ r, onDone }: { r: UserReport; onDone: () => void }) {
             {r.status === "open" ? "Open" : r.status === "reviewed" ? "Reviewed" : "Dismissed"}
           </Badge>
         </p>
-        <span className="text-xs text-fg-muted">{`Reported ${formatIST(r.createdAt)}`}</span>
+        <span className="text-xs text-fg-muted">{`Reported ${formatZoned(r.createdAt, tz)}`}</span>
       </div>
       <ReasonBox reporter={r.reporter} reason={reasonLabel(USER_REPORT_REASONS, r.reason)} details={r.details} />
       {r.status !== "open" ? (
@@ -264,6 +267,7 @@ function ListingReports({ societyId, onChanged }: { societyId: string; onChanged
 }
 
 function ListingReportCard({ r, onDone }: { r: ListingReport; onDone: () => void }) {
+  const tz = useZone(r.societyId);
   const [note, setNote] = useState("");
   const [mode, setMode] = useState<"idle" | "remove">("idle");
   const action = useAction();
@@ -297,7 +301,7 @@ function ListingReportCard({ r, onDone }: { r: ListingReport; onDone: () => void
           </p>
           <p className="text-sm text-fg-muted">{`Owner: ${who(r.listing.owner)}`}</p>
         </div>
-        <span className="text-xs text-fg-muted">{`Reported ${formatIST(r.createdAt)}`}</span>
+        <span className="text-xs text-fg-muted">{`Reported ${formatZoned(r.createdAt, tz)}`}</span>
       </div>
       <ReasonBox reporter={r.reporter} reason={reasonLabel(LISTING_REPORT_REASONS, r.reason)} details={r.details} />
       {r.status !== "open" ? (

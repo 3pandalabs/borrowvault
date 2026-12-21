@@ -23,6 +23,7 @@ export default function ProfilePage() {
   const [upiVpa, setUpiVpa] = useState(user.upiVpa ?? "");
   const [payRail, setPayRail] = useState<string>(user.payRail ?? "");
   const [payHandle, setPayHandle] = useState(user.payHandle ?? "");
+  const [chatAlerts, setChatAlerts] = useState(user.chatPushEnabled);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saved, setSaved] = useState(false);
@@ -52,6 +53,7 @@ export default function ProfilePage() {
     try {
       const { user: next } = await updateMe({
         displayName: displayName.trim(),
+        chatPushEnabled: chatAlerts,
         phone: toE164(dial, cleanPhone),
         ...(hasIN && vpa ? { upiVpa: vpa } : {}),
         ...(hasUS ? { payRail: payRail ? (payRail as UsRail) : null, payHandle: payRail ? handle : null } : {}),
@@ -160,6 +162,13 @@ export default function ProfilePage() {
             </div>
             </Field>
           ) : null}
+          <label className="flex cursor-pointer items-start gap-3 text-sm">
+            <input type="checkbox" className="mt-0.5 size-4 accent-emerald-600" checked={chatAlerts} onChange={(e) => setChatAlerts(e.target.checked)} />
+            <span>
+              <span className="font-medium">Email me about new chat messages</span>
+              <span className="block text-fg-muted">At most one email per conversation every 45 minutes.</span>
+            </span>
+          </label>
           <ErrorText>{error}</ErrorText>
           <div className="flex items-center gap-3">
             <Button type="submit" disabled={busy || !!vpaError || !!phoneError || !!payError}>

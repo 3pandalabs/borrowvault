@@ -3,7 +3,8 @@
 import { createContext, useCallback, useContext, useMemo, useSyncExternalStore } from "react";
 import { getMe, getTokens, subscribeTokens } from "./api";
 import { useAsync } from "./hooks";
-import type { Me, Membership, User } from "./types";
+import { countryOf, setCopyCountry, viewerZone } from "./terms";
+import type { Country, Me, Membership, User } from "./types";
 
 const SOCIETY_KEY = "bv_active_society";
 const SOCIETY_EVENT = "bv-society";
@@ -40,6 +41,8 @@ type Session = {
   adminOf: Membership[];
   /** The approved membership whose society the resident pages show. */
   active: Membership | null;
+  /** Country whose words, money and dates apply: the active society's, else countryOf(). Also set as loc()'s default. */
+  country: Country;
   setActiveSociety: (societyId: string) => void;
   refresh: () => void;
   setMe: (me: Me) => void;
@@ -78,10 +81,24 @@ export function SessionProvider({
     const approved = me.memberships.filter((m) => m.status === "approved");
     const adminOf = approved.filter((m) => m.role === "society_admin");
     const active = approved.find((m) => m.societyId === stored) ?? approved[0] ?? null;
-    return { user: me.user, memberships: me.memberships, approved, adminOf, active, setActiveSociety, refresh, setMe };
+    const country = active?.country ?? countryOf(me.memberships, me.user.phone);
+    // Set during render (not in an effect) so this render's loc() calls already use it.
+    setCopyCountry(country);
+    return { user: me.user, memberships: me.memberships, approved, adminOf, active, country, setActiveSociety, refresh, setMe };
   }, [me, stored, setActiveSociety, refresh, setMe]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}
+
+/**
+ * Timezone for dates on a screen: the given society's (when the viewer is a member),
+ * else — with no society given — the active society's, else the viewer's browser zone
+ * (platform-wide screens, or a platform admin looking at a society they don't live in).
+ */
+export function useZone(societyId?: string | null): string {
+  const s = useContext(Ctx);
+  if (societyId) return s?.memberships.find((m) => m.societyId === societyId)?.timezone ?? viewerZone();
+  return s?.active?.timezone ?? viewerZone();
 }
 
 export function useMeLoader(enabled: boolean) {

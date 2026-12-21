@@ -3,7 +3,7 @@
 import { ImagePlus, Loader2, Star, X } from "lucide-react";
 import { useState } from "react";
 import { errorMessage, raiseDispute, rateBooking, respondDispute, tryGeo, uploadBookingMedia } from "@/lib/api";
-import { currencySymbol, formatCountdown, formatMoney, formatIST, rupeesToPaise } from "@/lib/format";
+import { currencySymbol, formatCountdown, formatMoney, formatZoned, rupeesToPaise } from "@/lib/format";
 import type { BookingDetail, Country, Dispute, DisputeCategory, DisputeStatus, MediaPhase } from "@/lib/types";
 import { ErrorText, Field, selectClass } from "./common";
 import { MediaGrid } from "./inspections";
@@ -31,7 +31,19 @@ const STATUS_LABEL: Record<DisputeStatus, string> = {
 export const EVIDENCE_TYPES = ["image/jpeg", "image/png"];
 const EVIDENCE_MAX = 15 * 1024 * 1024;
 
-export function DisputeSummary({ d, country, partyName }: { d: Dispute; country: Country; partyName?: (userId: string) => string }) {
+export function DisputeSummary({
+  d,
+  country,
+  timezone,
+  partyName,
+}: {
+  d: Dispute;
+  country: Country;
+  /** The society's timezone. */
+  timezone: string;
+  partyName?: (userId: string) => string;
+}) {
+  const tz = timezone;
   const money = (v: number | null | undefined) => formatMoney(v, country);
   return (
     <div className="space-y-2 text-sm">
@@ -42,7 +54,7 @@ export function DisputeSummary({ d, country, partyName }: { d: Dispute; country:
       </div>
       <p>
         <span className="text-fg-muted">Raised </span>
-        {formatIST(d.createdAt)}
+        {formatZoned(d.createdAt, tz)}
         <span className="text-fg-muted"> by </span>
         {d.raisedBySystem || d.raisedBy === "system"
           ? "BorrowVault, automatically, for the borrower"
@@ -66,7 +78,7 @@ export function DisputeSummary({ d, country, partyName }: { d: Dispute; country:
       ) : null}
       {d.resolvedAt ? (
         <p className="rounded-lg bg-emerald-50 p-3 text-emerald-900">
-          Resolved {formatIST(d.resolvedAt)} · award {money(d.awardPaise ?? 0)}
+          Resolved {formatZoned(d.resolvedAt, tz)} · award {money(d.awardPaise ?? 0)}
           {d.rulingNote ? ` · "${d.rulingNote}"` : ""}
         </p>
       ) : null}

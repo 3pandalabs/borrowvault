@@ -7,13 +7,14 @@ import { EmptyState, LoadError, Loading, PageHeader } from "@/components/common"
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { listConversations } from "@/lib/api";
-import { formatIST } from "@/lib/format";
+import { formatZoned } from "@/lib/format";
 import { useAsync } from "@/lib/hooks";
-import { useSession } from "@/lib/session";
+import { useSession, useZone } from "@/lib/session";
 import { useUnread } from "@/lib/unread";
 import { cn } from "@/lib/utils";
 
 export default function MessagesPage() {
+  const tz = useZone();
   const { user } = useSession();
   const unread = useUnread();
   // Refetch when the unread total moves (a new message arrived somewhere).
@@ -60,7 +61,7 @@ export default function MessagesPage() {
                     <span className={cn("block truncate text-sm", count ? "text-fg" : "text-fg-muted")}>{preview}</span>
                   </span>
                   <span className="flex shrink-0 flex-col items-end gap-1">
-                    <span className="text-xs text-fg-muted">{c.lastMessageAt ? formatIST(c.lastMessageAt) : ""}</span>
+                    <span className="text-xs text-fg-muted">{c.lastMessageAt ? formatZoned(c.lastMessageAt, tz) : ""}</span>
                     {count ? (
                       <span
                         className="inline-flex min-w-5 items-center justify-center rounded-full bg-accent px-1.5 text-xs font-semibold text-accent-fg"

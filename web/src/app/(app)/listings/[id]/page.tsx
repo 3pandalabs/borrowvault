@@ -6,7 +6,7 @@ import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
 import { OpenChatButton } from "@/components/chat";
 import { BlockButton, ReportListingDialog, ReportUserDialog } from "@/components/safety";
-import { EmptyState, ErrorText, Field, FreeBadge, LoadError, Loading, Panel, PanelTitle, selectClass, TrustBadge } from "@/components/common";
+import { EmptyState, ErrorText, Field, FreeBadge, LoadError, Loading, Panel, PanelTitle, ReputationAxes, selectClass, TrustBadge } from "@/components/common";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -86,6 +86,7 @@ export default function ListingDetailPage() {
             </span>
             <TrustBadge trust={l.owner.trust} />
           </div>
+          {l.owner.trust.axes ? <ReputationAxes axes={l.owner.trust.axes} className="mt-3" /> : null}
           {!isOwner ? <OwnerSafety listing={l} onBlocked={() => router.push("/listings")} /> : null}
         </Panel>
 

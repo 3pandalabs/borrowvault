@@ -124,7 +124,7 @@ async function owners(rows: ListingRow[]) {
       displayName: u?.displayName ?? "",
       towerName: l?.towerName ?? null,
       flatNo: l?.flatNo ?? null,
-      trust: u ? trustOf(u) : { score: 0, completed: 0, disputesLost: 0 },
+      trust: u ? trustOf(u) : { score: 0, completed: 0, disputesLost: 0, axes: null },
       lentCount: statsById.get(r.ownerId)?.lentCount ?? 0,
       neighboursHelped: statsById.get(r.ownerId)?.neighboursHelped ?? 0,
     };

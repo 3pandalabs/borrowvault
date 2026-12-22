@@ -117,7 +117,7 @@ export async function partyInfos(societyId: string, userIds: string[]): Promise<
       displayName: u?.displayName ?? "",
       towerName: l?.towerName ?? null,
       flatNo: l?.flatNo ?? null,
-      trust: u ? trustOf(u) : { score: 0, completed: 0, disputesLost: 0 },
+      trust: u ? trustOf(u) : { score: 0, completed: 0, disputesLost: 0, axes: null },
     });
   }
   return out;

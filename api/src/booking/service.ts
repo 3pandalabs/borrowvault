@@ -13,6 +13,7 @@ import {
   societies,
   users,
   type ChecklistAnswer,
+  type RatingAxes,
 } from "../db/schema.js";
 import { approvedMembership, assertArbiter, requireApprovedMember } from "../lib/authz.js";
 import { blockedEitherWay } from "../lib/blocks.js";
@@ -1098,9 +1099,26 @@ export async function rate(i: {
 export async function recomputeTrust(userId: string): Promise<void> {
   const yearAgo = new Date(Date.now() - 365 * 24 * 3_600_000);
   const [r] = await db
-    .select({ n: sql<number>`count(*)::int`, sum: sql<number>`coalesce(sum(${ratings.stars}), 0)::int` })
+    .select({
+      n: sql<number>`count(*)::int`,
+      sum: sql<number>`coalesce(sum(${ratings.stars}), 0)::int`,
+      punctualYes: sql<number>`count(*) filter (where ${ratings.punctual})::int`,
+      punctualTotal: sql<number>`count(*) filter (where ${ratings.punctual} is not null)::int`,
+      carefulYes: sql<number>`count(*) filter (where ${ratings.careful})::int`,
+      carefulTotal: sql<number>`count(*) filter (where ${ratings.careful} is not null)::int`,
+      asDescribedYes: sql<number>`count(*) filter (where ${ratings.asDescribed})::int`,
+      asDescribedTotal: sql<number>`count(*) filter (where ${ratings.asDescribed} is not null)::int`,
+    })
     .from(ratings)
     .where(eq(ratings.rateeId, userId));
+  const ratingAxes: RatingAxes | null =
+    r.n === 0
+      ? null
+      : {
+          punctual: { yes: r.punctualYes, total: r.punctualTotal },
+          careful: { yes: r.carefulYes, total: r.carefulTotal },
+          asDescribed: { yes: r.asDescribedYes, total: r.asDescribedTotal },
+        };
   const [c] = await db
     .select({ n: sql<number>`count(*)::int` })
     .from(bookings)
@@ -1155,7 +1173,7 @@ export async function recomputeTrust(userId: string): Promise<void> {
   });
   await db
     .update(users)
-    .set({ trustScore: score, trustCompleted: c.n, trustDisputesLost: lost.n })
+    .set({ trustScore: score, trustCompleted: c.n, trustDisputesLost: lost.n, ratingAxes })
     .where(eq(users.id, userId));
 }
 

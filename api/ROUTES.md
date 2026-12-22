@@ -36,7 +36,7 @@ Three public-write endpoints carry an optional Turnstile bot check (`api/src/lib
 | POST | `/me/push-tokens` | ✓ | `{token, platform: "ios"\|"android"}` → **204**. Registers this device for push. `token` must be an Expo push token matching `^Expo(nent)?PushToken\[[^\]\s]{1,200}\]$` (else 400 `VALIDATION`). Upsert on `token`: re-registering refreshes `last_seen_at`, and a token already registered to another user is **moved** to the caller (one device = one signed-in account). The app calls it on every app start and sign-in. Rate limited: 20 / hour per user → 429 `{error: "rate_limited"}`. |
 | DELETE | `/me/push-tokens` | ✓ | `{token}` (JSON body, 1–300 chars) → **204** always. Unregisters that token if it belongs to the caller (someone else's token is left alone, still 204). The app calls it on sign-out, **before** `POST /auth/logout`. Rate limited: 30 / hour per user. |
 
-`user = {id, email, emailVerified: boolean, displayName, phone, upiVpa|null, payRail: "venmo"|"zelle"|"cashapp"|"paypal"|null, payHandle: string|null, isPlatformAdmin, chatPushEnabled: boolean, trust: {score, completed, disputesLost}}`. `upiVpa` is the IN payout; `payRail`+`payHandle` the US one (dual-country §8).
+`user = {id, email, emailVerified: boolean, displayName, phone, upiVpa|null, payRail: "venmo"|"zelle"|"cashapp"|"paypal"|null, payHandle: string|null, isPlatformAdmin, chatPushEnabled: boolean, trust: {score, completed, disputesLost, axes}}`. `upiVpa` is the IN payout; `payRail`+`payHandle` the US one (dual-country §8).
 
 ### Email verification
 
@@ -387,7 +387,7 @@ ListingReport = {
 
 `Booking = {id, state, country: "IN"|"US", listing: {id, title, kind, category}, lender: PartyInfo, borrower: PartyInfo, startsAt, endsAt, pricing, feePaise, depositPaise, replacementValuePaise: number|null, platformFeePaise (0 in Phase 1), myRole: "lender"|"borrower"|"admin", nextAction: string|null, deadlineAt: string|null}`. `country` is the booking's society country; clients render every `*Paise` amount in that currency.
 
-`PartyInfo = {id, displayName, towerName, flatNo, trust}`
+`PartyInfo = {id, displayName, towerName, flatNo, trust}`, `trust = {score, completed, disputesLost, axes}`. `axes` is per-rating-axis reputation `{punctual, careful, asDescribed}` where each is `{yes, total}` (yes answers out of all non-null ones among ratings this user received), or `null` until their first rating. Recomputed with `trust.score`; it does not feed the score formula (blueprint §4), it's a display signal.
 
 `BookingDetail = Booking & {society: {id, name, country: "IN"|"US", timezone: string, centerLat, centerLng, radiusM}, checklistSnapshot, photoSlotsSnapshot, payment: Payment|null, inspections: Inspection[], dispute: Dispute|null, events: [{fromState, toState, reason, at}], conversationId: string|null}`. `conversationId` = the chat between this booking's lender and borrower about this listing (see "Chat"), or `null` if neither has opened it yet; a party gets or creates it with `POST /bookings/:id/conversation`.
 

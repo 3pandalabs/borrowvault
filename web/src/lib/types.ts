@@ -1,6 +1,13 @@
 // Types mirror api/ROUTES.md (the final Phase 1 contract) exactly.
 
-export type Trust = { score: number; completed: number; disputesLost: number };
+/** Per-axis rating reputation (yes answers out of all non-null ones); null until first rating. */
+export type RatingAxes = {
+  punctual: { yes: number; total: number };
+  careful: { yes: number; total: number };
+  asDescribed: { yes: number; total: number };
+};
+
+export type Trust = { score: number; completed: number; disputesLost: number; axes: RatingAxes | null };
 
 export type User = {
   id: string;

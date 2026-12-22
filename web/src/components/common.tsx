@@ -3,7 +3,7 @@
 import { AlertTriangle, Loader2, ShieldCheck, Star } from "lucide-react";
 import Link from "next/link";
 import { errorMessage } from "@/lib/api";
-import type { BookingState, Trust } from "@/lib/types";
+import type { BookingState, RatingAxes, Trust } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { Badge, type BadgeVariant } from "./ui/badge";
 import { Button } from "./ui/button";
@@ -127,6 +127,37 @@ export function TrustBadge({ trust, compact }: { trust?: Trust | null; compact?:
       {trust.completed === 0 ? "New neighbour" : trust.score.toFixed(1)}
       {!compact && trust.completed > 0 ? <span className="opacity-70">({trust.completed})</span> : null}
     </Badge>
+  );
+}
+
+/** Per-axis rating reputation as labelled bars (on-time / careful / as described). */
+export function ReputationAxes({ axes, className }: { axes?: RatingAxes | null; className?: string }) {
+  if (!axes) return null;
+  const rows: [string, { yes: number; total: number }][] = (
+    [
+      ["On time", axes.punctual],
+      ["Careful", axes.careful],
+      ["As described", axes.asDescribed],
+    ] as [string, { yes: number; total: number }][]
+  ).filter(([, a]) => a.total > 0);
+  if (rows.length === 0) return null;
+  return (
+    <ul className={cn("space-y-1.5", className)}>
+      {rows.map(([label, a]) => {
+        const pct = Math.round((a.yes / a.total) * 100);
+        return (
+          <li key={label} className="flex items-center gap-2 text-xs">
+            <span className="w-24 shrink-0 text-fg-muted">{label}</span>
+            <span className="h-1.5 flex-1 overflow-hidden rounded-full bg-zinc-100">
+              <span className="block h-full rounded-full bg-emerald-500" style={{ width: `${pct}%` }} />
+            </span>
+            <span className="w-16 shrink-0 text-right tabular-nums text-fg-muted">
+              {pct}% · {a.total}
+            </span>
+          </li>
+        );
+      })}
+    </ul>
   );
 }
 

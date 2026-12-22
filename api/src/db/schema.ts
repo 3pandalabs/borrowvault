@@ -35,6 +35,13 @@ const paise = (n: string) => bigint(n, { mode: "number" });
 // Users & auth
 // ---------------------------------------------------------------------------
 
+/** Per-axis rating reputation: how many "yes" answers out of all non-null ones. */
+export type RatingAxes = {
+  punctual: { yes: number; total: number };
+  careful: { yes: number; total: number };
+  asDescribed: { yes: number; total: number };
+};
+
 export const users = pgTable(
   "users",
   {
@@ -55,6 +62,10 @@ export const users = pgTable(
     trustScore: doublePrecision("trust_score").notNull().default(4),
     trustCompleted: integer("trust_completed").notNull().default(0),
     trustDisputesLost: integer("trust_disputes_lost").notNull().default(0),
+    // Per-axis rating reputation (yes / total non-null answers on ratings this
+    // user received), recomputed alongside trustScore. Null until first rating.
+    // Displayed only — it does not feed the trust formula (blueprint §4).
+    ratingAxes: jsonb("rating_axes").$type<RatingAxes | null>(),
     // Chat push notifications on/off (PATCH /me chatPushEnabled). Default on.
     chatPushEnabled: boolean("chat_push_enabled").notNull().default(true),
     // Account deletion (POST /me/delete): the row stays (shared records point

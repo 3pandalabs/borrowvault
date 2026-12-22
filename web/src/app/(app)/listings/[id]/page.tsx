@@ -33,6 +33,10 @@ export default function ListingDetailPage() {
   return (
     <div className="grid gap-6 lg:grid-cols-[1fr_22rem]">
       <div className="space-y-4">
+        {l.videoUrl ? (
+          // eslint-disable-next-line jsx-a11y/media-has-caption -- lender's demo clip, no captions
+          <video src={l.videoUrl} controls playsInline className="aspect-video w-full rounded-2xl border border-line bg-black" />
+        ) : null}
         <div className="overflow-hidden rounded-2xl border border-line bg-white">
           {photos.length ? (
             <div className="grid gap-1 sm:grid-cols-2">

@@ -49,6 +49,7 @@ const listingFields = {
   checklistTemplate: z.array(checklistItem).max(30),
   requiredPhotoSlots: z.array(z.string().regex(/^[a-z0-9_]{1,40}$/)).max(12),
   photoKeys: z.array(z.string().max(300)).max(10),
+  videoKey: z.string().max(300).nullable().optional(),
 };
 
 const createBody = z.object({ societyId: uuid, ...listingFields });
@@ -76,6 +77,10 @@ function normalise(l: ListingInput, ownerId: string): ListingInput {
   for (const k of l.photoKeys) {
     const p = parseKey(k);
     if (!p || p.kind !== "listing" || p.userId !== ownerId) throw invalid("photoKeys must be your own listing photo uploads");
+  }
+  if (l.videoKey) {
+    const p = parseKey(l.videoKey);
+    if (!p || p.kind !== "listing" || p.userId !== ownerId) throw invalid("videoKey must be your own upload");
   }
   if (l.kind === "skill") {
     // Skills: no deposit, no handover inspection.
@@ -152,6 +157,7 @@ async function summary(r: ListingRow, owner: ReturnType<Awaited<ReturnType<typeo
     depositPaise: r.depositPaise,
     status: r.status,
     coverUrl: r.photoKeys[0] ? await presignDownload(r.photoKeys[0]) : null,
+    hasVideo: !!r.videoKey,
     owner,
   };
 }
@@ -167,6 +173,8 @@ async function full(r: ListingRow) {
     requiredPhotoSlots: r.requiredPhotoSlots,
     photoKeys: r.photoKeys,
     photoUrls: await Promise.all(r.photoKeys.map((k) => presignDownload(k))),
+    videoKey: r.videoKey,
+    videoUrl: r.videoKey ? await presignDownload(r.videoKey) : null,
     removal: r.status === "removed" ? { note: r.removalNote ?? "", removedAt: (r.removedAt ?? r.updatedAt).toISOString() } : null,
     createdAt: r.createdAt.toISOString(),
     updatedAt: r.updatedAt.toISOString(),
@@ -358,6 +366,7 @@ export async function listingRoutes(fastify: FastifyInstance) {
         checklistTemplate: current.checklistTemplate,
         requiredPhotoSlots: current.requiredPhotoSlots,
         photoKeys: current.photoKeys,
+        videoKey: current.videoKey,
         ...Object.fromEntries(Object.entries(patch).filter(([, v]) => v !== undefined)),
       } as ListingInput,
       me,

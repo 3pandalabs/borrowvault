@@ -100,7 +100,7 @@ export async function deleteAccount(userId: string, now = new Date()): Promise<D
     for (const l of ls) keys.push(...l.photoKeys);
     await tx
       .update(listings)
-      .set({ status: sql`case when ${listings.status} in ('archived', 'removed') then ${listings.status} else 'archived' end`, photoKeys: [], updatedAt: now })
+      .set({ status: sql`case when ${listings.status} in ('archived', 'removed') then ${listings.status} else 'archived' end`, photoKeys: [], videoKey: null, updatedAt: now })
       .where(eq(listings.ownerId, userId));
 
     // Memberships: revoke, demote, drop the proof file.

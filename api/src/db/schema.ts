@@ -444,6 +444,8 @@ export const listings = pgTable(
     checklistTemplate: jsonb("checklist_template").$type<ChecklistItem[]>().notNull().default([]),
     requiredPhotoSlots: jsonb("required_photo_slots").$type<string[]>().notNull().default([]),
     photoKeys: jsonb("photo_keys").$type<string[]>().notNull().default([]),
+    // Optional short demo clip (listings/<ownerId>/<uuid>.mp4|mov). Served presigned like photos.
+    videoKey: text("video_key"),
     status: text("status").notNull().default("active"), // active | paused | archived | removed (admin takedown)
     // Admin takedown (POST /admin/listings/:id/remove). Set only with status "removed".
     removedBy: uuid("removed_by").references(() => users.id),

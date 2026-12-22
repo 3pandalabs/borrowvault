@@ -1,6 +1,6 @@
 "use client";
 
-import { ImageOff, PackageSearch, Plus, Search } from "lucide-react";
+import { ImageOff, PackageSearch, Play, Plus, Search } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { RequireApproved } from "@/components/AppShell";
@@ -152,6 +152,11 @@ function Browse() {
             >
               <div className="relative flex aspect-[4/3] items-center justify-center bg-zinc-100">
                 {l.isFree ? <FreeBadge large className="absolute left-3 top-3" /> : null}
+                {l.hasVideo ? (
+                  <span className="absolute right-3 top-3 z-10 inline-flex items-center gap-1 rounded-full bg-black/70 px-2 py-1 text-xs font-medium text-white">
+                    <Play className="size-3 fill-current" /> Video
+                  </span>
+                ) : null}
                 {l.coverUrl ? (
                   // eslint-disable-next-line @next/next/no-img-element -- short-lived presigned URL, see next.config.ts
                   <img src={l.coverUrl} alt="" className="h-full w-full object-cover" />

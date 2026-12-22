@@ -128,7 +128,7 @@ export type Founding = {
   inviteCode: string | null;
 };
 
-export type PresignPurpose = "proof" | "listing_photo" | "admin_doc";
+export type PresignPurpose = "proof" | "listing_photo" | "listing_video" | "admin_doc";
 
 // ---- Admin requests (becoming a society admin) ----
 
@@ -314,6 +314,8 @@ export type ListingInput = {
   checklistTemplate: ChecklistItem[];
   requiredPhotoSlots: string[];
   photoKeys: string[];
+  /** Optional short demo clip (R2 key from an uploadFile("listing_video") upload). */
+  videoKey?: string | null;
 };
 
 export type ListingPatch = Partial<Omit<ListingInput, "societyId">> & { status?: OwnerListingStatus };
@@ -335,6 +337,8 @@ export type ListingSummary = {
   depositPaise: number;
   status: ListingStatus;
   coverUrl: string | null;
+  /** True when the listing has a demo clip (full listing exposes videoUrl). */
+  hasVideo?: boolean;
   owner: PartyInfo;
 };
 
@@ -346,6 +350,9 @@ export type Listing = ListingSummary & {
   photoKeys: string[];
   /** Presigned GETs (10 min), same order as photoKeys. */
   photoUrls: string[];
+  videoKey: string | null;
+  /** Presigned GET (10 min) for the demo clip, or null. */
+  videoUrl: string | null;
   /** Set only when status is "removed" (only the owner sees a removed listing). */
   removal: { note: string; removedAt: string } | null;
   createdAt: string;

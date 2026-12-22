@@ -1,5 +1,6 @@
 import { and, eq, gt, inArray, isNull, ne, or, sql } from "drizzle-orm";
 import { db, type Tx } from "../db/index.js";
+import { awardPointsQuietly } from "../lib/points.js";
 import {
   bookingEvents,
   bookingPayments,
@@ -1089,6 +1090,10 @@ export async function rate(i: {
     .returning();
   if (!r) throw alreadySubmitted("already rated");
   await recomputeTrust(otherParty(b, role));
+  // Reward the rated neighbour for a top rating (idempotent on the rating id).
+  if (i.stars === 5) {
+    awardPointsQuietly({ userId: r.rateeId, reason: "five_star", societyId: b.societyId, refType: "rating", refId: r.id });
+  }
   return r;
 }
 
@@ -1181,6 +1186,11 @@ export async function recomputeTrustForBooking(i: { bookingId: string }): Promis
   const b = await loadBooking(i.bookingId);
   await recomputeTrust(b.lenderId);
   await recomputeTrust(b.borrowerId);
+  // Reward a finished rental once (idempotent on the booking id).
+  if (b.state === "COMPLETED" || b.state === "RESOLVED") {
+    awardPointsQuietly({ userId: b.lenderId, reason: "lent", societyId: b.societyId, refType: "booking", refId: b.id });
+    awardPointsQuietly({ userId: b.borrowerId, reason: "borrowed", societyId: b.societyId, refType: "booking", refId: b.id });
+  }
 }
 
 // ---------------------------------------------------------------------------

@@ -66,6 +66,9 @@ export const users = pgTable(
     // user received), recomputed alongside trustScore. Null until first rating.
     // Displayed only — it does not feed the trust formula (blueprint §4).
     ratingAxes: jsonb("rating_axes").$type<RatingAxes | null>(),
+    // Denormalised rewards total (sum of point_events.points); bumped only when
+    // a new, non-duplicate ledger row lands. See lib/points.ts.
+    points: integer("points").notNull().default(0),
     // Chat push notifications on/off (PATCH /me chatPushEnabled). Default on.
     chatPushEnabled: boolean("chat_push_enabled").notNull().default(true),
     // Account deletion (POST /me/delete): the row stays (shared records point
@@ -1030,6 +1033,41 @@ export const wantedOffers = pgTable(
     createdAt: ts("created_at").notNull().defaultNow(),
   },
   (t) => [uniqueIndex("wanted_offers_one_per_owner").on(t.wantedId, t.ownerId), index("wanted_offers_owner").on(t.ownerId)],
+);
+
+// ---------------------------------------------------------------------------
+// Rewards: an append-only points ledger with a denormalised total on users.
+// Points reward the behaviour that makes a lending community work — listing,
+// lending, borrowing, being rated 5 stars. One row per (user, reason, ref) so
+// an action is never double-counted. Not money; purely a motivation signal.
+// ---------------------------------------------------------------------------
+
+export const POINT_REASONS = ["listing_created", "lent", "borrowed", "five_star"] as const;
+export const pointReason = pgEnum("point_reason", POINT_REASONS);
+export type PointReason = (typeof POINT_REASONS)[number];
+
+export const pointEvents = pgTable(
+  "point_events",
+  {
+    id: bigint("id", { mode: "number" }).primaryKey().generatedAlwaysAsIdentity(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id),
+    // The society the action happened in (drives the per-society leaderboard); null for none.
+    societyId: uuid("society_id").references(() => societies.id),
+    reason: pointReason("reason").notNull(),
+    points: integer("points").notNull(),
+    // What earned it, e.g. ("booking", bookingId) or ("listing", listingId) or ("rating", ratingId).
+    refType: text("ref_type"),
+    refId: uuid("ref_id"),
+    createdAt: ts("created_at").notNull().defaultNow(),
+  },
+  (t) => [
+    index("point_events_user").on(t.userId, t.id),
+    index("point_events_society").on(t.societyId, t.id),
+    // Idempotency: an action awards a user at most once.
+    uniqueIndex("point_events_once").on(t.userId, t.reason, t.refId),
+  ],
 );
 
 // "Tell me when someone lists a ladder": at most LISTING_ALERT_MAX per user.

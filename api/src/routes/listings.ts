@@ -20,6 +20,7 @@ import { notifyAlertMatches } from "../lib/listingAlerts.js";
 import { notifySocietyAdmins, notifyUsers } from "../lib/notify.js";
 import { clientKey, registerRateLimit } from "../plugins/rateLimit.js";
 import { assertPilotListingValues } from "../lib/pilot.js";
+import { awardPointsQuietly } from "../lib/points.js";
 import { societyTierAndCountry } from "../lib/societyTier.js";
 import { parseKey, presignDownload } from "../plugins/r2.js";
 
@@ -340,6 +341,7 @@ export async function listingRoutes(fastify: FastifyInstance) {
       })
       .returning();
     void notifyAlertMatches(row);
+    awardPointsQuietly({ userId: me, reason: "listing_created", societyId, refType: "listing", refId: row.id });
     return reply.code(201).send(await full(row));
   });
 

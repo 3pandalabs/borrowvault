@@ -85,6 +85,7 @@ function Header() {
           { href: "/listings", label: "Browse" },
           { href: "/wanted", label: "Wanted" },
           { href: "/bookings", label: "Bookings", badge: offers, badgeLabel: `${offers} settlement offer${offers === 1 ? "" : "s"} waiting` },
+          { href: "/rewards", label: "Rewards" },
         ]
       : []),
     // Chats stay readable after a membership is revoked, so any membership (or

@@ -293,6 +293,17 @@ A resident asks the society for an item or skill; neighbours offer, optionally p
 
 `Wanted = {id, societyId, kind, category, title, description, neededFrom, neededUntil, status, requester: {id, displayName, towerName, flatNo}, offerCount, iOffered, createdAt, updatedAt}`. Account deletion deletes the user's offers and saved alerts and closes their requests (title and description blanked).
 
+## Rewards (points)
+
+A points ledger that rewards the behaviour a lending community runs on. Not money and never spendable — a motivation + reputation signal. Points are awarded idempotently (once per action) and never deducted. Earned: listing something (+10), lending a completed rental (+25, lender), borrowing one (+10, borrower), earning a 5-star rating (+15, ratee). The `users.points` total is denormalised from `point_events`.
+
+| Method | Path | Notes |
+|---|---|---|
+| GET | `/points/me` | ✓ → `{total, breakdown: {listing_created, lent, borrowed, five_star}, recent: [{reason, points, societyId: string\|null, refType: string\|null, createdAt}]}` (recent = last 20, newest first) |
+| GET | `/points/leaderboard?societyId=&limit=20` | approved member of that society (404 outside). `limit` 1–50 (default 20). → `{entries: [{rank, userId, displayName, towerName, flatNo, points, isMe}], me: {points, rank: number\|null}}`. `entries` are the top earners **in that society** by points earned there; `me.rank` is null when the caller has earned nothing there yet. |
+
+`reason ∈ {listing_created, lent, borrowed, five_star}`. Points are earned per society (the leaderboard sums only that society's `point_events`); the `/points/me` total is across every society.
+
 ## Listing alerts
 
 | Method | Path | Notes |

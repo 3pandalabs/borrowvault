@@ -162,6 +162,13 @@
       "when": 1796900000000,
       "tag": "0022_rating_axes",
       "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797000000000,
+      "tag": "0023_rewards_points",
+      "breakpoints": true
     }
   ]
 }

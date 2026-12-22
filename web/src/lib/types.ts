@@ -419,6 +419,39 @@ export type WantedInput = {
   neededUntil?: string;
 };
 
+// ---- Rewards (points) ----
+
+export type PointReason = "listing_created" | "lent" | "borrowed" | "five_star";
+
+export type PointEvent = {
+  reason: PointReason;
+  points: number;
+  societyId: string | null;
+  refType: string | null;
+  createdAt: string;
+};
+
+export type MyPoints = {
+  total: number;
+  breakdown: Record<PointReason, number>;
+  recent: PointEvent[];
+};
+
+export type LeaderboardEntry = {
+  rank: number;
+  userId: string;
+  displayName: string;
+  towerName: string | null;
+  flatNo: string | null;
+  points: number;
+  isMe: boolean;
+};
+
+export type Leaderboard = {
+  entries: LeaderboardEntry[];
+  me: { points: number; rank: number | null };
+};
+
 // ---- Bookings ----
 
 export type BookingState =

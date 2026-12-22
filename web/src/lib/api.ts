@@ -40,10 +40,12 @@ import type {
   InviteCode,
   Listing,
   ListingInput,
+  Leaderboard,
   ListingKind,
   ListingPatch,
   ListingSummary,
   Me,
+  MyPoints,
   MediaMime,
   MediaPhase,
   Membership,
@@ -486,6 +488,12 @@ export const setWantedStatus = (id: string, status: WantedStatus) =>
   call<Wanted>(`/wanted/${enc(id)}`, { method: "PATCH", body: { status } });
 export const offerWanted = (id: string, b: { listingId?: string; message?: string }) =>
   call<WantedOffer>(`/wanted/${enc(id)}/offer`, { method: "POST", body: b });
+
+// ---- rewards (points) ----
+
+export const getMyPoints = () => call<MyPoints>("/points/me");
+export const getLeaderboard = (societyId: string, limit?: number) =>
+  call<Leaderboard>(`/points/leaderboard${qs({ societyId, limit: limit?.toString() })}`);
 
 // ---- bookings ----
 // Every POST /bookings/:id/... action returns the fresh BookingDetail, so

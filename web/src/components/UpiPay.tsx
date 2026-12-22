@@ -28,6 +28,8 @@ export function UpiPay({ payment, label }: { payment: PaymentInstruction; label:
 
   useEffect(() => {
     if (!isUpi || !payment.link) {
+      // Clear a stale QR when the rail/link changes to one with no QR (e.g. Zelle).
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setQr(null);
       return;
     }

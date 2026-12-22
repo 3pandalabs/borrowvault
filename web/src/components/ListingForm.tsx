@@ -464,7 +464,6 @@ export function ListingForm({
         {video ? (
           <div className="space-y-2">
             {video.preview ? (
-              // eslint-disable-next-line jsx-a11y/media-has-caption -- user demo clip, no captions
               <video src={video.preview} controls playsInline className="max-h-72 w-full rounded-xl bg-black" />
             ) : (
               <p className="rounded-xl border border-line p-4 text-sm text-fg-muted">Video attached.</p>

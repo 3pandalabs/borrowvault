@@ -67,6 +67,11 @@ import type {
   UnreadCounts,
   User,
   UsRail,
+  Wanted,
+  WantedDetail,
+  WantedInput,
+  WantedOffer,
+  WantedStatus,
 } from "./types";
 
 export const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8080";
@@ -465,6 +470,22 @@ export const updateListing = (id: string, b: ListingPatch) =>
 export const getAvailability = (id: string, from?: string, to?: string) =>
   call<BusyRange[]>(`/listings/${enc(id)}/availability${qs({ from, to })}`);
 export const getCategories = () => call<CategoryPreset[]>("/categories", { auth: false });
+
+// ---- wanted (requests board) ----
+
+export const listWanted = (p: {
+  societyId?: string;
+  kind?: ListingKind | "";
+  category?: string;
+  status?: WantedStatus;
+  mine?: "1";
+}) => call<Wanted[]>(`/wanted${qs(p)}`);
+export const getWanted = (id: string) => call<WantedDetail>(`/wanted/${enc(id)}`);
+export const createWanted = (b: WantedInput) => call<Wanted>("/wanted", { method: "POST", body: b });
+export const setWantedStatus = (id: string, status: WantedStatus) =>
+  call<Wanted>(`/wanted/${enc(id)}`, { method: "PATCH", body: { status } });
+export const offerWanted = (id: string, b: { listingId?: string; message?: string }) =>
+  call<WantedOffer>(`/wanted/${enc(id)}/offer`, { method: "POST", body: b });
 
 // ---- bookings ----
 // Every POST /bookings/:id/... action returns the fresh BookingDetail, so

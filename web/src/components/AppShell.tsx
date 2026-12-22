@@ -83,6 +83,7 @@ function Header() {
     ...(approved.length
       ? [
           { href: "/listings", label: "Browse" },
+          { href: "/wanted", label: "Wanted" },
           { href: "/bookings", label: "Bookings", badge: offers, badgeLabel: `${offers} settlement offer${offers === 1 ? "" : "s"} waiting` },
         ]
       : []),

@@ -361,6 +361,57 @@ export type Listing = ListingSummary & {
 
 export type BusyRange = { startsAt: string; endsAt: string };
 
+// ---- Wanted (requests board) ----
+
+export type WantedStatus = "open" | "fulfilled" | "closed";
+
+export type WantedRequester = {
+  id: string;
+  displayName: string;
+  towerName: string | null;
+  flatNo: string | null;
+};
+
+export type Wanted = {
+  id: string;
+  societyId: string;
+  kind: ListingKind;
+  category: string;
+  title: string;
+  description: string;
+  neededFrom: string | null;
+  neededUntil: string | null;
+  status: WantedStatus;
+  requester: WantedRequester;
+  offerCount: number;
+  /** True when the caller has already offered on this request. */
+  iOffered: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type WantedOffer = {
+  id: string;
+  ownerId: string;
+  displayName: string;
+  listingId: string | null;
+  message: string;
+  createdAt: string;
+};
+
+/** The requester sees every offer; others see only their own. */
+export type WantedDetail = Wanted & { offers: WantedOffer[] };
+
+export type WantedInput = {
+  societyId: string;
+  kind: ListingKind;
+  category: string;
+  title: string;
+  description?: string;
+  neededFrom?: string;
+  neededUntil?: string;
+};
+
 // ---- Bookings ----
 
 export type BookingState =

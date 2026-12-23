@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarDays, Flag, ImageOff, Loader2, Pencil, ShieldAlert } from "lucide-react";
+import { Archive, CalendarDays, Flag, ImageOff, Loader2, Pause, Pencil, Play, ShieldAlert } from "lucide-react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useState } from "react";
@@ -10,13 +10,13 @@ import { EmptyState, ErrorText, Field, FreeBadge, LoadError, Loading, Panel, Pan
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { ApiError, createBooking, errorMessage, getAvailability, getListing, openListingConversation } from "@/lib/api";
+import { ApiError, createBooking, errorMessage, getAvailability, getListing, openListingConversation, updateListing } from "@/lib/api";
 import { formatMoney, formatRange, zonedLocalToIso } from "@/lib/format";
 import { terms } from "@/lib/terms";
 import { useAsync } from "@/lib/hooks";
 import { categoryLabel, priceLine } from "@/lib/listing";
 import { useSession } from "@/lib/session";
-import type { Listing, PricingUnit } from "@/lib/types";
+import type { Listing, OwnerListingStatus, PricingUnit } from "@/lib/types";
 
 export default function ListingDetailPage() {
   const { id } = useParams<{ id: string }>();
@@ -143,6 +143,7 @@ export default function ListingDetailPage() {
                 <Button variant="outline">Requests</Button>
               </Link>
             </div>
+            <OwnerStatusControls listing={l} onChanged={listing.reload} />
           </Panel>
         ) : null}
         {!isOwner ? (
@@ -171,6 +172,59 @@ export default function ListingDetailPage() {
         )}
         <Availability listingId={l.id} timezone={l.timezone} />
       </div>
+    </div>
+  );
+}
+
+/** One-click status changes for the owner, so a paused/archived listing is obviously reversible. */
+function OwnerStatusControls({ listing: l, onChanged }: { listing: Listing; onChanged: () => void }) {
+  const [busy, setBusy] = useState<OwnerListingStatus | null>(null);
+  const [error, setError] = useState<string | null>(null);
+  if (l.status === "removed") return null;
+
+  async function set(status: OwnerListingStatus) {
+    setBusy(status);
+    setError(null);
+    try {
+      await updateListing(l.id, { status });
+      onChanged();
+    } catch (e) {
+      setError(errorMessage(e));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const label: Record<"active" | "paused" | "archived", string> = {
+    active: "Active — visible and bookable",
+    paused: "Paused — hidden, easy to bring back",
+    archived: "Archived — hidden",
+  };
+
+  return (
+    <div className="mt-3 border-t border-line pt-3">
+      <p className="mb-2 flex items-center gap-2 text-sm text-fg-muted">
+        Status: <Badge variant={l.status === "active" ? "good" : "warn"}>{l.status}</Badge>
+        <span className="text-xs">{label[l.status as "active" | "paused" | "archived"]}</span>
+      </p>
+      <div className="flex flex-wrap gap-2">
+        {l.status !== "active" ? (
+          <Button size="sm" disabled={busy !== null} onClick={() => set("active")}>
+            {busy === "active" ? <Loader2 className="animate-spin" /> : <Play />} Reactivate
+          </Button>
+        ) : null}
+        {l.status !== "paused" ? (
+          <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => set("paused")}>
+            {busy === "paused" ? <Loader2 className="animate-spin" /> : <Pause />} Pause
+          </Button>
+        ) : null}
+        {l.status !== "archived" ? (
+          <Button size="sm" variant="outline" disabled={busy !== null} onClick={() => set("archived")}>
+            {busy === "archived" ? <Loader2 className="animate-spin" /> : <Archive />} Archive
+          </Button>
+        ) : null}
+      </div>
+      <ErrorText>{error}</ErrorText>
     </div>
   );
 }

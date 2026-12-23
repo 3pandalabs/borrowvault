@@ -1,6 +1,13 @@
 // Types mirror api/ROUTES.md (the final Phase 1 contract) exactly.
 
-export type Trust = { score: number; completed: number; disputesLost: number };
+/** Per-axis rating reputation (yes answers out of all non-null ones); null until first rating. */
+export type RatingAxes = {
+  punctual: { yes: number; total: number };
+  careful: { yes: number; total: number };
+  asDescribed: { yes: number; total: number };
+};
+
+export type Trust = { score: number; completed: number; disputesLost: number; axes: RatingAxes | null };
 
 export type User = {
   id: string;
@@ -128,7 +135,7 @@ export type Founding = {
   inviteCode: string | null;
 };
 
-export type PresignPurpose = "proof" | "listing_photo" | "admin_doc";
+export type PresignPurpose = "proof" | "listing_photo" | "listing_video" | "admin_doc";
 
 // ---- Admin requests (becoming a society admin) ----
 
@@ -314,6 +321,8 @@ export type ListingInput = {
   checklistTemplate: ChecklistItem[];
   requiredPhotoSlots: string[];
   photoKeys: string[];
+  /** Optional short demo clip (R2 key from an uploadFile("listing_video") upload). */
+  videoKey?: string | null;
 };
 
 export type ListingPatch = Partial<Omit<ListingInput, "societyId">> & { status?: OwnerListingStatus };
@@ -335,6 +344,8 @@ export type ListingSummary = {
   depositPaise: number;
   status: ListingStatus;
   coverUrl: string | null;
+  /** True when the listing has a demo clip (full listing exposes videoUrl). */
+  hasVideo?: boolean;
   owner: PartyInfo;
 };
 
@@ -346,6 +357,9 @@ export type Listing = ListingSummary & {
   photoKeys: string[];
   /** Presigned GETs (10 min), same order as photoKeys. */
   photoUrls: string[];
+  videoKey: string | null;
+  /** Presigned GET (10 min) for the demo clip, or null. */
+  videoUrl: string | null;
   /** Set only when status is "removed" (only the owner sees a removed listing). */
   removal: { note: string; removedAt: string } | null;
   createdAt: string;
@@ -353,6 +367,90 @@ export type Listing = ListingSummary & {
 };
 
 export type BusyRange = { startsAt: string; endsAt: string };
+
+// ---- Wanted (requests board) ----
+
+export type WantedStatus = "open" | "fulfilled" | "closed";
+
+export type WantedRequester = {
+  id: string;
+  displayName: string;
+  towerName: string | null;
+  flatNo: string | null;
+};
+
+export type Wanted = {
+  id: string;
+  societyId: string;
+  kind: ListingKind;
+  category: string;
+  title: string;
+  description: string;
+  neededFrom: string | null;
+  neededUntil: string | null;
+  status: WantedStatus;
+  requester: WantedRequester;
+  offerCount: number;
+  /** True when the caller has already offered on this request. */
+  iOffered: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type WantedOffer = {
+  id: string;
+  ownerId: string;
+  displayName: string;
+  listingId: string | null;
+  message: string;
+  createdAt: string;
+};
+
+/** The requester sees every offer; others see only their own. */
+export type WantedDetail = Wanted & { offers: WantedOffer[] };
+
+export type WantedInput = {
+  societyId: string;
+  kind: ListingKind;
+  category: string;
+  title: string;
+  description?: string;
+  neededFrom?: string;
+  neededUntil?: string;
+};
+
+// ---- Rewards (points) ----
+
+export type PointReason = "listing_created" | "lent" | "borrowed" | "five_star";
+
+export type PointEvent = {
+  reason: PointReason;
+  points: number;
+  societyId: string | null;
+  refType: string | null;
+  createdAt: string;
+};
+
+export type MyPoints = {
+  total: number;
+  breakdown: Record<PointReason, number>;
+  recent: PointEvent[];
+};
+
+export type LeaderboardEntry = {
+  rank: number;
+  userId: string;
+  displayName: string;
+  towerName: string | null;
+  flatNo: string | null;
+  points: number;
+  isMe: boolean;
+};
+
+export type Leaderboard = {
+  entries: LeaderboardEntry[];
+  me: { points: number; rank: number | null };
+};
 
 // ---- Bookings ----
 

@@ -1,6 +1,6 @@
 "use client";
 
-import { ImagePlus, Loader2, Plus, Trash2, Wallet, X } from "lucide-react";
+import { ImagePlus, Loader2, Plus, Trash2, Video, Wallet, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
 import { errorMessage, getCategories, uploadFile } from "@/lib/api";
@@ -16,6 +16,8 @@ import { Input, Textarea } from "./ui/input";
 
 const PHOTO_TYPES = ["image/jpeg", "image/png", "image/webp"];
 const PHOTO_MAX = 8 * 1024 * 1024;
+const VIDEO_TYPES = ["video/mp4", "video/quicktime"];
+const VIDEO_MAX = 80 * 1024 * 1024;
 const TYPE_LABEL: Record<ChecklistType, string> = {
   bool: "Yes / no",
   percent: "Percent",
@@ -68,8 +70,12 @@ export function ListingForm({
   const [photos, setPhotos] = useState<Photo[]>(
     (initial?.photoKeys ?? []).map((key, i) => ({ key, preview: initial?.photoUrls?.[i] ?? null })),
   );
+  const [video, setVideo] = useState<{ key: string; preview: string | null } | null>(
+    initial?.videoKey ? { key: initial.videoKey, preview: initial.videoUrl ?? null } : null,
+  );
   const [status, setStatus] = useState<OwnerListingStatus>(initial?.status === "removed" ? "archived" : (initial?.status ?? "active"));
   const [uploading, setUploading] = useState(false);
+  const [videoUploading, setVideoUploading] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -101,6 +107,23 @@ export function ListingForm({
       setError(e instanceof Error ? e.message : "Upload failed.");
     } finally {
       setUploading(false);
+    }
+  }
+
+  async function addVideo(files: FileList | null) {
+    const f = files?.[0];
+    if (!f) return;
+    setError(null);
+    if (!VIDEO_TYPES.includes(f.type)) return setError(`${f.name}: use an MP4 or MOV clip.`);
+    if (f.size > VIDEO_MAX) return setError(`${f.name} is over 80 MB.`);
+    setVideoUploading(true);
+    try {
+      const key = await uploadFile("listing_video", f);
+      setVideo({ key, preview: URL.createObjectURL(f) });
+    } catch (e) {
+      setError(e instanceof Error ? e.message : "Upload failed.");
+    } finally {
+      setVideoUploading(false);
     }
   }
 
@@ -166,6 +189,7 @@ export function ListingForm({
         checklistTemplate: cleanChecklist,
         requiredPhotoSlots: cleanSlots,
         photoKeys: photos.map((p) => p.key),
+        videoKey: video?.key ?? null,
         ...(initial ? { status } : {}),
       });
     } catch (err) {
@@ -430,9 +454,36 @@ export function ListingForm({
         </div>
       </Panel>
 
+      <Panel>
+        <PanelTitle>Demo video (optional)</PanelTitle>
+        <p className="mb-3 text-sm text-fg-muted">
+          {kind === "skill"
+            ? "A short clip of you in action builds trust faster than a photo. MP4 or MOV, up to 80 MB."
+            : "Show it running — a drill spinning, a projector on. A short clip builds trust faster than photos. MP4 or MOV, up to 80 MB."}
+        </p>
+        {video ? (
+          <div className="space-y-2">
+            {video.preview ? (
+              <video src={video.preview} controls playsInline className="max-h-72 w-full rounded-xl bg-black" />
+            ) : (
+              <p className="rounded-xl border border-line p-4 text-sm text-fg-muted">Video attached.</p>
+            )}
+            <Button type="button" variant="outline" size="sm" onClick={() => setVideo(null)}>
+              <Trash2 /> Remove video
+            </Button>
+          </div>
+        ) : (
+          <label className="flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-300 px-4 py-6 text-sm text-fg-muted hover:bg-zinc-50">
+            {videoUploading ? <Loader2 className="size-5 animate-spin" /> : <Video className="size-5" />}
+            {videoUploading ? "Uploading…" : "Add a demo clip"}
+            <input type="file" accept={VIDEO_TYPES.join(",")} className="sr-only" disabled={videoUploading} onChange={(e) => addVideo(e.target.files)} />
+          </label>
+        )}
+      </Panel>
+
       <ErrorText>{error}</ErrorText>
       <div className="flex gap-2">
-        <Button type="submit" disabled={busy || uploading}>
+        <Button type="submit" disabled={busy || uploading || videoUploading}>
           {busy ? <Loader2 className="animate-spin" /> : null} {submitLabel}
         </Button>
         <Link href={initial ? `/listings/${initial.id}` : "/listings"}>

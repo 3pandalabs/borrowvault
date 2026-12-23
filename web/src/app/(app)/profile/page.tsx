@@ -108,7 +108,7 @@ export default function ProfilePage() {
             </div>
           </Field>
           {!hasIN && !hasUS ? (
-            <p className="text-sm text-fg-muted">You'll set how you get paid once you join a community — the options match where it is.</p>
+            <p className="text-sm text-fg-muted">You&apos;ll set how you get paid once you join a community — the options match where it is.</p>
           ) : null}
           {hasIN ? (
             <Field

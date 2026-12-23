@@ -277,10 +277,12 @@ export async function societyRoutes(fastify: FastifyInstance) {
   const PURPOSES = {
     proof: { mimes: ["application/pdf", "image/jpeg", "image/png"], max: 10 * 1024 * 1024 },
     listing_photo: { mimes: ["image/jpeg", "image/png", "image/webp"], max: 8 * 1024 * 1024 },
+    // Optional short demo clip for a listing. Shares the listings/<userId>/ keyspace.
+    listing_video: { mimes: ["video/mp4", "video/quicktime"], max: 80 * 1024 * 1024 },
     // Admin-request documents (RWA certificate, authorisation letter, ID proof).
     admin_doc: { mimes: ["application/pdf", "image/jpeg", "image/png"], max: 10 * 1024 * 1024 },
   } as const;
-  const KEY_FOR = { proof: proofKey, listing_photo: listingPhotoKey, admin_doc: adminDocKey } as const;
+  const KEY_FOR = { proof: proofKey, listing_photo: listingPhotoKey, listing_video: listingPhotoKey, admin_doc: adminDocKey } as const;
 
   app.post(
     "/storage/presign",
@@ -288,7 +290,7 @@ export async function societyRoutes(fastify: FastifyInstance) {
       preHandler: requireAuth,
       schema: {
         body: z.object({
-          purpose: z.enum(["proof", "listing_photo", "admin_doc"]),
+          purpose: z.enum(["proof", "listing_photo", "listing_video", "admin_doc"]),
           mime: z.string().max(100),
           bytes: z.number().int().positive(),
         }),
@@ -327,7 +329,7 @@ export async function societyRoutes(fastify: FastifyInstance) {
           const rows = await db
             .select({ societyId: listings.societyId })
             .from(listings)
-            .where(sql`${listings.photoKeys} @> ${JSON.stringify([key])}::jsonb`);
+            .where(sql`${listings.photoKeys} @> ${JSON.stringify([key])}::jsonb or ${listings.videoKey} = ${key}`);
           allowed = rows.some((r) => mine.includes(r.societyId));
         }
       } else if (!allowed && parsed.kind === "admin_doc") {

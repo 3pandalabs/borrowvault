@@ -148,6 +148,27 @@
       "when": 1796700000000,
       "tag": "0020_chat_email_throttle",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1796800000000,
+      "tag": "0021_listing_video",
+      "breakpoints": true
+    },
+    {
+      "idx": 22,
+      "version": "7",
+      "when": 1796900000000,
+      "tag": "0022_rating_axes",
+      "breakpoints": true
+    },
+    {
+      "idx": 23,
+      "version": "7",
+      "when": 1797000000000,
+      "tag": "0023_rewards_points",
+      "breakpoints": true
     }
   ]
 }

@@ -11,6 +11,7 @@ import {
   ratings,
   societies,
   users,
+  type RatingAxes,
 } from "../db/schema.js";
 import { unitLabels } from "../lib/authz.js";
 import { type Country, regionFor, societyTimezone } from "../lib/region.js";
@@ -22,11 +23,11 @@ import { TIMERS } from "./states.js";
 
 // Serializers for the Booking / BookingDetail shapes in api/ROUTES.md.
 
-export type Trust = { score: number; completed: number; disputesLost: number };
+export type Trust = { score: number; completed: number; disputesLost: number; axes: RatingAxes | null };
 export type PartyInfo = { id: string; displayName: string; towerName: string | null; flatNo: string | null; trust: Trust };
 
-export function trustOf(u: { trustScore: number; trustCompleted: number; trustDisputesLost: number }): Trust {
-  return { score: u.trustScore, completed: u.trustCompleted, disputesLost: u.trustDisputesLost };
+export function trustOf(u: { trustScore: number; trustCompleted: number; trustDisputesLost: number; ratingAxes?: RatingAxes | null }): Trust {
+  return { score: u.trustScore, completed: u.trustCompleted, disputesLost: u.trustDisputesLost, axes: u.ratingAxes ?? null };
 }
 
 const iso = (d: Date | null | undefined) => (d ? d.toISOString() : null);
@@ -95,7 +96,7 @@ function party(ctx: Ctx, societyId: string, userId: string): PartyInfo {
     displayName: u?.displayName ?? "",
     towerName: l?.towerName ?? null,
     flatNo: l?.flatNo ?? null,
-    trust: u ? trustOf(u) : { score: 0, completed: 0, disputesLost: 0 },
+    trust: u ? trustOf(u) : { score: 0, completed: 0, disputesLost: 0, axes: null },
   };
 }
 

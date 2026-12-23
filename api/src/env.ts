@@ -40,6 +40,10 @@ const schema = z.object({
   SMTP_USER: optional,
   SMTP_PASS: optional,
   EMAIL_FROM_NAME: z.string().default("BorrowVault"),
+  // Visible From address. Defaults to SMTP_USER when unset or not a real address.
+  // Over Gmail SMTP this must be a verified "Send mail as" alias of SMTP_USER,
+  // or mail is rewritten / fails DMARC (see infra/README.md).
+  EMAIL_FROM_ADDRESS: optional,
 
   // Where the web /contact form relays messages (Reply-To = the sender).
   OPS_EMAIL: z.string().default("support@3pandalabs.com"),

@@ -37,8 +37,14 @@ function smtp(): Transporter {
   return transport;
 }
 
+/** The visible From address: EMAIL_FROM_ADDRESS when it's a real address, else the SMTP login. */
+function fromAddress(): string {
+  const a = env.EMAIL_FROM_ADDRESS?.trim();
+  return a && a.includes("@") ? a : env.SMTP_USER;
+}
+
 async function sendViaSmtp(messages: Mail[], log: (msg: string) => void): Promise<SendResult> {
-  const from = { name: env.EMAIL_FROM_NAME || "BorrowVault", address: env.SMTP_USER };
+  const from = { name: env.EMAIL_FROM_NAME || "BorrowVault", address: fromAddress() };
   let delivered = 0;
   let failed = 0;
   for (const m of messages) {

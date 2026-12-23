@@ -31,6 +31,7 @@ function Browse() {
   const [qInput, setQInput] = useState("");
   const [q, setQ] = useState("");
   const [mine, setMine] = useState(false);
+  const [mineStatus, setMineStatus] = useState<"" | "active" | "paused" | "archived">("");
   const [onlyFree, setOnlyFree] = useState(false);
 
   const categories = useAsync(getCategories, "categories");
@@ -42,8 +43,9 @@ function Browse() {
   );
   const cats = (categories.data ?? []).filter((c) => !kind || c.kind === kind);
   const catLabel = (key: string) => categories.data?.find((c) => c.key === key)?.label ?? key;
-  const rows = listings.data ?? [];
-  const filtered = !!(kind || category || q || mine || onlyFree);
+  // In "Mine", let owners narrow to a status (the API returns all statuses for ownerId=me).
+  const rows = (listings.data ?? []).filter((l) => !mine || !mineStatus || l.status === mineStatus);
+  const filtered = !!(kind || category || q || mine || onlyFree || mineStatus);
 
   return (
     <>
@@ -96,11 +98,20 @@ function Browse() {
         <label className="flex h-10 items-center gap-2 rounded-lg border border-slate-300 bg-white px-3 text-sm">
           <input type="checkbox" checked={mine} onChange={(e) => setMine(e.target.checked)} /> Mine
         </label>
-        <label
-          className={`flex h-10 items-center gap-2 rounded-lg border px-3 text-sm ${onlyFree ? "border-emerald-500 bg-emerald-50 font-medium text-emerald-800" : "border-slate-300 bg-white"}`}
-        >
-          <input type="checkbox" checked={onlyFree} onChange={(e) => setOnlyFree(e.target.checked)} /> Free
-        </label>
+        {mine ? (
+          <select aria-label="Status" className={selectClass} value={mineStatus} onChange={(e) => setMineStatus(e.target.value as typeof mineStatus)}>
+            <option value="">Any status</option>
+            <option value="active">Active</option>
+            <option value="paused">Paused</option>
+            <option value="archived">Archived</option>
+          </select>
+        ) : (
+          <label
+            className={`flex h-10 items-center gap-2 rounded-lg border px-3 text-sm ${onlyFree ? "border-emerald-500 bg-emerald-50 font-medium text-emerald-800" : "border-slate-300 bg-white"}`}
+          >
+            <input type="checkbox" checked={onlyFree} onChange={(e) => setOnlyFree(e.target.checked)} /> Free
+          </label>
+        )}
       </div>
 
       {listings.error ? (
@@ -128,6 +139,7 @@ function Browse() {
                     setQ("");
                     setQInput("");
                     setMine(false);
+                    setMineStatus("");
                     setOnlyFree(false);
                   }}
                 >

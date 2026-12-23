@@ -1,6 +1,6 @@
 "use client";
 
-import { LogOut, Menu, X } from "lucide-react";
+import { Building2, LogOut, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -160,6 +160,12 @@ function Header() {
                 </option>
               ))}
             </select>
+          ) : active ? (
+            // Single society: a static chip so the active context is always clear.
+            <span className="hidden max-w-44 items-center gap-1.5 rounded-full border border-line bg-white px-3 py-1.5 text-sm text-fg-muted md:inline-flex" title={`You're in ${active.societyName}`}>
+              <Building2 className="size-4 shrink-0" />
+              <span className="truncate">{active.societyName}</span>
+            </span>
           ) : null}
           <button
             onClick={signOut}
@@ -191,6 +197,10 @@ function Header() {
                 </option>
               ))}
             </select>
+          ) : active ? (
+            <p className="mt-2 flex items-center gap-1.5 px-1 text-sm text-fg-muted">
+              <Building2 className="size-4 shrink-0" /> {active.societyName}
+            </p>
           ) : null}
           <button onClick={signOut} className="mt-2 inline-flex items-center gap-1 px-3 py-1.5 text-sm text-fg-muted">
             <LogOut className="size-4" /> Sign out

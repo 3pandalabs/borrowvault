@@ -427,6 +427,12 @@ export function ListingForm({
       <Panel>
         <PanelTitle>Listing photos</PanelTitle>
         <p className="mb-3 text-sm text-fg-muted">Shown to neighbours browsing. JPEG, PNG or WebP, up to 8 MB each.</p>
+        {photos.length === 0 ? (
+          <div className="mb-3 flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5 text-sm text-amber-900">
+            <ImagePlus className="mt-0.5 size-4 shrink-0" />
+            <span>Add at least one photo — listings with a photo get noticed and borrowed far more often. The first one becomes the cover.</span>
+          </div>
+        ) : null}
         <div className="grid grid-cols-3 gap-2 sm:grid-cols-5">
           {photos.map((p, i) => (
             <div key={p.key} className="relative aspect-square overflow-hidden rounded-xl bg-zinc-100">
